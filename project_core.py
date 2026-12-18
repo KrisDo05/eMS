@@ -3,7 +3,7 @@ import json, re, os, subprocess
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 CONFIG = Path.home() / ".ems-settings.json"
 TREE = {
 "00. COM":["Project Info","Planning","Meeting Records","Risk and Change","Reports"],
