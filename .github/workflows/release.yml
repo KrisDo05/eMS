@@ -1,0 +1,25 @@
+name: Windows release
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt pyinstaller
+      - run: python -m compileall app.py project_core.py updater.py
+      - run: pyinstaller --noconfirm --onefile --windowed --name eMS app.py
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = python -c "from project_core import VERSION; print(VERSION)"
+          $hash = (Get-FileHash dist/eMS.exe -Algorithm SHA256).Hash.ToLower()
+          Set-Content -Path dist/eMS.exe.sha256 -Value $hash -Encoding ascii
+          gh release create "v$version" dist/eMS.exe dist/eMS.exe.sha256 --target "${{ github.sha }}" --title "eMS v$version" --generate-notes
