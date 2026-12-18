@@ -1,7 +1,8 @@
 import sys, os, json, re
 from pathlib import Path
 from PySide6.QtWidgets import *
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
+from updater import check
 from project_core import VERSION, CONFIG, TREE, FIELDS, safe, create_project
 
 STYLE = """
@@ -126,7 +127,7 @@ class App(QMainWindow):
         nav.addWidget(label("ENGINEERING MASTER SYSTEM")); nav.addSpacing(32)
         nav.addWidget(button("Overview / Projects",lambda:self.pages.setCurrentIndex(0)))
         nav.addWidget(button("Folder Standards",lambda:self.pages.setCurrentIndex(1)))
-        nav.addWidget(button("Storage Settings",self.storage)); nav.addStretch(); nav.addWidget(label("VERSION "+VERSION)); row.addWidget(side)
+        nav.addWidget(button("System Update",lambda:check(self))); nav.addWidget(button("Storage Settings",self.storage)); nav.addStretch(); nav.addWidget(label("VERSION "+VERSION)); row.addWidget(side)
         self.pages=QStackedWidget(); row.addWidget(self.pages,1)
         page=QWidget(); main=QVBoxLayout(page); main.setContentsMargins(32,28,32,28); main.setSpacing(18)
         top=QHBoxLayout(); top.addWidget(label("Project workspace","title")); top.addStretch(); top.addWidget(button("+ Create project",self.new,True)); main.addLayout(top)
@@ -146,6 +147,7 @@ class App(QMainWindow):
         self.status=label("","muted"); main.addWidget(self.status); self.pages.addWidget(page)
         standards=QWidget(); layout=QVBoxLayout(standards); layout.setContentsMargins(32,28,32,28); layout.addWidget(label("Folder standards","title")); layout.addWidget(tree_widget()); self.pages.addWidget(standards)
         self.refresh()
+        QTimer.singleShot(1500,lambda:check(self,True))
     def storage(self):
         p=QFileDialog.getExistingDirectory(self,"Select local or OneDrive storage",str(self.root or Path.home()))
         if p:
