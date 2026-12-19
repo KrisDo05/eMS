@@ -3,7 +3,8 @@ from pathlib import Path
 from PySide6.QtWidgets import *
 from PySide6.QtCore import Qt, QTimer
 from updater import check
-from project_core import VERSION, CONFIG, TREE, FIELDS, safe, create_project
+from project_core import VERSION, CONFIG, TREE, FIELDS, SUBFOLDERS, safe, create_project
+from site_ui import SiteManagementDialog
 
 STYLE = """
 QWidget {font-family: 'Segoe UI'; font-size: 14px; color:#172b45; background:#f4f7fb;}
@@ -39,7 +40,10 @@ def tree_widget():
     t=QTreeWidget(); t.setHeaderLabels(["Standard folder structure"])
     for parent, children in TREE.items():
         p=QTreeWidgetItem(t,[parent])
-        for i,c in enumerate(children): QTreeWidgetItem(p,[f"{parent[:2]}.{i:02d}. {c}"])
+        for i,c in enumerate(children):
+            child=QTreeWidgetItem(p,[f"{parent[:2]}.{i:02d}. {c}"])
+            for subfolder in SUBFOLDERS.get((parent,c),()):
+                QTreeWidgetItem(child,[subfolder])
     t.topLevelItem(0).setExpanded(True)
     return t
 
@@ -139,7 +143,7 @@ class App(QMainWindow):
         main.addLayout(cards)
         tools=QHBoxLayout(); tools.addWidget(label("All projects","title")); tools.addStretch()
         self.search=QLineEdit(); self.search.setPlaceholderText("Search projects..."); self.search.textChanged.connect(self.refresh); tools.addWidget(self.search)
-        tools.addWidget(button("Open folder",self.open_project)); tools.addWidget(button("Refresh",self.refresh)); main.addLayout(tools)
+        tools.addWidget(button("Open folder",self.open_project)); tools.addWidget(button("Site Management",self.open_site)); tools.addWidget(button("Refresh",self.refresh)); main.addLayout(tools)
         self.table=QTableWidget(0,5); self.table.setHorizontalHeaderLabels(["Project code","Project name","Customer","Factory","Plant"])
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows); self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setAlternatingRowColors(True); self.table.verticalHeader().hide(); self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
@@ -173,6 +177,15 @@ class App(QMainWindow):
         if i>=0:
             try: os.startfile(self.table.item(i,0).data(Qt.ItemDataRole.UserRole))
             except OSError as e: QMessageBox.warning(self,"eMS",str(e))
+    def open_site(self):
+        i=self.table.currentRow()
+        if i<0:
+            QMessageBox.information(self,"Site Management","Select a project first.")
+            return
+        try:
+            project=Path(self.table.item(i,0).data(Qt.ItemDataRole.UserRole))
+            SiteManagementDialog(self,project).exec()
+        except Exception as e: QMessageBox.warning(self,"Site Management",str(e))
     def new(self):
         if not self.root or not self.root.is_dir(): self.storage()
         if not self.root or not self.root.is_dir(): return
@@ -183,3 +196,4 @@ class App(QMainWindow):
 if __name__=="__main__":
     app=QApplication(sys.argv); app.setStyle("Fusion"); app.setStyleSheet(STYLE)
     window=App(); window.show(); sys.exit(app.exec())
+
