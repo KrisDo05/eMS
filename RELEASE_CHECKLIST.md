@@ -24,3 +24,8 @@
 - The owner approved a stable GitHub release so the v2.0.0 updater can discover it.
 - Added 5 updater unit tests and a Windows integration gate using the previous artifact, exact legacy install script, enhanced atomic installer and failed-start rollback. No stable publish until the gate succeeds.
 - Real client network/storage/permissions and long-running application behavior remain subject to acceptance.
+
+## v2.1.0 — Simulation Environment Manager
+- User authorized 19 software profiles, editable version options, dynamic 05.01 and omission of 05.02 for newly created Rev.02 guide projects.
+- 28 local unit tests passed, including all 19 profiles, multiple versions, custom name, rejection of invalid/duplicate paths, old 05.01/05.02 data preservation, legacy unchanged, read-only discovery and staging failure.
+- Windows source/packaged GUI smoke and installer integration required before stable publishing. Exact vendor versions, native application launches and live OneDrive/storage acceptance are not verified.

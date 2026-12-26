@@ -35,8 +35,6 @@ GUIDE_TREE = {
     ],
     "05_SIM": [
         "05.00_Input_Models",
-        "05.01_Process_Simulation",
-        "05.02_Robot_Simulation",
         "05.03_Cycle_Time_Validation",
         "05.04_Simulation_Reports"
     ],

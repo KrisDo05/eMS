@@ -4,7 +4,7 @@ from folder_standard import GUIDE_TREE, GUIDE_PROFILE, LEGACY_PROFILE, GUIDE_INF
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 
-VERSION = "2.0.1"
+VERSION = "2.1.0"
 CONFIG = Path.home() / ".ems-settings.json"
 TREE = {
 "00. COM":["Project Info","Planning","Meeting Records","Risk and Change","Reports"],
@@ -122,9 +122,13 @@ def write_info(info, data, code, profile):
     wb.close()
     (info / "project.json").write_text(json.dumps({**data,"Project Code":code,"Folder Standard":profile},ensure_ascii=False,indent=2),encoding="utf-8")
 
-def create_project(root, data, profile=LEGACY_PROFILE, include_templates=True):
+def create_project(root, data, profile=LEGACY_PROFILE, include_templates=True, simulations=()):
     """Create in a private staging folder first, then publish without modifying existing projects."""
     from master_templates import populate_templates
+    from simulation_core import add_environments, normalize
+    simulations=normalize(simulations)
+    if simulations and profile!=GUIDE_PROFILE:
+        raise ValueError("Simulation environments require the Rev.02 team-guide project standard.")
     root = Path(root)
     folder = validate_destination(root, data)
     code = project_code(data)
@@ -145,6 +149,7 @@ def create_project(root, data, profile=LEGACY_PROFILE, include_templates=True):
         info = staged / (LEGACY_INFO if profile == LEGACY_PROFILE else GUIDE_INFO)
         write_info(info, data, code, profile)
         ensure_site_management(staged)
+        if simulations: add_environments(staged,simulations)
         if include_templates:
             populate_templates(staged, profile, code)
         validate_destination(root, data)

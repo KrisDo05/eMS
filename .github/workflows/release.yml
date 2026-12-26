@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt pyinstaller
-      - run: python -m compileall -q app.py project_core.py site_reports.py site_ui.py updater.py folder_standard.py master_templates.py update_core.py i18n.py
+      - run: python -m compileall -q app.py project_core.py site_reports.py site_ui.py updater.py folder_standard.py master_templates.py update_core.py i18n.py simulation_core.py simulation_ui.py
       - run: python -m unittest discover -s tests -v
       - run: python app.py --smoke-test
       - run: pyinstaller --noconfirm --onefile --windowed --name eMS app.py
@@ -32,14 +32,14 @@ jobs:
         run: |
           $process = Start-Process -FilePath dist/eMS.exe -ArgumentList "--smoke-test" -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Packaged smoke test failed: $($process.ExitCode)" }
-      - name: Download v2.0.0 baseline
-        if: github.ref == 'refs/heads/release/v2.0.1' || inputs.publish_release == true
+      - name: Download stable v2.0.1 baseline
+        if: github.ref == 'refs/heads/release/v2.1.0' || inputs.publish_release == true
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download 51922434376 --repo KrisDo05/eMS --name eMS-Windows-candidate --dir previous
-      - name: Test legacy update, new installer and rollback
-        if: github.ref == 'refs/heads/release/v2.0.1' || inputs.publish_release == true
+        run: gh release download v2.0.1 --repo KrisDo05/eMS --pattern eMS.exe --pattern eMS.exe.sha256 --dir previous
+      - name: Test previous stable update, new installer and rollback
+        if: github.ref == 'refs/heads/release/v2.1.0' || inputs.publish_release == true
         shell: pwsh
         run: |
           $expected = (Get-Content previous/eMS.exe.sha256).Trim().ToLower()
@@ -60,7 +60,7 @@ jobs:
 
   publish:
     needs: build
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/release/v2.0.1') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/release/v2.1.0') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
     runs-on: windows-latest
     permissions:
       contents: write
@@ -85,7 +85,7 @@ jobs:
           if ((Get-FileHash dist/eMS.exe -Algorithm SHA256).Hash.ToLower() -ne $expected) { throw "Release checksum mismatch" }
           gh release view $tag --repo KrisDo05/eMS *> $null
           if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists; refusing to overwrite." }
-          gh release create $tag dist/eMS.exe dist/eMS.exe.sha256 --repo KrisDo05/eMS --target "${{ github.sha }}" --title "eMS $tag" --notes "English/Vietnamese UI. Verified Windows build, update installer and rollback. Existing v2.0.0 installations can update via System Update. Back up important project data before upgrading." --draft
+          gh release create $tag dist/eMS.exe dist/eMS.exe.sha256 --repo KrisDo05/eMS --target "${{ github.sha }}" --title "eMS $tag" --notes "Simulation Environment Manager: 19 software profiles, editable versions and custom software. New Rev.02 projects create 05.01_<software> with version folders; 05.02 is no longer generated. Existing folders remain intact. English/Vietnamese UI. Verified Windows build, update and rollback. Back up project data before upgrading." --draft
           if ($LASTEXITCODE -ne 0) { throw "Release creation failed; no stable release published." }
           gh release edit $tag --repo KrisDo05/eMS --draft=false --latest
           if ($LASTEXITCODE -ne 0) { throw "Release remains draft; no stable release published." }
