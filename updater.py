@@ -41,6 +41,9 @@ def check(window, silent=False):
             if version(tag)<=version(VERSION):
                 if not silent: QMessageBox.information(window,tr("System update"),tr("You are up to date: {version}",version=VERSION))
                 return
+            if getattr(sys,"frozen",False) and Path(getattr(sys,"_MEIPASS","")).resolve().parent==Path(sys.executable).resolve().parent:
+                if not silent: QMessageBox.information(window,tr("System update"),tr("Portable edition: download the new portable ZIP from GitHub Releases and extract to a new folder."))
+                return
             if not getattr(sys,"frozen",False):
                 QMessageBox.information(window,tr("System update"),tr("New release {tag} available. Download eMS.exe from GitHub Releases to enable in-app updates.",tag=tag)); return
             if QMessageBox.question(window,tr("System update"),tr("Current: {version}\nLatest: {tag}\nDownload and install?",version=VERSION,tag=tag))!=QMessageBox.StandardButton.Yes: return

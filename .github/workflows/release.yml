@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt pyinstaller
-      - run: python -m compileall -q app.py project_core.py site_reports.py site_ui.py updater.py folder_standard.py master_templates.py update_core.py i18n.py simulation_core.py simulation_ui.py
+      - run: python -m compileall -q app.py project_core.py site_reports.py site_ui.py updater.py folder_standard.py master_templates.py update_core.py i18n.py simulation_core.py simulation_ui.py customer_core.py customer_ui.py
       - run: python -m unittest discover -s tests -v
       - run: python app.py --smoke-test
       - run: pyinstaller --noconfirm --onefile --windowed --name eMS app.py
@@ -32,35 +32,47 @@ jobs:
         run: |
           $process = Start-Process -FilePath dist/eMS.exe -ArgumentList "--smoke-test" -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Packaged smoke test failed: $($process.ExitCode)" }
-      - name: Download stable v2.0.1 baseline
-        if: github.ref == 'refs/heads/release/v2.1.0' || inputs.publish_release == true
+      - name: Download stable v2.1.0 baseline
+        if: github.ref == 'refs/heads/release/v2.2.0' || inputs.publish_release == true
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download v2.0.1 --repo KrisDo05/eMS --pattern eMS.exe --pattern eMS.exe.sha256 --dir previous
+        run: gh release download v2.1.0 --repo KrisDo05/eMS --pattern eMS.exe --pattern eMS.exe.sha256 --dir previous
       - name: Test previous stable update, new installer and rollback
-        if: github.ref == 'refs/heads/release/v2.1.0' || inputs.publish_release == true
+        if: github.ref == 'refs/heads/release/v2.2.0' || inputs.publish_release == true
         shell: pwsh
         run: |
           $expected = (Get-Content previous/eMS.exe.sha256).Trim().ToLower()
           if ((Get-FileHash previous/eMS.exe -Algorithm SHA256).Hash.ToLower() -ne $expected) { throw "Baseline checksum mismatch" }
           ./tests/test_installer_windows.ps1 -NewExe dist/eMS.exe -OldExe previous/eMS.exe
+      - name: Build portable edition
+        run: pyinstaller --noconfirm --onedir --windowed --name eMS --distpath portable-dist --workpath portable-build app.py
+      - name: Portable packaged smoke test
+        shell: pwsh
+        run: |
+          $process = Start-Process -FilePath portable-dist/eMS/eMS.exe -ArgumentList "--smoke-test" -PassThru -Wait
+          if ($process.ExitCode -ne 0) { throw "Portable smoke test failed: $($process.ExitCode)" }
+          Compress-Archive -Path portable-dist/eMS -DestinationPath dist/eMS-portable.zip
       - name: Generate checksum
         shell: pwsh
         run: |
           $hash = (Get-FileHash dist/eMS.exe -Algorithm SHA256).Hash.ToLower()
           Set-Content -Path dist/eMS.exe.sha256 -Value $hash -Encoding ascii
+          $portableHash = (Get-FileHash dist/eMS-portable.zip -Algorithm SHA256).Hash.ToLower()
+          Set-Content -Path dist/eMS-portable.zip.sha256 -Value $portableHash -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
           name: eMS-Windows-candidate
           path: |
             dist/eMS.exe
             dist/eMS.exe.sha256
+            dist/eMS-portable.zip
+            dist/eMS-portable.zip.sha256
           if-no-files-found: error
 
   publish:
     needs: build
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/release/v2.1.0') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/release/v2.2.0') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
     runs-on: windows-latest
     permissions:
       contents: write
@@ -85,7 +97,9 @@ jobs:
           if ((Get-FileHash dist/eMS.exe -Algorithm SHA256).Hash.ToLower() -ne $expected) { throw "Release checksum mismatch" }
           gh release view $tag --repo KrisDo05/eMS *> $null
           if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists; refusing to overwrite." }
-          gh release create $tag dist/eMS.exe dist/eMS.exe.sha256 --repo KrisDo05/eMS --target "${{ github.sha }}" --title "eMS $tag" --notes "Simulation Environment Manager: 19 software profiles, editable versions and custom software. New Rev.02 projects create 05.01_<software> with version folders; 05.02 is no longer generated. Existing folders remain intact. English/Vietnamese UI. Verified Windows build, update and rollback. Back up project data before upgrading." --draft
+          $portableExpected = (Get-Content dist/eMS-portable.zip.sha256).Trim().ToLower()
+          if ((Get-FileHash dist/eMS-portable.zip -Algorithm SHA256).Hash.ToLower() -ne $portableExpected) { throw "Portable checksum mismatch" }
+          gh release create $tag dist/eMS.exe dist/eMS.exe.sha256 dist/eMS-portable.zip dist/eMS-portable.zip.sha256 --repo KrisDo05/eMS --target "${{ github.sha }}" --title "eMS $tag" --notes "Customer Database: local SQLite customer/site master, import Excel/CSV/eMS SQLite or existing projects, export CSV, select during project creation. Preserves Rev.02 and existing project files. Portable ZIP available as non-self-extracting fallback; portable updates are manual. English/Vietnamese UI. Back up project data before upgrading." --draft
           if ($LASTEXITCODE -ne 0) { throw "Release creation failed; no stable release published." }
           gh release edit $tag --repo KrisDo05/eMS --draft=false --latest
           if ($LASTEXITCODE -ne 0) { throw "Release remains draft; no stable release published." }

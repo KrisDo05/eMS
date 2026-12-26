@@ -200,3 +200,34 @@ VI.update({
     "Simulation folder is locked; check for another running operation.": "Thư mục mô phỏng đang khóa; kiểm tra thao tác khác đang chạy.",
     "Software version already exists; no existing environment was changed.": "Phiên bản đã tồn tại; không thay đổi môi trường hiện có.",
 })
+
+VI.update({
+    "Customer Database":"Cơ sở dữ liệu khách hàng",
+    "Select from Customer Database":"Chọn từ cơ sở dữ liệu khách hàng",
+    "Customer details":"Thông tin khách hàng",
+    "One customer code can have multiple factories, plants and lines. Changes here do not modify existing projects.":"Một mã khách hàng có thể có nhiều nhà máy, phân xưởng và dây chuyền. Thay đổi tại đây không sửa dữ liệu dự án hiện có.",
+    "Search customers...":"Tìm khách hàng...",
+    "Add customer / site":"Thêm khách hàng / địa điểm",
+    "Edit selected":"Sửa mục đã chọn",
+    "Delete selected":"Xóa mục đã chọn",
+    "Import database":"Nhập database",
+    "Import existing projects":"Nhập từ dự án hiện có",
+    "Export CSV":"Xuất CSV",
+    "CSV template":"Mẫu CSV",
+    "Use selected customer":"Sử dụng khách hàng đã chọn",
+    "{count} customer sites | {customers} customers":"{count} địa điểm | {customers} khách hàng",
+    "Select a customer site first.":"Chọn một địa điểm khách hàng trước.",
+    "Remove this customer site from the database only? Project folders will not be deleted.":"Xóa địa điểm này khỏi database? Thư mục dự án sẽ không bị xóa.",
+    "Imported {added} new records; skipped {skipped} identical records.":"Đã nhập {added} mục mới; bỏ qua {skipped} mục giống hệt.",
+    "Enter a valid customer code and customer name.":"Nhập mã và tên khách hàng hợp lệ.",
+    "Customer fields must be single-line text of up to 250 characters.":"Thông tin khách hàng tối đa 250 ký tự, không xuống dòng.",
+    "Customer code already belongs to a different customer name.":"Mã khách hàng đã thuộc tên khách hàng khác.",
+    "Customer site already exists with different information. Edit it manually.":"Địa điểm này đã tồn tại với thông tin khác. Hãy sửa thủ công.",
+    "Customer record changed. Refresh and try again.":"Thông tin khách hàng đã thay đổi. Làm mới và thử lại.",
+    "Customer import has no header.":"Tệp nhập thiếu hàng tiêu đề.",
+    "Import requires unique Customer Code and Customer Name headers.":"Tệp nhập yêu cầu cột Mã khách hàng và Tên khách hàng, không trùng tiêu đề.",
+    "Not a supported eMS customer database.":"Không phải database khách hàng eMS được hỗ trợ.",
+    "Select an Excel, CSV or eMS SQLite database file.":"Chọn tệp Excel, CSV hoặc SQLite của eMS.",
+})
+
+VI.update({"Portable edition: download the new portable ZIP from GitHub Releases and extract to a new folder.":"Bản portable: tải ZIP portable mới từ GitHub Releases và giải nén vào thư mục mới."})

@@ -29,3 +29,7 @@
 - User authorized 19 software profiles, editable version options, dynamic 05.01 and omission of 05.02 for newly created Rev.02 guide projects.
 - 28 local unit tests passed, including all 19 profiles, multiple versions, custom name, rejection of invalid/duplicate paths, old 05.01/05.02 data preservation, legacy unchanged, read-only discovery and staging failure.
 - Windows source/packaged GUI smoke and installer integration required before stable publishing. Exact vendor versions, native application launches and live OneDrive/storage acceptance are not verified.
+
+## v2.2.0 — Customer Database
+- 36 local unit tests passed; eight additional tests cover persistence, multiple sites, import/export, conflicts, stale edit/delete and existing project data preservation.
+- Windows CI checks both EXE and portable smoke tests, previous EXE update and rollback. Real user PC and the original DLL error still require acceptance. Portable ZIP does not use automatic replacement.

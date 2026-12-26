@@ -11,6 +11,8 @@ from i18n import tr, language, set_language
 from project_core import load_language, save_language
 from simulation_core import Environment
 from simulation_ui import SimulationDialog
+from customer_ui import CustomerDialog
+from customer_core import CustomerDatabase
 
 STYLE = """
 QWidget {font-family: 'Segoe UI'; font-size: 14px; color:#172b45; background:#f4f7fb;}
@@ -126,6 +128,7 @@ class Wizard(QDialog):
         for title, fields in self.groups[:2]:
             page=QWidget(); layout=QVBoxLayout(page); layout.addWidget(label(title,"title"))
             layout.addWidget(label("Complete all fields before continuing.","muted"))
+            if title=="Customer information": layout.addWidget(button("Select from Customer Database",self.choose_customer))
             form=QFormLayout(); form.setSpacing(14)
             for k in fields:
                 e=QLineEdit(); e.setPlaceholderText(tr("Enter {field}",field=tr(k).lower())); self.entries[k]=e; form.addRow(tr(k)+" *",e)
@@ -157,6 +160,12 @@ class Wizard(QDialog):
         self.back=button("Back",self.previous); nav.addWidget(self.back)
         self.next=button("Next",self.advance,True); nav.addWidget(self.next); outer.addLayout(nav)
         self.show_step()
+    def apply_customer(self,record):
+        for k,v in record.items():
+            if k in self.entries: self.entries[k].setText(v)
+    def choose_customer(self):
+        chooser=CustomerDialog(self,self.root,picker=True)
+        if chooser.exec() and chooser.selected_record: self.apply_customer(chooser.selected_record)
     def change_profile(self):
         self.profile=self.profile_choice.currentData()
         self.sim_button.setEnabled(self.profile==GUIDE_PROFILE)
@@ -225,6 +234,7 @@ class App(QMainWindow):
         brand=label("eMS"); brand.setStyleSheet("font-size:36px;font-weight:800;"); nav.addWidget(brand)
         nav.addWidget(label("ENGINEERING MASTER SYSTEM")); nav.addSpacing(32)
         nav.addWidget(button("Overview / Projects",lambda:self.pages.setCurrentIndex(0)))
+        nav.addWidget(button("Customer Database",self.open_customers))
         nav.addWidget(button("Folder Standards",lambda:self.pages.setCurrentIndex(1)))
         nav.addWidget(button("System Update",lambda:check(self))); nav.addWidget(button("Storage Settings",self.storage))
         nav.addStretch()
@@ -320,6 +330,8 @@ class App(QMainWindow):
         if not path.is_dir():
             QMessageBox.warning(self,tr("Project folders"),tr("Folder missing. Select storage again.")); return
         ProjectExplorer(self,path).exec()
+    def open_customers(self):
+        CustomerDialog(self,self.root).exec()
     def open_simulation(self):
         i=self.table.currentRow()
         if i<0:
@@ -381,6 +393,12 @@ def smoke_test():
             dialog=Wizard(window,root)
             assert dialog.windowTitle()=="eMS | Tạo dự án mới"
             for key,item in dialog.entries.items(): item.setText(data[key])
+            db=CustomerDatabase()
+            db.add_many([data])
+            customers=CustomerDialog(dialog,root,picker=True,database=db)
+            assert customers.windowTitle()=="Cơ sở dữ liệu khách hàng" and customers.table.rowCount()==1
+            customers.choose(); dialog.apply_customer(customers.selected_record)
+            assert dialog.entries["Customer Code"].text()=="TEST" and dialog.entries["Line"].text()=="Line"
             dialog.profile_choice.setCurrentIndex(1)
             dialog.profile_choice.setCurrentIndex(0)
             sim=SimulationDialog(dialog)
