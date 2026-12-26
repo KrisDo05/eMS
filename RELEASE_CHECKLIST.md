@@ -1,0 +1,21 @@
+# Release review — eMS 2.0.0 candidate
+
+## Implementation and validation
+- Base: main commit 863dc501 (v1.3.0).
+- Compared saved 17 Dec team-tree guide against legacy source; 14 guide roots are preserved verbatim. Older Rev.02 decisions and later legacy site conventions differ. Both profiles are available instead of migrating. Exact later MEC/ELE Input → As Built deep hierarchy and any merged WKS/SITE convention remain unverified; do not claim full Rev.02 compliance. Site Management 11.09 is an explicit proposed extension for new guide projects only, preserving 10.06 for legacy.
+- Local core tests: 11 passed on Linux, including original 4 tests. Verify generated Excel tables, formulas, validation, Word files, existing layout and relocation, duplicate/invalid input, staged failure cleanup, settings preservation and stale report handling/history.
+- Source compiled without syntax errors. Windows GUI/EXE/upgrade/OneDrive acceptance is required. Candidate CI workflow builds and smoke-tests on Windows; check its result before release.
+- Blank templates are original generic forms; approved corporate forms are not automatically imported. Project register is an editable workbook, not an approval/permission engine. No automatic document version promotion, conflict resolution across PCs, native CAD/PLC editing, direct OneDrive/SharePoint API, or ACL management.
+- No data migration or modification of existing customer projects during development.
+
+## Release gates
+1. Confirm exact final folder profile and optional extension with owner before applying to real new projects.
+2. Download candidate EXE and matching SHA-256 from successful Windows workflow; verify checksum.
+3. On Windows test create/open/relink, report save/edit, Excel + Word open in Office, path lengths, permissions, unavailable network and sync conflict.
+4. Back up a test legacy installation; publish a test release in a controlled environment and validate update/rollback/restart. No public release until approved.
+5. Approve generic master forms or replace with authorized company-approved forms. Confirm project data is not stored in app installation directory.
+
+## EN/VI enhancement
+- Sidebar selector changes the live UI and retains the setting between launches. No project metadata, workbook content or folder paths are translated or renamed.
+- Added four localization unit tests and expanded Windows source/packaged smoke tests to exercise both languages, selection preservation, persistence, wizard and site dialogs.
+- Native Windows dialog language follows system settings; exported template field names remain stable English.

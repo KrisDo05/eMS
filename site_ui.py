@@ -2,27 +2,29 @@
 import os
 from pathlib import Path
 
-from PySide6.QtCore import QDate
+from PySide6.QtCore import QDate, QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QScrollArea, QWidget,
     QLabel, QLineEdit, QPlainTextEdit, QDateEdit, QPushButton, QMessageBox,
 )
 
 from project_core import ensure_site_management
-from site_reports import REPORT_FIELDS, project_metadata, report_path, load_report, save_report
+from i18n import tr
+from site_reports import REPORT_FIELDS, project_metadata, report_path, load_report, save_report, fingerprint
 
 
 class DailyReportDialog(QDialog):
     def __init__(self, parent, project, report_date):
         super().__init__(parent)
         self.project, self.report_date = project, report_date
-        self.setWindowTitle("eMS | Daily Site Report")
+        self.setWindowTitle(tr("eMS | Daily Site Report"))
         self.resize(850, 750)
-        existing = load_report(project, report_date)
-        self.original = existing
         self.path = report_path(project, report_date)
+        self.original_hash = fingerprint(self.path)
+        existing = load_report(project, report_date)
         layout = QVBoxLayout(self)
-        heading = QLabel(f"Daily site report  |  {report_date}")
+        heading = QLabel(tr("Daily site report  |  {date}",date=report_date))
         heading.setStyleSheet("font-size:24px;font-weight:700")
         layout.addWidget(heading)
         metadata = project_metadata(project)
@@ -30,7 +32,7 @@ class DailyReportDialog(QDialog):
                          f"{metadata.get('Factory', '')} / {metadata.get('Plant', '')} / {metadata.get('Line', '')}")
         summary.setWordWrap(True)
         layout.addWidget(summary)
-        layout.addWidget(QLabel("One consolidated report per day. Leave inactive stages blank."))
+        layout.addWidget(QLabel(tr("One consolidated report per day. Leave inactive stages blank.")))
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         page = QWidget()
@@ -42,17 +44,17 @@ class DailyReportDialog(QDialog):
             else:
                 entry = QPlainTextEdit(existing.get(key, ""))
                 entry.setMinimumHeight(80)
-                entry.setPlaceholderText("Enter actual progress or leave blank if not applicable")
+                entry.setPlaceholderText(tr("Enter actual progress or leave blank if not applicable"))
             self.entries[key] = entry
-            form.addRow(caption, entry)
+            form.addRow(tr(caption), entry)
         scroll.setWidget(page)
         layout.addWidget(scroll, 1)
         row = QHBoxLayout()
-        cancel = QPushButton("Cancel")
+        cancel = QPushButton(tr("Cancel"))
         cancel.clicked.connect(self.reject)
         row.addWidget(cancel)
         row.addStretch()
-        save = QPushButton("Save Excel report")
+        save = QPushButton(tr("Save Excel report"))
         save.setObjectName("primary")
         save.clicked.connect(self.save)
         row.addWidget(save)
@@ -63,13 +65,11 @@ class DailyReportDialog(QDialog):
                   for k, w in self.entries.items()}
         try:
             # Detect a report changed while the dialog was open.
-            if load_report(self.project, self.report_date) != self.original:
-                raise ValueError("The report changed since opening. Reopen it before editing.")
-            path = save_report(self.project, self.report_date, values)
+            path = save_report(self.project, self.report_date, values, expected_hash=self.original_hash)
         except Exception as exc:
-            QMessageBox.warning(self, "Daily report", str(exc))
+            QMessageBox.warning(self, tr("Daily report"), tr(str(exc)))
             return
-        QMessageBox.information(self, "Report saved", str(path))
+        QMessageBox.information(self, tr("Report saved"), str(path))
         self.accept()
 
 
@@ -79,10 +79,10 @@ class SiteManagementDialog(QDialog):
         self.project = Path(project)
         self.management = ensure_site_management(self.project)
         metadata = project_metadata(self.project)
-        self.setWindowTitle("eMS | Site Management")
+        self.setWindowTitle(tr("eMS | Site Management"))
         self.resize(680, 370)
         layout = QVBoxLayout(self)
-        title = QLabel("Site Management")
+        title = QLabel(tr("Site Management"))
         title.setStyleSheet("font-size:26px;font-weight:700")
         layout.addWidget(title)
         summary = QLabel(f"{metadata.get('Project Code', '')} · {metadata.get('Project Name', '')}")
@@ -90,35 +90,36 @@ class SiteManagementDialog(QDialog):
         layout.addWidget(summary)
         for caption, folder in (("Site Planning", "Site Planning"), ("Punch List", "Punch List"),
                                 ("Open daily reports folder", "Daily Report")):
-            btn = QPushButton(caption)
+            btn = QPushButton(tr(caption))
             btn.clicked.connect(lambda _=False, f=folder: self.open_folder(f))
             layout.addWidget(btn)
         layout.addSpacing(12)
         row = QHBoxLayout()
-        row.addWidget(QLabel("Report date"))
+        row.addWidget(QLabel(tr("Report date")))
         self.date = QDateEdit(QDate.currentDate())
         self.date.setDisplayFormat("yyyy-MM-dd")
         self.date.setCalendarPopup(True)
         row.addWidget(self.date, 1)
-        report = QPushButton("Create / edit daily report")
+        report = QPushButton(tr("Create / edit daily report"))
         report.setObjectName("primary")
         report.clicked.connect(self.report)
         row.addWidget(report)
         layout.addLayout(row)
         layout.addStretch()
-        close = QPushButton("Close")
+        close = QPushButton(tr("Close"))
         close.clicked.connect(self.accept)
         layout.addWidget(close)
 
     def open_folder(self, folder):
         try:
-            os.startfile(str(self.management / folder))
+            if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.management / folder))):
+                raise OSError("Could not open folder")
         except (OSError, AttributeError) as exc:
-            QMessageBox.warning(self, "Site Management", str(exc))
+            QMessageBox.warning(self, tr("Site Management"), tr(str(exc)))
 
     def report(self):
         try:
             dialog = DailyReportDialog(self, self.project, self.date.date().toString("yyyy-MM-dd"))
             dialog.exec()
         except Exception as exc:
-            QMessageBox.warning(self, "Daily report", str(exc))
+            QMessageBox.warning(self, tr("Daily report"), tr(str(exc)))
