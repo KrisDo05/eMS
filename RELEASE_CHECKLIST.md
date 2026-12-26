@@ -33,3 +33,7 @@
 ## v2.2.0 — Customer Database
 - 36 local unit tests passed; eight additional tests cover persistence, multiple sites, import/export, conflicts, stale edit/delete and existing project data preservation.
 - Windows CI checks both EXE and portable smoke tests, previous EXE update and rollback. Real user PC and the original DLL error still require acceptance. Portable ZIP does not use automatic replacement.
+
+## v2.3.0 — Global Customer Master
+- 44 unit tests passed locally, including hierarchical codes, parent constraints, legacy migration preserving original database bytes, Excel roundtrip, scoped contacts, transactional conflict handling and original project code preservation. Windows CI validates cascading picker, both Windows builds and updater/rollback.
+- Production customer names and IDs are not preloaded into public repo; local import required. Real PC acceptance and migration of actual user records remain unverified.

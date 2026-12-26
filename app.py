@@ -11,8 +11,9 @@ from i18n import tr, language, set_language
 from project_core import load_language, save_language
 from simulation_core import Environment
 from simulation_ui import SimulationDialog
-from customer_ui import CustomerDialog
+from customer_ui import CustomerDialog, MasterPicker
 from customer_core import CustomerDatabase
+from customer_master import MasterDB
 
 STYLE = """
 QWidget {font-family: 'Segoe UI'; font-size: 14px; color:#172b45; background:#f4f7fb;}
@@ -120,6 +121,7 @@ class Wizard(QDialog):
         super().__init__(parent); self.root=root; self.result_path=None; self.step=0; self.entries={}
         self.profile=GUIDE_PROFILE
         self.simulations=[]
+        self.master_selection={}
         self.setWindowTitle(tr("eMS | Create new project")); self.resize(1080,720)
         outer=QVBoxLayout(self); outer.setContentsMargins(28,24,28,24); outer.setSpacing(18)
         outer.addWidget(label("Create new project","title"))
@@ -161,11 +163,14 @@ class Wizard(QDialog):
         self.next=button("Next",self.advance,True); nav.addWidget(self.next); outer.addLayout(nav)
         self.show_step()
     def apply_customer(self,record):
-        for k,v in record.items():
-            if k in self.entries: self.entries[k].setText(v)
+        self.master_selection=dict(record)
+        for k in ("Customer Code","Customer Name","Factory","Plant","Line","Location"):
+            self.entries[k].setText(record.get(k,""))
     def choose_customer(self):
-        chooser=CustomerDialog(self,self.root,picker=True)
-        if chooser.exec() and chooser.selected_record: self.apply_customer(chooser.selected_record)
+        try:
+            chooser=MasterPicker(self,self.root)
+            if chooser.exec() and chooser.selected_record: self.apply_customer(chooser.selected_record)
+        except (OSError,ValueError) as exc: QMessageBox.warning(self,"eMS",tr(str(exc)))
     def change_profile(self):
         self.profile=self.profile_choice.currentData()
         self.sim_button.setEnabled(self.profile==GUIDE_PROFILE)
@@ -180,7 +185,11 @@ class Wizard(QDialog):
         dialog=SimulationDialog(self,self.simulations)
         if dialog.exec():
             self.simulations=dialog.entries; self.update_sim_preview()
-    def data(self): return {k:self.entries[k].text().strip() for k in FIELDS}
+    def data(self):
+        data={k:self.entries[k].text().strip() for k in FIELDS}
+        if self.master_selection and all(data[k]==self.master_selection[k] for k in ("Customer Name","Factory","Plant","Line") if k in self.master_selection):
+            data.update({k:v for k,v in self.master_selection.items() if k not in FIELDS})
+        return data
     def code(self):
         d=self.data(); return d["Customer Code"].upper()+"."+d["Project Release Code"]
     def choose(self):
@@ -395,9 +404,16 @@ def smoke_test():
             for key,item in dialog.entries.items(): item.setText(data[key])
             db=CustomerDatabase()
             db.add_many([data])
-            customers=CustomerDialog(dialog,root,picker=True,database=db)
-            assert customers.windowTitle()=="Cơ sở dữ liệu khách hàng" and customers.table.rowCount()==1
+            master=MasterDB()
+            assert len(master.nodes())==4
+            customers=MasterPicker(dialog,root,database=master)
+            assert customers.windowTitle()=="Cơ sở dữ liệu khách hàng"
+            for combo in customers.choices[:4]: combo.setCurrentIndex(1)
             customers.choose(); dialog.apply_customer(customers.selected_record)
+            assert dialog.data()["Location Reference"]=="TEST/FACTORY/PLANT/LINE"
+            manager_tree=CustomerDialog(dialog,root,database=master)
+            assert manager_tree.tree.topLevelItemCount()==1
+            manager_tree.close()
             assert dialog.entries["Customer Code"].text()=="TEST" and dialog.entries["Line"].text()=="Line"
             dialog.profile_choice.setCurrentIndex(1)
             dialog.profile_choice.setCurrentIndex(0)

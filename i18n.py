@@ -231,3 +231,35 @@ VI.update({
 })
 
 VI.update({"Portable edition: download the new portable ZIP from GitHub Releases and extract to a new folder.":"Bản portable: tải ZIP portable mới từ GitHub Releases và giải nén vào thư mục mới."})
+
+VI.update({
+    "Global Customer Master":"Danh mục khách hàng toàn cầu",
+    "Customer → Factory → Plant → Line → Cell → Station. Codes are unique within each parent. Old projects are not changed.":"Khách hàng → Nhà máy → Plant → Dây chuyền → Cell → Trạm. Mã duy nhất trong từng cấp cha. Không sửa dự án cũ.",
+    "Select customer, factory, plant and line in order.":"Chọn lần lượt khách hàng, nhà máy, Plant và dây chuyền.",
+    "Code":"Mã",
+    "Level":"Cấp",
+    "Cell":"Cell / Khu vực",
+    "Station":"Trạm",
+    "Contact Name":"Người liên hệ",
+    "Phone":"Điện thoại",
+    "Projects":"Dự án",
+    "Select...":"Chọn...",
+    "Manage database":"Quản lý database",
+    "Add customer":"Thêm khách hàng",
+    "Add child":"Thêm cấp dưới",
+    "Export Excel":"Xuất Excel",
+    "Excel template":"Mẫu Excel",
+    "Station is the last level.":"Trạm là cấp cuối.",
+    "Master fields must be single-line text of up to 250 characters.":"Thông tin tối đa 250 ký tự, không xuống dòng.",
+    "Enter a valid master code and name.":"Nhập mã và tên hợp lệ.",
+    "Invalid hierarchy level.":"Cấp phân loại không hợp lệ.",
+    "Customer must be a root.":"Khách hàng phải ở cấp gốc.",
+    "Select the correct parent level.":"Chọn đúng cấp cha.",
+    "Code already exists under this parent with different data.":"Mã đã tồn tại trong cấp cha với dữ liệu khác.",
+    "Master record changed. Refresh first.":"Dữ liệu đã thay đổi. Hãy làm mới.",
+    "Remove child records first. Existing projects are never deleted.":"Xóa các mục con trước. Không xóa dự án hiện có.",
+    "Contact refers to a master record not included in the workbook.":"Người liên hệ tham chiếu đến mục không có trong workbook.",
+    "Parent code not found in customer master.":"Không tìm thấy mã cấp cha.",
+    "Invalid master workbook headers. Use the exported template.":"Tiêu đề workbook không hợp lệ. Dùng mẫu đã xuất.",
+    "Only one main contact per master record is supported.":"Mỗi mục hỗ trợ một người liên hệ chính.",
+})

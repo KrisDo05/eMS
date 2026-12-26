@@ -4,7 +4,7 @@ from folder_standard import GUIDE_TREE, GUIDE_PROFILE, LEGACY_PROFILE, GUIDE_INF
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 
-VERSION = "2.2.0"
+VERSION = "2.3.0"
 CONFIG = Path.home() / ".ems-settings.json"
 TREE = {
 "00. COM":["Project Info","Planning","Meeting Records","Risk and Change","Reports"],
@@ -108,6 +108,8 @@ def write_info(info, data, code, profile):
     ws.append(["Project Code",code])
     for k in FIELDS: ws.append([k,data[k]])
     ws.append(["Folder Standard", profile])
+    for k in ("Customer Master Code","Factory Code","Plant Code","Line Code","Cell Code","Cell Name","Station Code","Station Name","Location Reference"):
+        if data.get(k): ws.append([k,data[k]])
     ws.column_dimensions["A"].width = 28
     ws.column_dimensions["B"].width = 70
     ws["A1"].fill = PatternFill("solid",fgColor="16324F")
