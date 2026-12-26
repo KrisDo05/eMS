@@ -63,6 +63,7 @@ $ErrorActionPreference = 'Stop'
 $log = $old + '.update.log'
 $backup = $old + '.bak.' + [Guid]::NewGuid().ToString('N')
 $pending = $old + '.pending.' + [Guid]::NewGuid().ToString('N')
+$rejected = $old + '.rejected.' + [Guid]::NewGuid().ToString('N')
 $swapped = $false
 function Write-Log($message) {
     try { Add-Content -LiteralPath $log -Value ((Get-Date -Format s) + ' ' + $message) -Encoding UTF8 } catch {}
@@ -103,7 +104,7 @@ try {
     try {
         if ($swapped) {
             for ($i=0; $i -lt 30; $i++) {
-                try { [System.IO.File]::Replace($backup,$old,$null); break }
+                try { [System.IO.File]::Replace($backup,$old,$rejected); break }
                 catch { if ($i -eq 29) { throw }; Start-Sleep -Milliseconds 500 }
             }
             Write-Log 'Rolled back to previous executable.'

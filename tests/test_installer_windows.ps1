@@ -56,6 +56,7 @@ try {
     $brokenHash = (Get-FileHash -LiteralPath $broken -Algorithm SHA256).Hash.ToLower()
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer $modernExe $broken 2147483647 $brokenHash -smokeTest
     if ($LASTEXITCODE -eq 0) { throw 'Broken EXE should fail' }
+    Get-Content ($modernExe+'.update.log')
     Assert-Hash $modernExe $newHash
     Write-Output 'Automatic rollback after failed startup: PASS'
 } finally {
