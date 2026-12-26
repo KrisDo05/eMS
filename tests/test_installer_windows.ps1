@@ -65,3 +65,6 @@ try {
     Start-Sleep -Seconds 1
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
 }
+
+# The deliberately invalid EXE exited 1; all assertions above succeeded.
+exit 0
