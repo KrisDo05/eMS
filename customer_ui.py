@@ -4,6 +4,7 @@ from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,
     QTreeWidget,QTreeWidgetItem,QFormLayout,QFileDialog,QMessageBox,QComboBox,QHeaderView)
 from PySide6.QtCore import Qt
 from i18n import tr
+from guide_ui import open_guide
 from customer_master import MasterDB,LEVELS,ancestry,project_record,export_workbook,SHEETS
 from customer_core import import_records
 from project_core import scan_projects
@@ -31,7 +32,7 @@ class MasterPicker(QDialog):
             combo=QComboBox(); combo.setMinimumWidth(350); self.choices.append(combo); form.addRow(tr(level),combo)
             combo.currentIndexChanged.connect(lambda _,i=i:self.populate_from(i+1))
         layout.addLayout(form); self.reference=QLabel(); layout.addWidget(self.reference); layout.addStretch()
-        row=QHBoxLayout(); row.addWidget(button("Manage database",self.manage)); row.addStretch(); row.addWidget(button("Use selected customer",self.choose)); row.addWidget(button("Cancel",self.reject)); layout.addLayout(row)
+        row=QHBoxLayout(); self.guide_button=button("User Guide",lambda:open_guide(self)); row.addWidget(self.guide_button); row.addWidget(button("Manage database",self.manage)); row.addStretch(); row.addWidget(button("Use selected customer",self.choose)); row.addWidget(button("Cancel",self.reject)); layout.addLayout(row)
         self.reload()
 
     def reload(self):
@@ -68,6 +69,7 @@ class CustomerDialog(QDialog):
         row.addStretch(); layout.addLayout(row)
         tools=QHBoxLayout()
         for text,fn in [("Import database",self.import_file),("Import existing projects",self.import_projects),("Export Excel",self.export),("Excel template",self.template)]: tools.addWidget(button(text,fn))
+        self.guide_button=button("User Guide",lambda:open_guide(self)); tools.addWidget(self.guide_button)
         tools.addStretch(); layout.addLayout(tools)
         self.tree=QTreeWidget(); self.tree.setHeaderLabels([tr(x) for x in ("Code","Name","Level","Location","Projects","Contact Name")])
         self.tree.setColumnWidth(0,260); self.tree.setColumnWidth(1,260); self.tree.setAlternatingRowColors(True); layout.addWidget(self.tree,1)

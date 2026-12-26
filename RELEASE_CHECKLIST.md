@@ -37,3 +37,7 @@
 ## v2.3.0 — Global Customer Master
 - 44 unit tests passed locally, including hierarchical codes, parent constraints, legacy migration preserving original database bytes, Excel roundtrip, scoped contacts, transactional conflict handling and original project code preservation. Windows CI validates cascading picker, both Windows builds and updater/rollback.
 - Production customer names and IDs are not preloaded into public repo; local import required. Real PC acceptance and migration of actual user records remain unverified.
+
+## v2.3.1 — Offline User Guide
+- 47 local unit tests passed, including PDF copy, reuse, invalid document and no overwrite. GUI smoke clicks all four guide buttons using a recording launcher; packaged smoke verifies the bundled PDF is present and matches the persistent copy.
+- The user's actual default Windows PDF viewer and original DLL issue remain subject to acceptance.

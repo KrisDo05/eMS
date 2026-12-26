@@ -14,6 +14,7 @@ from simulation_ui import SimulationDialog
 from customer_ui import CustomerDialog, MasterPicker
 from customer_core import CustomerDatabase
 from customer_master import MasterDB
+from guide_ui import open_guide
 
 STYLE = """
 QWidget {font-family: 'Segoe UI'; font-size: 14px; color:#172b45; background:#f4f7fb;}
@@ -124,7 +125,8 @@ class Wizard(QDialog):
         self.master_selection={}
         self.setWindowTitle(tr("eMS | Create new project")); self.resize(1080,720)
         outer=QVBoxLayout(self); outer.setContentsMargins(28,24,28,24); outer.setSpacing(18)
-        outer.addWidget(label("Create new project","title"))
+        title_row=QHBoxLayout(); title_row.addWidget(label("Create new project","title")); title_row.addStretch()
+        self.guide_button=button("User Guide",lambda:open_guide(self)); title_row.addWidget(self.guide_button); outer.addLayout(title_row)
         self.progress=label(""); outer.addWidget(self.progress)
         self.stack=QStackedWidget(); outer.addWidget(self.stack,1)
         for title, fields in self.groups[:2]:
@@ -244,6 +246,7 @@ class App(QMainWindow):
         nav.addWidget(label("ENGINEERING MASTER SYSTEM")); nav.addSpacing(32)
         nav.addWidget(button("Overview / Projects",lambda:self.pages.setCurrentIndex(0)))
         nav.addWidget(button("Customer Database",self.open_customers))
+        self.guide_button=button("User Guide",lambda:open_guide(self)); nav.addWidget(self.guide_button)
         nav.addWidget(button("Folder Standards",lambda:self.pages.setCurrentIndex(1)))
         nav.addWidget(button("System Update",lambda:check(self))); nav.addWidget(button("Storage Settings",self.storage))
         nav.addStretch()
@@ -413,6 +416,14 @@ def smoke_test():
             assert dialog.data()["Location Reference"]=="TEST/FACTORY/PLANT/LINE"
             manager_tree=CustomerDialog(dialog,root,database=master)
             assert manager_tree.tree.topLevelItemCount()==1
+            from unittest.mock import patch
+            from guide_core import bundled_guide,materialize_guide
+            with patch("guide_ui.launch_pdf",return_value=True) as launch:
+                for surface in (window,dialog,customers,manager_tree):
+                    assert surface.guide_button.text()=="Hướng dẫn"
+                    surface.guide_button.click()
+                assert launch.call_count==4
+                assert materialize_guide().read_bytes()==bundled_guide().read_bytes()
             manager_tree.close()
             assert dialog.entries["Customer Code"].text()=="TEST" and dialog.entries["Line"].text()=="Line"
             dialog.profile_choice.setCurrentIndex(1)

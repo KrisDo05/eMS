@@ -17,14 +17,14 @@ function Assert-Hash([string]$path,[string]$expected) {
     if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $expected) { throw ('Unexpected hash for ' + $path) }
 }
 try {
-    # Upgrade from v2.2.0 using its installer (unchanged in this release).
+    # Upgrade from v2.3.0 using its installer (unchanged in this release).
     $legacy = Join-Path $root 'legacy'
     New-Item -ItemType Directory -Path $legacy | Out-Null
     $legacyExe = Join-Path $legacy 'eMS.exe'
     Copy-Item -LiteralPath $OldExe -Destination $legacyExe
     $previous = Start-Process -FilePath $legacyExe -ArgumentList '--smoke-test' -PassThru
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer $legacyExe $NewExe $previous.Id ($newHash.ToLower())
-    if ($LASTEXITCODE -ne 0) { throw 'v2.2.0 installer failed' }
+    if ($LASTEXITCODE -ne 0) { throw 'v2.3.0 installer failed' }
     Assert-Hash $legacyExe $newHash
     $legacyBackup = @(Get-ChildItem -LiteralPath $legacy -Filter 'eMS.exe.bak.*')
     if ($legacyBackup.Count -ne 1) { throw 'Expected one previous stable backup' }
@@ -37,7 +37,7 @@ try {
     }
     if (-not $started) { throw 'Updated EXE was not restarted' }
     Stop-TestApp $legacyExe
-    Write-Output 'Stable v2.2.0 installer replacement, backup, restart: PASS'
+    Write-Output 'Stable v2.3.0 installer replacement, backup, restart: PASS'
 
     # The improved installer verifies hash and runs the packaged app in self-test mode.
     $modern = Join-Path $root 'modern'

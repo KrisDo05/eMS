@@ -263,3 +263,10 @@ VI.update({
     "Invalid master workbook headers. Use the exported template.":"Tiêu đề workbook không hợp lệ. Dùng mẫu đã xuất.",
     "Only one main contact per master record is supported.":"Mỗi mục hỗ trợ một người liên hệ chính.",
 })
+
+VI.update({
+    "User Guide":"Hướng dẫn",
+    "The bundled user guide is not a valid PDF.":"Tài liệu hướng dẫn đi kèm không phải PDF hợp lệ.",
+    "The saved guide is different from the bundled version. Keep it and choose another guide location.":"File hướng dẫn đã lưu khác bản đi kèm. Giữ nguyên file và chọn vị trí khác.",
+    "Windows could not open the PDF. Open this saved file manually:\n{path}":"Windows không mở được PDF. Hãy mở tệp đã lưu thủ công:\n{path}",
+})
