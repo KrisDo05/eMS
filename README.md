@@ -43,3 +43,9 @@ See RELEASE_CHECKLIST.md for coverage and remaining approval gates.
 ## Interface language / Ngôn ngữ giao diện
 
 Use the English (EN) / Tiếng Việt (VI) selector in the sidebar. It switches the application interface immediately and saves the preference in the existing settings file. Project table selection, search, storage, and standard choice are retained. The project wizard, site reports and updater dialogs use the selected language. Folder names, file names, Excel/Word template fields and underlying project/report keys remain canonical English to preserve compatibility; OS error text and native Windows dialogs may use the system language.
+
+## Stable release v2.0.1 and automatic updates
+
+Published stable releases use versioned tags and the exact assets `eMS.exe` and `eMS.exe.sha256`. Existing portable v2.0.0 clients use **System Update** to detect the new stable tag. Future builds can be published by manually running the Windows workflow with `publish_release=true` after incrementing VERSION. The release job only runs after successful unit, packaged application, legacy upgrade and installer rollback tests. The approved v2.0.1 release branch triggers this gate automatically. Do not overwrite a published release tag.
+
+The updated installer checks the staged executable checksum again, waits for the previous process to exit, attempts atomic replacement, retains a uniquely named previous EXE backup, restarts, and logs failures beside the executable. Immediate launch failures attempt rollback; later runtime errors may still require restoring the backup manually. Use a writable local app directory separate from project data. Auto-update is not a distributed sync or project backup mechanism.

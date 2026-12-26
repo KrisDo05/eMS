@@ -19,3 +19,8 @@
 - Sidebar selector changes the live UI and retains the setting between launches. No project metadata, workbook content or folder paths are translated or renamed.
 - Added four localization unit tests and expanded Windows source/packaged smoke tests to exercise both languages, selection preservation, persistence, wizard and site dialogs.
 - Native Windows dialog language follows system settings; exported template field names remain stable English.
+
+## v2.0.1 release authorization
+- The owner approved a stable GitHub release so the v2.0.0 updater can discover it.
+- Added 5 updater unit tests and a Windows integration gate using the previous artifact, exact legacy install script, enhanced atomic installer and failed-start rollback. No stable publish until the gate succeeds.
+- Real client network/storage/permissions and long-running application behavior remain subject to acceptance.

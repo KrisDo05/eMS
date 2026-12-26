@@ -7,18 +7,8 @@ from PySide6.QtWidgets import QMessageBox
 from project_core import VERSION
 from i18n import tr
 
-API = "https://api.github.com/repos/KrisDo05/eMS/releases/latest"
-def read(url):
-    with urlopen(Request(url,headers={"User-Agent":"eMS-Updater"}),timeout=30) as r:
-        return r.read()
-def version(s):
-    if not re.fullmatch(r"v?\d+\.\d+\.\d+",s):
-        raise ValueError("Unsupported release tag")
-    return tuple(map(int,s.lstrip("v").split(".")))
-def asset_url(url, name, tag):
-    expected=f"https://github.com/KrisDo05/eMS/releases/download/{tag}/{name}"
-    if url != expected: raise ValueError("Unexpected release asset URL")
-    return url
+from update_core import latest_release, download_release, version, INSTALL_SCRIPT
+
 class UpdateWorker(QThread):
     ready=Signal(object)
     failed=Signal(str)
@@ -26,40 +16,17 @@ class UpdateWorker(QThread):
         super().__init__(); self.release=release
     def run(self):
         try:
-            if self.release is None:
-                try: self.ready.emit(json.loads(read(API)))
-                except HTTPError as exc:
-                    if exc.code==404: self.ready.emit(None)
-                    else: raise
-                return
-            assets={a["name"]:a["browser_download_url"] for a in self.release["assets"]}
-            tag=self.release["tag_name"]
-            payload=read(asset_url(assets["eMS.exe"],"eMS.exe",tag))
-            expected=read(asset_url(assets["eMS.exe.sha256"],"eMS.exe.sha256",tag)).decode().split()[0].lower()
-            if not re.fullmatch(r"[0-9a-f]{64}",expected) or hashlib.sha256(payload).hexdigest()!=expected: raise ValueError("Checksum mismatch")
-            folder=Path(tempfile.mkdtemp(prefix="ems-update-"))
-            target=folder/"eMS.exe"; target.write_bytes(payload)
-            self.ready.emit(target)
-        except Exception as e: self.failed.emit(str(e))
+            self.ready.emit(latest_release() if self.release is None else download_release(self.release,VERSION))
+        except Exception as e:
+            self.failed.emit(str(e))
+
 def install(path):
     exe=Path(sys.executable)
     if not getattr(sys,"frozen",False): raise RuntimeError("Install the packaged eMS.exe first.")
     script=path.parent/"install.ps1"
-    script.write_text("""param($old,$new,$parentId)
-$ErrorActionPreference = 'Stop'
-Wait-Process -Id $parentId -Timeout 60 -ErrorAction SilentlyContinue
-$backup = $old + '.bak'
-try {
- Copy-Item -LiteralPath $old -Destination $backup -Force
- Copy-Item -LiteralPath $new -Destination $old -Force
- Start-Process -FilePath $old
-} catch {
- if (Test-Path -LiteralPath $backup) { Copy-Item -LiteralPath $backup -Destination $old -Force }
- Start-Process -FilePath $old
- throw
-}
-""",encoding="utf-8")
-    subprocess.Popen(["powershell.exe","-NoProfile","-ExecutionPolicy","Bypass","-File",str(script),str(exe),str(path),str(os.getpid())],creationflags=subprocess.CREATE_NEW_CONSOLE)
+    script.write_text(INSTALL_SCRIPT,encoding="utf-8")
+    checksum=hashlib.sha256(path.read_bytes()).hexdigest()
+    subprocess.Popen(["powershell.exe","-NoProfile","-ExecutionPolicy","Bypass","-File",str(script),str(exe),str(path),str(os.getpid()),checksum],creationflags=subprocess.CREATE_NEW_CONSOLE)
 def check(window, silent=False):
     if any(worker is not None and worker.isRunning() for worker in (getattr(window,"update_worker",None),getattr(window,"download_worker",None))): return
     def failure(msg):

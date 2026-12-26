@@ -1,12 +1,19 @@
-name: Windows build candidate
+name: Windows build and verified release
 on:
   push:
     branches: [main, 'release/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish the tested VERSION as a stable release
+        required: true
+        default: false
+        type: boolean
 permissions:
   contents: read
+  actions: read
 jobs:
   build:
     runs-on: windows-latest
@@ -16,7 +23,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt pyinstaller
-      - run: python -m compileall -q app.py project_core.py site_reports.py site_ui.py updater.py folder_standard.py master_templates.py
+      - run: python -m compileall -q app.py project_core.py site_reports.py site_ui.py updater.py folder_standard.py master_templates.py update_core.py i18n.py
       - run: python -m unittest discover -s tests -v
       - run: python app.py --smoke-test
       - run: pyinstaller --noconfirm --onefile --windowed --name eMS app.py
@@ -25,6 +32,19 @@ jobs:
         run: |
           $process = Start-Process -FilePath dist/eMS.exe -ArgumentList "--smoke-test" -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Packaged smoke test failed: $($process.ExitCode)" }
+      - name: Download v2.0.0 baseline
+        if: github.ref == 'refs/heads/release/v2.0.1' || inputs.publish_release == true
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 51922434376 --repo KrisDo05/eMS --name eMS-Windows-candidate --dir previous
+      - name: Test legacy update, new installer and rollback
+        if: github.ref == 'refs/heads/release/v2.0.1' || inputs.publish_release == true
+        shell: pwsh
+        run: |
+          $expected = (Get-Content previous/eMS.exe.sha256).Trim().ToLower()
+          if ((Get-FileHash previous/eMS.exe -Algorithm SHA256).Hash.ToLower() -ne $expected) { throw "Baseline checksum mismatch" }
+          ./tests/test_installer_windows.ps1 -NewExe dist/eMS.exe -OldExe previous/eMS.exe
       - name: Generate checksum
         shell: pwsh
         run: |
@@ -37,3 +57,35 @@ jobs:
             dist/eMS.exe
             dist/eMS.exe.sha256
           if-no-files-found: error
+
+  publish:
+    needs: build
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/release/v2.0.1') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: eMS-Windows-candidate
+          path: dist
+      - name: Publish verified stable release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = python -c "import re,pathlib; print(re.search(r'VERSION = .([0-9.]+).',pathlib.Path('project_core.py').read_text()).group(1))"
+          $tag = "v$version"
+          $expected = (Get-Content dist/eMS.exe.sha256).Trim().ToLower()
+          if ((Get-FileHash dist/eMS.exe -Algorithm SHA256).Hash.ToLower() -ne $expected) { throw "Release checksum mismatch" }
+          gh release view $tag --repo KrisDo05/eMS *> $null
+          if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists; refusing to overwrite." }
+          gh release create $tag dist/eMS.exe dist/eMS.exe.sha256 --repo KrisDo05/eMS --target "${{ github.sha }}" --title "eMS $tag" --notes "English/Vietnamese UI. Verified Windows build, update installer and rollback. Existing v2.0.0 installations can update via System Update. Back up important project data before upgrading." --draft
+          if ($LASTEXITCODE -ne 0) { throw "Release creation failed; no stable release published." }
+          gh release edit $tag --repo KrisDo05/eMS --draft=false --latest
+          if ($LASTEXITCODE -ne 0) { throw "Release remains draft; no stable release published." }
