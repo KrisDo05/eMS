@@ -155,7 +155,7 @@ def create_project(root, data, profile=LEGACY_PROFILE, include_templates=True):
             shutil.rmtree(staged)
         lock.rmdir()
 
-def save_settings(root):
+def save_preferences(**changes):
     """Retain unknown settings and replace atomically."""
     try:
         current = json.loads(CONFIG.read_text(encoding="utf-8"))
@@ -163,7 +163,7 @@ def save_settings(root):
         current = {}
     if not isinstance(current, dict):
         raise ValueError("Invalid settings file; back it up before changing storage.")
-    current["root"] = str(root)
+    current.update(changes)
     fd, filename = tempfile.mkstemp(dir=CONFIG.parent,prefix=".ems-settings-",suffix=".json")
     tmp = Path(filename)
     try:
@@ -172,3 +172,20 @@ def save_settings(root):
         os.replace(tmp,CONFIG)
     finally:
         tmp.unlink(missing_ok=True)
+
+
+def save_settings(root):
+    save_preferences(root=str(root))
+
+def load_language():
+    try:
+        data = json.loads(CONFIG.read_text(encoding="utf-8"))
+        value = data.get("language", "en") if isinstance(data, dict) else "en"
+        return value if value in ("en", "vi") else "en"
+    except (OSError, ValueError):
+        return "en"
+
+def save_language(language):
+    if language not in ("en", "vi"):
+        raise ValueError("Unsupported language")
+    save_preferences(language=language)

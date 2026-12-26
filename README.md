@@ -39,3 +39,7 @@ Windows candidate workflow runs tests, GUI smoke test, builds the portable eMS.e
 `python app.py --smoke-test`
 
 See RELEASE_CHECKLIST.md for coverage and remaining approval gates.
+
+## Interface language / Ngôn ngữ giao diện
+
+Use the English (EN) / Tiếng Việt (VI) selector in the sidebar. It switches the application interface immediately and saves the preference in the existing settings file. Project table selection, search, storage, and standard choice are retained. The project wizard, site reports and updater dialogs use the selected language. Folder names, file names, Excel/Word template fields and underlying project/report keys remain canonical English to preserve compatibility; OS error text and native Windows dialogs may use the system language.

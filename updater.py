@@ -5,6 +5,7 @@ from urllib.request import Request, urlopen
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import QMessageBox
 from project_core import VERSION
+from i18n import tr
 
 API = "https://api.github.com/repos/KrisDo05/eMS/releases/latest"
 def read(url):
@@ -62,25 +63,25 @@ try {
 def check(window, silent=False):
     if any(worker is not None and worker.isRunning() for worker in (getattr(window,"update_worker",None),getattr(window,"download_worker",None))): return
     def failure(msg):
-        if not silent: QMessageBox.warning(window,"System update",msg)
+        if not silent: QMessageBox.warning(window,tr("System update"),tr(msg))
     def found(release):
         try:
             if release is None:
-                if not silent: QMessageBox.information(window,"System update","No stable release has been published yet.")
+                if not silent: QMessageBox.information(window,tr("System update"),tr("No stable release has been published yet."))
                 return
             if release.get("draft") or release.get("prerelease"): return
             tag=release["tag_name"]
             if version(tag)<=version(VERSION):
-                if not silent: QMessageBox.information(window,"System update","You are up to date: "+VERSION)
+                if not silent: QMessageBox.information(window,tr("System update"),tr("You are up to date: {version}",version=VERSION))
                 return
             if not getattr(sys,"frozen",False):
-                QMessageBox.information(window,"System update","New release "+tag+" available. Download eMS.exe from GitHub Releases to enable in-app updates."); return
-            if QMessageBox.question(window,"System update","Current: "+VERSION+"\nLatest: "+tag+"\nDownload and install?")!=QMessageBox.StandardButton.Yes: return
+                QMessageBox.information(window,tr("System update"),tr("New release {tag} available. Download eMS.exe from GitHub Releases to enable in-app updates.",tag=tag)); return
+            if QMessageBox.question(window,tr("System update"),tr("Current: {version}\nLatest: {tag}\nDownload and install?",version=VERSION,tag=tag))!=QMessageBox.StandardButton.Yes: return
             worker=UpdateWorker(release); window.download_worker=worker
             def downloaded(path):
                 try: install(path); window.close()
-                except Exception as e: QMessageBox.warning(window,"System update",str(e))
-            worker.ready.connect(downloaded); worker.failed.connect(lambda msg: QMessageBox.warning(window,"Download failed",msg)); worker.start()
+                except Exception as e: QMessageBox.warning(window,tr("System update"),tr(str(e)))
+            worker.ready.connect(downloaded); worker.failed.connect(lambda msg: QMessageBox.warning(window,tr("Download failed"),tr(msg))); worker.start()
         except Exception as e: failure(str(e))
     worker=UpdateWorker(); window.update_worker=worker
     worker.ready.connect(found); worker.failed.connect(failure); worker.start()

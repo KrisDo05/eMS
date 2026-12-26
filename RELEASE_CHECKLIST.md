@@ -14,3 +14,8 @@
 3. On Windows test create/open/relink, report save/edit, Excel + Word open in Office, path lengths, permissions, unavailable network and sync conflict.
 4. Back up a test legacy installation; publish a test release in a controlled environment and validate update/rollback/restart. No public release until approved.
 5. Approve generic master forms or replace with authorized company-approved forms. Confirm project data is not stored in app installation directory.
+
+## EN/VI enhancement
+- Sidebar selector changes the live UI and retains the setting between launches. No project metadata, workbook content or folder paths are translated or renamed.
+- Added four localization unit tests and expanded Windows source/packaged smoke tests to exercise both languages, selection preservation, persistence, wizard and site dialogs.
+- Native Windows dialog language follows system settings; exported template field names remain stable English.
