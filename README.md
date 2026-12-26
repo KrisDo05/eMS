@@ -1,16 +1,41 @@
 # eMS — Engineering Master System
 
-Version 1.3.0 for Windows.
+**2.0.0 release candidate** — Windows desktop application. The candidate branch does not publish a stable release or update existing installs.
 
-Install Python 3.11 or newer, then run `pip install -r requirements.txt` and `python app.py`. Select a local or synced OneDrive folder using Storage Settings. Create Project generates numbered folders, an Excel Project Info workbook and JSON metadata. Factory and Plant are separate fields. Do not create the same project concurrently on multiple synced PCs.
+## Run locally
 
-Build an executable with `pip install pyinstaller` and `pyinstaller --onefile --windowed --name eMS app.py`. Output: dist/eMS.exe. Use System Update to check for a newer published Windows release. Keep project data outside this repository.
+Use Python 3.12 on Windows, then run `run.bat` or:
+```
+python -m pip install -r requirements.txt
+python app.py
+```
+Choose the existing synced OneDrive/NAS folder or a local folder in Storage Settings. eMS never uploads customer data to GitHub. OneDrive/SharePoint synchronizes through the installed client; there is no direct cloud API integration or distributed locking.
 
+## Creating and relinking projects
 
-## Site management
+The wizard previews an explicit folder profile:
+- Team guide dated 17 December 2026: 14 top-level folders, 00_COM through 12_Service plus 99_Archive. Workshop and site remain separate. An additive Site Management folder (11.09) is shown in preview; it is a proposed extension to the guide.
+- Legacy 1.3: all former folder names, six existing site stages and Site Management 10.06 stay unchanged.
 
-Select a project and click **Site Management**. The six implementation steps (Installation, IO Check, Function Test, Trial, Training, SAT) are unchanged. The dialog creates missing `10. SITE/10.06. Site Management` folders for older projects without changing their existing files. New projects receive these folders automatically.
+Both profiles work concurrently. Existing projects are discovered from their original project.json; selecting a different storage root or the moved project folder relinks them without migration. Browse Project opens actual folders/files; Open Folder opens the project root. eMS does not automatically repair or rename a tree. Existing documents are never regenerated. New projects are staged before publishing and duplicate project codes are rejected. One local creation lock protects against simultaneous eMS operations on the same filesystem; this is not a distributed sync lock.
 
-The site manager selects a date and creates or edits one consolidated Excel report per day. Reports are stored in `10.06. Site Management/Daily Report/YYYY-MM-DD_Site_Daily_Report.xlsx`. Record personnel/hours, planned work, progress by stage, issues/support, next day's plan and references to technical records. Keep detailed checks in their original stage folders and use the references field to avoid duplication. Site Planning and Punch List remain document folders accessible from the same dialog.
+Project Info Excel and JSON are created in the chosen profile's COM / Project Info path. Customer Code supports letters, numbers, dash, underscore and dot; Release Code is four digits. Factory and Plant are separate.
 
-Avoid concurrent editing of the same report on separate synced PCs. Run the core tests with `python -m unittest discover -s tests -v`.
+## Master Templates
+
+Optional blank Excel and Word forms are generated only for new projects: master timeline, document register, issue register, robot and station cycle time, mechanical and electrical BOM, physical I/O, I/O mapping, I/O test, function test, FAT/SAT, packing list and meeting minutes. Excel tables contain 30 initial rows; cycle-time delta is measured minus target; extend table/formula when adding rows. No imported customer content or company-approved forms are included. Document Register records revision/status/owner/approval/path; eMS does not enforce electronic approval or automatically archive/release documents.
+
+## Site daily report
+
+Select a project and Site Management, select a date and create/edit one consolidated Excel report. The original 10.06 location remains unchanged for legacy projects. The team-guide profile adds 11.09_Site_Management. Site Planning / Daily Report / Punch List remain in the selected site management folder. On edit eMS preserves extra sheets, checks for changes since opening and keeps an earlier workbook in Daily Report/_history. Do not concurrently edit the same report on different synced PCs.
+
+## Build and release
+
+Windows candidate workflow runs tests, GUI smoke test, builds the portable eMS.exe with PyInstaller, runs a packaged smoke test and uploads the EXE plus SHA-256. No release is automatically published. Manual local build: `python -m pip install pyinstaller`, `pyinstaller --noconfirm --onefile --windowed --name eMS app.py`. Test executable on Windows before publishing assets with a stable tag `v2.0.0`. System Update checks published stable GitHub releases and SHA-256; the updater's replacement/rollback still requires real Windows acceptance testing. Keep app binaries outside project storage.
+
+## Test
+
+`python -m unittest discover -s tests -v`
+`python app.py --smoke-test`
+
+See RELEASE_CHECKLIST.md for coverage and remaining approval gates.

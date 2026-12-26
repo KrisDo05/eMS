@@ -1,9 +1,10 @@
 import sys, os, json, re
 from pathlib import Path
 from PySide6.QtWidgets import *
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, QUrl
+from PySide6.QtGui import QDesktopServices, QFileSystemModel
 from updater import check
-from project_core import VERSION, CONFIG, TREE, FIELDS, SUBFOLDERS, safe, create_project
+from project_core import VERSION, CONFIG, TREE, FIELDS, safe, create_project, profile_tree, project_code, validate_destination, scan_projects, save_settings, GUIDE_PROFILE, LEGACY_PROFILE, GUIDE_INFO, LEGACY_INFO, GUIDE_SITE, LEGACY_SITE
 from site_ui import SiteManagementDialog
 
 STYLE = """
@@ -36,16 +37,58 @@ def button(text, fn, primary=False):
     if primary: b.setObjectName("primary")
     b.clicked.connect(fn)
     return b
-def tree_widget():
-    t=QTreeWidget(); t.setHeaderLabels(["Standard folder structure"])
-    for parent, children in TREE.items():
-        p=QTreeWidgetItem(t,[parent])
-        for i,c in enumerate(children):
-            child=QTreeWidgetItem(p,[f"{parent[:2]}.{i:02d}. {c}"])
-            for subfolder in SUBFOLDERS.get((parent,c),()):
-                QTreeWidgetItem(child,[subfolder])
-    t.topLevelItem(0).setExpanded(True)
+def tree_widget(profile=GUIDE_PROFILE):
+    t=QTreeWidget()
+    fill_tree(t,profile)
     return t
+
+def fill_tree(t, profile):
+    t.clear()
+    t.setHeaderLabels(["Standard folder structure"])
+    for parent, children in profile_tree(profile).items():
+        p=QTreeWidgetItem(t,[parent])
+        for c in children:
+            child=QTreeWidgetItem(p,[c])
+            if c == "10.06. Site Management":
+                for sub in ("Site Planning","Daily Report","Punch List"):
+                    QTreeWidgetItem(child,[sub])
+        if parent == "11_SITE":
+            child=QTreeWidgetItem(p,[Path(GUIDE_SITE).name+" (optional extension)"])
+            for sub in ("Site Planning","Daily Report","Punch List"):
+                QTreeWidgetItem(child,[sub])
+    t.topLevelItem(0).setExpanded(True)
+
+def open_path(path):
+    if not Path(path).exists():
+        raise OSError("Path no longer exists. Relink the project storage or select another folder.")
+    if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(path).resolve()))):
+        raise OSError("Windows could not open this path.")
+
+class ProjectExplorer(QDialog):
+    def __init__(self,parent,path):
+        super().__init__(parent)
+        self.setWindowTitle("eMS | Project folders")
+        self.resize(950,640)
+        layout=QVBoxLayout(self)
+        layout.addWidget(label(str(path)))
+        self.model=QFileSystemModel(self)
+        self.model.setReadOnly(True)
+        tree=QTreeView()
+        tree.setModel(self.model)
+        tree.setRootIndex(self.model.setRootPath(str(path)))
+        tree.setSortingEnabled(True)
+        tree.setColumnWidth(0,440)
+        layout.addWidget(tree,1)
+        def launch(index):
+            try: open_path(self.model.filePath(index) if index.isValid() else path)
+            except OSError as exc: QMessageBox.warning(self,"Project folders",str(exc))
+        tree.doubleClicked.connect(launch)
+        row=QHBoxLayout()
+        row.addWidget(button("Open selected file / folder",lambda:launch(tree.currentIndex())))
+        row.addWidget(button("Open project root",lambda:launch(self.model.index(str(path)))))
+        row.addStretch()
+        row.addWidget(button("Close",self.accept))
+        layout.addLayout(row)
 
 class Wizard(QDialog):
     groups=[("Customer information",["Customer Code","Customer Name","Factory","Plant"]),
@@ -53,6 +96,7 @@ class Wizard(QDialog):
             ("Storage & folders",[]),("Review & confirm",[])]
     def __init__(self, parent, root):
         super().__init__(parent); self.root=root; self.result_path=None; self.step=0; self.entries={}
+        self.profile=GUIDE_PROFILE
         self.setWindowTitle("eMS | Create new project"); self.resize(1080,720)
         outer=QVBoxLayout(self); outer.setContentsMargins(28,24,28,24); outer.setSpacing(18)
         outer.addWidget(label("Create new project","title"))
@@ -68,19 +112,29 @@ class Wizard(QDialog):
         page=QWidget(); layout=QVBoxLayout(page); layout.addWidget(label("Storage & folder standard","title"))
         self.path=label(""); layout.addWidget(self.path)
         layout.addWidget(button("Change storage location",self.choose))
-        layout.addWidget(tree_widget(),1); self.stack.addWidget(page)
+        self.profile_choice=QComboBox()
+        self.profile_choice.addItem("Team guide 17/12/2026 (new projects)",GUIDE_PROFILE)
+        self.profile_choice.addItem("Legacy v1.3 (unchanged)",LEGACY_PROFILE)
+        layout.addWidget(self.profile_choice)
+        self.templates=QCheckBox("Include blank Master Templates (Excel / Word)")
+        self.templates.setChecked(True); layout.addWidget(self.templates)
+        self.preview=tree_widget(self.profile)
+        layout.addWidget(self.preview,1); self.stack.addWidget(page)
+        self.profile_choice.currentIndexChanged.connect(self.change_profile)
         page=QWidget(); layout=QVBoxLayout(page); layout.addWidget(label("Review your project","title"))
         layout.addWidget(label("Verify every detail before creating folders and the Excel workbook.","muted"))
         self.destination=label(""); layout.addWidget(self.destination)
         split=QSplitter(); self.summary=QTableWidget(0,2); self.summary.setHorizontalHeaderLabels(["Field","Value"])
         self.summary.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.summary.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.summary.setWordWrap(True); split.addWidget(self.summary); split.addWidget(tree_widget()); split.setSizes([560,420]); layout.addWidget(split,1)
+        self.summary.setWordWrap(True); split.addWidget(self.summary); self.review_tree=tree_widget(self.profile); split.addWidget(self.review_tree); split.setSizes([560,420]); layout.addWidget(split,1)
         self.stack.addWidget(page)
         nav=QHBoxLayout(); nav.addWidget(button("Cancel",self.reject)); nav.addStretch()
         self.back=button("Back",self.previous); nav.addWidget(self.back)
         self.next=button("Next",self.advance,True); nav.addWidget(self.next); outer.addLayout(nav)
         self.show_step()
+    def change_profile(self):
+        self.profile=self.profile_choice.currentData(); fill_tree(self.preview,self.profile); fill_tree(self.review_tree,self.profile)
     def data(self): return {k:self.entries[k].text().strip() for k in FIELDS}
     def code(self):
         d=self.data(); return d["Customer Code"].upper()+"."+d["Project Release Code"]
@@ -96,26 +150,25 @@ class Wizard(QDialog):
         self.path.setText(str(self.root))
         if self.step==3:
             d=self.data(); release=d["Project Release Code"]
-            rows={"Project Code":self.code(),**d,"Project Year":"20"+release[:2],"Release Number":release[2:]}
+            rows={"Project Code":self.code(),**d,"Project Year":"20"+release[:2],"Release Number":release[2:],"Folder Standard":self.profile,"Master Templates":"Yes" if self.templates.isChecked() else "No"}
             self.summary.setRowCount(len(rows))
             for i,(k,v) in enumerate(rows.items()):
                 self.summary.setItem(i,0,QTableWidgetItem(k)); self.summary.setItem(i,1,QTableWidgetItem(v))
             self.summary.resizeRowsToContents()
-            self.destination.setText("Destination: "+str(self.root / (self.code()+" - "+d["Project Name"]))+"\nExcel: 00. COM / 00.00. Project Info / "+self.code()+"_Project_Info.xlsx")
+            self.destination.setText("Destination: "+str(self.root / (self.code()+" - "+d["Project Name"]))+"\nExcel: "+(GUIDE_INFO if self.profile==GUIDE_PROFILE else LEGACY_INFO)+" / "+self.code()+"_Project_Info.xlsx")
     def advance(self):
         d=self.data()
         try:
             if self.step<2:
                 if not all(d[k] for k in self.groups[self.step][1]): raise ValueError("Complete every required field.")
-                if self.step==0 and not re.fullmatch(r"[A-Za-z0-9]+",d["Customer Code"]): raise ValueError("Customer code must contain letters and numbers only.")
+                if self.step==0 and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*",d["Customer Code"]): raise ValueError("Use letters, numbers, dash, underscore or dot.")
                 if self.step==1:
                     if not re.fullmatch(r"[0-9]{4}",d["Project Release Code"]): raise ValueError("Enter a four-digit release code, e.g. 2649.")
-                    safe(self.code()+" - "+d["Project Name"])
+                    project_code(d); safe(self.code()+" - "+d["Project Name"])
             if self.step>=2:
-                if not self.root.is_dir(): raise ValueError("Select an existing storage folder.")
-                if any(self.root.glob(self.code()+" - *")): raise ValueError("Project code already exists.")
+                validate_destination(self.root,d)
             if self.step==3:
-                self.result_path=create_project(self.root,d); self.accept(); return
+                self.result_path=create_project(self.root,d,self.profile,self.templates.isChecked()); self.accept(); return
             self.step+=1; self.show_step()
         except Exception as e: QMessageBox.warning(self,"eMS",str(e))
 
@@ -143,27 +196,30 @@ class App(QMainWindow):
         main.addLayout(cards)
         tools=QHBoxLayout(); tools.addWidget(label("All projects","title")); tools.addStretch()
         self.search=QLineEdit(); self.search.setPlaceholderText("Search projects..."); self.search.textChanged.connect(self.refresh); tools.addWidget(self.search)
-        tools.addWidget(button("Open folder",self.open_project)); tools.addWidget(button("Site Management",self.open_site)); tools.addWidget(button("Refresh",self.refresh)); main.addLayout(tools)
+        tools.addWidget(button("Open folder",self.open_project)); tools.addWidget(button("Browse project",self.browse_project)); tools.addWidget(button("Site Management",self.open_site)); tools.addWidget(button("Refresh",self.refresh)); main.addLayout(tools)
         self.table=QTableWidget(0,5); self.table.setHorizontalHeaderLabels(["Project code","Project name","Customer","Factory","Plant"])
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows); self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setAlternatingRowColors(True); self.table.verticalHeader().hide(); self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.table.cellDoubleClicked.connect(lambda *_:self.open_project()); main.addWidget(self.table,1)
         self.status=label("","muted"); main.addWidget(self.status); self.pages.addWidget(page)
-        standards=QWidget(); layout=QVBoxLayout(standards); layout.setContentsMargins(32,28,32,28); layout.addWidget(label("Folder standards","title")); layout.addWidget(tree_widget()); self.pages.addWidget(standards)
+        standards=QWidget(); layout=QVBoxLayout(standards); layout.setContentsMargins(32,28,32,28); layout.addWidget(label("Folder standards","title")); picker=QComboBox(); picker.addItem("Team guide 17/12/2026",GUIDE_PROFILE); picker.addItem("Legacy v1.3",LEGACY_PROFILE)
+        layout.addWidget(picker); standard_tree=tree_widget(); layout.addWidget(standard_tree)
+        picker.currentIndexChanged.connect(lambda:fill_tree(standard_tree,picker.currentData())); self.pages.addWidget(standards)
         self.refresh()
         QTimer.singleShot(1500,lambda:check(self,True))
     def storage(self):
         p=QFileDialog.getExistingDirectory(self,"Select local or OneDrive storage",str(self.root or Path.home()))
         if p:
-            self.root=Path(p); CONFIG.write_text(json.dumps({"root":p}),encoding="utf-8"); self.refresh()
+            try:
+                save_settings(p); self.root=Path(p); self.refresh()
+            except (OSError,ValueError) as exc: QMessageBox.warning(self,"Storage settings",str(exc))
     def refresh(self):
         if not hasattr(self,"table"): return
-        projects=[]
+        projects=[]; warnings=[]
         if self.root and self.root.is_dir():
-            for p in sorted(self.root.glob("*/00. COM/00.00. Project Info/project.json")):
-                try: projects.append((p.parents[2],json.loads(p.read_text(encoding="utf-8"))))
-                except (OSError,ValueError): continue
-        self.metrics[0].setText(str(len(projects))); self.metrics[1].setText(str(len({d.get("Customer Code","") for _,d in projects}))); self.metrics[2].setText(str(len(TREE))+" sections")
+            try: projects,warnings=scan_projects(self.root)
+            except OSError as exc: warnings=[str(exc)]
+        self.metrics[0].setText(str(len(projects))); self.metrics[1].setText(str(len({d.get("Customer Code","") for _,d in projects}))); self.metrics[2].setText(str(len(profile_tree(GUIDE_PROFILE)))+" sections")
         self.table.setRowCount(0)
         for p,d in projects:
             vals=[str(d.get(k,"")) for k in ("Project Code","Project Name","Customer Name","Factory","Plant")]
@@ -171,12 +227,20 @@ class App(QMainWindow):
             i=self.table.rowCount(); self.table.insertRow(i)
             for j,v in enumerate(vals):
                 item=QTableWidgetItem(v); item.setData(Qt.ItemDataRole.UserRole,str(p)); self.table.setItem(i,j,item)
-        self.status.setText("Storage: "+str(self.root or "Not configured")+"   |   "+str(self.table.rowCount())+" visible projects")
+        self.status.setText("Storage: "+str(self.root or "Not configured")+"   |   "+str(self.table.rowCount())+" visible projects"+(" | "+ "; ".join(warnings) if warnings else ""))
     def open_project(self):
         i=self.table.currentRow()
         if i>=0:
-            try: os.startfile(self.table.item(i,0).data(Qt.ItemDataRole.UserRole))
+            try: open_path(self.table.item(i,0).data(Qt.ItemDataRole.UserRole))
             except OSError as e: QMessageBox.warning(self,"eMS",str(e))
+    def browse_project(self):
+        i=self.table.currentRow()
+        if i<0:
+            QMessageBox.information(self,"Project folders","Select a project first."); return
+        path=Path(self.table.item(i,0).data(Qt.ItemDataRole.UserRole))
+        if not path.is_dir():
+            QMessageBox.warning(self,"Project folders","Folder missing. Select storage again."); return
+        ProjectExplorer(self,path).exec()
     def open_site(self):
         i=self.table.currentRow()
         if i<0:
@@ -189,11 +253,25 @@ class App(QMainWindow):
     def new(self):
         if not self.root or not self.root.is_dir(): self.storage()
         if not self.root or not self.root.is_dir(): return
-        w=Wizard(self,self.root)
+        root = self.root.parent if any((self.root / i / "project.json").is_file() for i in (LEGACY_INFO,GUIDE_INFO)) else self.root
+        w=Wizard(self,root)
         if w.exec():
-            self.root=w.root; CONFIG.write_text(json.dumps({"root":str(self.root)}),encoding="utf-8"); self.refresh()
+            self.root=w.root
+            try: save_settings(self.root)
+            except (OSError,ValueError) as exc: QMessageBox.warning(self,"Storage settings",str(exc))
+            self.refresh()
             QMessageBox.information(self,"Project created",str(w.result_path))
 if __name__=="__main__":
+    if "--smoke-test" in sys.argv:
+        os.environ.setdefault("QT_QPA_PLATFORM","offscreen")
+        import tempfile
+        app=QApplication([sys.argv[0]])
+        with tempfile.TemporaryDirectory() as directory:
+            dialog=Wizard(None,Path(directory))
+            dialog.profile_choice.setCurrentIndex(1)
+            dialog.profile_choice.setCurrentIndex(0)
+            dialog.close()
+        sys.exit(0)
     app=QApplication(sys.argv); app.setStyle("Fusion"); app.setStyleSheet(STYLE)
     window=App(); window.show(); sys.exit(app.exec())
 

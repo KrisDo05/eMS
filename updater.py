@@ -1,4 +1,5 @@
-import sys, json, hashlib, tempfile, subprocess, os
+import sys, json, hashlib, tempfile, subprocess, os, re
+from urllib.error import HTTPError
 from pathlib import Path
 from urllib.request import Request, urlopen
 from PySide6.QtCore import QThread, Signal
@@ -10,7 +11,13 @@ def read(url):
     with urlopen(Request(url,headers={"User-Agent":"eMS-Updater"}),timeout=30) as r:
         return r.read()
 def version(s):
+    if not re.fullmatch(r"v?\d+\.\d+\.\d+",s):
+        raise ValueError("Unsupported release tag")
     return tuple(map(int,s.lstrip("v").split(".")))
+def asset_url(url, name, tag):
+    expected=f"https://github.com/KrisDo05/eMS/releases/download/{tag}/{name}"
+    if url != expected: raise ValueError("Unexpected release asset URL")
+    return url
 class UpdateWorker(QThread):
     ready=Signal(object)
     failed=Signal(str)
@@ -19,11 +26,16 @@ class UpdateWorker(QThread):
     def run(self):
         try:
             if self.release is None:
-                self.ready.emit(json.loads(read(API))); return
+                try: self.ready.emit(json.loads(read(API)))
+                except HTTPError as exc:
+                    if exc.code==404: self.ready.emit(None)
+                    else: raise
+                return
             assets={a["name"]:a["browser_download_url"] for a in self.release["assets"]}
-            payload=read(assets["eMS.exe"])
-            expected=read(assets["eMS.exe.sha256"]).decode().split()[0].lower()
-            if hashlib.sha256(payload).hexdigest()!=expected: raise ValueError("Checksum mismatch")
+            tag=self.release["tag_name"]
+            payload=read(asset_url(assets["eMS.exe"],"eMS.exe",tag))
+            expected=read(asset_url(assets["eMS.exe.sha256"],"eMS.exe.sha256",tag)).decode().split()[0].lower()
+            if not re.fullmatch(r"[0-9a-f]{64}",expected) or hashlib.sha256(payload).hexdigest()!=expected: raise ValueError("Checksum mismatch")
             folder=Path(tempfile.mkdtemp(prefix="ems-update-"))
             target=folder/"eMS.exe"; target.write_bytes(payload)
             self.ready.emit(target)
@@ -48,18 +60,22 @@ try {
 """,encoding="utf-8")
     subprocess.Popen(["powershell.exe","-NoProfile","-ExecutionPolicy","Bypass","-File",str(script),str(exe),str(path),str(os.getpid())],creationflags=subprocess.CREATE_NEW_CONSOLE)
 def check(window, silent=False):
-    if getattr(window,"update_worker",None) and window.update_worker.isRunning(): return
+    if any(worker is not None and worker.isRunning() for worker in (getattr(window,"update_worker",None),getattr(window,"download_worker",None))): return
     def failure(msg):
         if not silent: QMessageBox.warning(window,"System update",msg)
     def found(release):
         try:
+            if release is None:
+                if not silent: QMessageBox.information(window,"System update","No stable release has been published yet.")
+                return
+            if release.get("draft") or release.get("prerelease"): return
             tag=release["tag_name"]
             if version(tag)<=version(VERSION):
                 if not silent: QMessageBox.information(window,"System update","You are up to date: "+VERSION)
                 return
             if not getattr(sys,"frozen",False):
                 QMessageBox.information(window,"System update","New release "+tag+" available. Download eMS.exe from GitHub Releases to enable in-app updates."); return
-            if QMessageBox.question(window,"System update","Current: "+VERSION+"\\nLatest: "+tag+"\\nDownload and install?")!=QMessageBox.StandardButton.Yes: return
+            if QMessageBox.question(window,"System update","Current: "+VERSION+"\nLatest: "+tag+"\nDownload and install?")!=QMessageBox.StandardButton.Yes: return
             worker=UpdateWorker(release); window.download_worker=worker
             def downloaded(path):
                 try: install(path); window.close()

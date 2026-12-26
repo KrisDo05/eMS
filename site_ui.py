@@ -2,14 +2,15 @@
 import os
 from pathlib import Path
 
-from PySide6.QtCore import QDate
+from PySide6.QtCore import QDate, QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QScrollArea, QWidget,
     QLabel, QLineEdit, QPlainTextEdit, QDateEdit, QPushButton, QMessageBox,
 )
 
 from project_core import ensure_site_management
-from site_reports import REPORT_FIELDS, project_metadata, report_path, load_report, save_report
+from site_reports import REPORT_FIELDS, project_metadata, report_path, load_report, save_report, fingerprint
 
 
 class DailyReportDialog(QDialog):
@@ -18,9 +19,9 @@ class DailyReportDialog(QDialog):
         self.project, self.report_date = project, report_date
         self.setWindowTitle("eMS | Daily Site Report")
         self.resize(850, 750)
-        existing = load_report(project, report_date)
-        self.original = existing
         self.path = report_path(project, report_date)
+        self.original_hash = fingerprint(self.path)
+        existing = load_report(project, report_date)
         layout = QVBoxLayout(self)
         heading = QLabel(f"Daily site report  |  {report_date}")
         heading.setStyleSheet("font-size:24px;font-weight:700")
@@ -63,9 +64,7 @@ class DailyReportDialog(QDialog):
                   for k, w in self.entries.items()}
         try:
             # Detect a report changed while the dialog was open.
-            if load_report(self.project, self.report_date) != self.original:
-                raise ValueError("The report changed since opening. Reopen it before editing.")
-            path = save_report(self.project, self.report_date, values)
+            path = save_report(self.project, self.report_date, values, expected_hash=self.original_hash)
         except Exception as exc:
             QMessageBox.warning(self, "Daily report", str(exc))
             return
@@ -112,7 +111,8 @@ class SiteManagementDialog(QDialog):
 
     def open_folder(self, folder):
         try:
-            os.startfile(str(self.management / folder))
+            if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.management / folder))):
+                raise OSError("Could not open folder")
         except (OSError, AttributeError) as exc:
             QMessageBox.warning(self, "Site Management", str(exc))
 
