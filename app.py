@@ -2,7 +2,8 @@ import sys, os, json, re
 from pathlib import Path
 from PySide6.QtWidgets import *
 from PySide6.QtCore import Qt, QTimer, QUrl
-from PySide6.QtGui import QDesktopServices, QFileSystemModel
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import QFileSystemModel
 from updater import check
 from project_core import VERSION, CONFIG, TREE, FIELDS, safe, create_project, profile_tree, project_code, validate_destination, scan_projects, save_settings, GUIDE_PROFILE, LEGACY_PROFILE, GUIDE_INFO, LEGACY_INFO, GUIDE_SITE, LEGACY_SITE
 from site_ui import SiteManagementDialog
