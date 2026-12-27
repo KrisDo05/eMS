@@ -80,3 +80,8 @@ The updated installer checks the staged executable checksum again, waits for the
 - Select a Factory to manage Plants, a Plant to manage Lines, a Line to manage Cells, or a Cell to manage Stations. Factory-specific XLSX includes Factory_Info, Plants, Lines, Cells, Stations and Contacts. Customer/Factory are specified once.
 - Import requires a previously registered matching Factory. Identical rows are skipped; differences are rejected atomically; edit existing records in the workspace instead. Existing project snapshots and folder trees remain unchanged.
 - Offline Vietnamese guide R02 adds the factory workflow. Portable updates are still manual; the original DLL error on the user's PC remains unverified.
+
+## v2.4.1 — Updater restart hotfix
+- Reset PyInstaller's bootloader environment before launching a replacement or rollback EXE, preventing reuse of the deleted onefile temporary extraction directory.
+- Older versions do not contain this fix. Close eMS and manually replace eMS.exe once with v2.4.1; subsequently use the in-app updater. Portable updates remain manual.
+- Windows CI exercises a real updater handoff from inside the frozen EXE, in addition to clean-shell replacement and rollback. This does not guarantee all PC-specific DLL problems are resolved.

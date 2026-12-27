@@ -17,14 +17,14 @@ function Assert-Hash([string]$path,[string]$expected) {
     if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $expected) { throw ('Unexpected hash for ' + $path) }
 }
 try {
-    # Upgrade from v2.3.1 using its installer (unchanged in this release).
+    # Upgrade from v2.4.0 using the improved installer from a clean shell.
     $legacy = Join-Path $root 'legacy'
     New-Item -ItemType Directory -Path $legacy | Out-Null
     $legacyExe = Join-Path $legacy 'eMS.exe'
     Copy-Item -LiteralPath $OldExe -Destination $legacyExe
     $previous = Start-Process -FilePath $legacyExe -ArgumentList '--smoke-test' -PassThru
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer $legacyExe $NewExe $previous.Id ($newHash.ToLower())
-    if ($LASTEXITCODE -ne 0) { throw 'v2.3.1 installer failed' }
+    if ($LASTEXITCODE -ne 0) { throw 'v2.4.0 installer failed' }
     Assert-Hash $legacyExe $newHash
     $legacyBackup = @(Get-ChildItem -LiteralPath $legacy -Filter 'eMS.exe.bak.*')
     if ($legacyBackup.Count -ne 1) { throw 'Expected one previous stable backup' }
@@ -37,7 +37,7 @@ try {
     }
     if (-not $started) { throw 'Updated EXE was not restarted' }
     Stop-TestApp $legacyExe
-    Write-Output 'Stable v2.3.1 installer replacement, backup, restart: PASS'
+    Write-Output 'Stable v2.4.0 installer replacement, backup, restart: PASS'
 
     # The improved installer verifies hash and runs the packaged app in self-test mode.
     $modern = Join-Path $root 'modern'
@@ -52,6 +52,31 @@ try {
     Assert-Hash $backup[0].FullName $oldHash
     Write-Output 'New installer verified replacement and packaged smoke test: PASS'
 
+    # True frozen-to-frozen handoff: updater runs INSIDE onefile, not from the CI shell.
+    $frozen = Join-Path $root 'frozen-handoff'
+    New-Item -ItemType Directory -Path $frozen | Out-Null
+    $frozenExe = Join-Path $frozen 'eMS.exe'
+    Copy-Item -LiteralPath $NewExe -Destination $frozenExe
+    $payloadDir = Join-Path $root 'payload'
+    New-Item -ItemType Directory -Path $payloadDir | Out-Null
+    $payload = Join-Path $payloadDir 'eMS.exe'
+    Copy-Item -LiteralPath $NewExe -Destination $payload
+    $trigger = Start-Process -FilePath $frozenExe -ArgumentList @('--update-restart-test', ('"' + $payload + '"')) -PassThru -Wait
+    if ($trigger.ExitCode -ne 0) { throw 'Frozen updater could not start installer' }
+    $finished = $false
+    for ($i=0; $i -lt 180; $i++) {
+        if (Test-Path -LiteralPath ($frozenExe+'.update.log')) {
+            $lines = Get-Content -LiteralPath ($frozenExe+'.update.log')
+            if ($lines -match 'Update failed:') { throw ($lines -join '; ') }
+            if ($lines -match 'Update installed;') { $finished=$true; break }
+        }
+        Start-Sleep -Seconds 1
+    }
+    if (-not $finished) { throw 'Frozen-to-frozen installer never completed' }
+    Assert-Hash $frozenExe $newHash
+    if (@(Get-ChildItem -LiteralPath $frozen -Filter 'eMS.exe.bak.*').Count -ne 1) { throw 'Frozen handoff backup missing' }
+    Write-Output 'Frozen onefile updater -> installer -> fresh onefile process: PASS'
+
     # Valid checksum, invalid executable: startup must fail and restore the previous EXE.
     $broken = Join-Path $root 'broken.exe'
     Set-Content -LiteralPath $broken -Value 'not an executable' -Encoding ascii
@@ -64,6 +89,7 @@ try {
 } finally {
     if ($legacyExe) { Stop-TestApp $legacyExe }
     if ($modernExe) { Stop-TestApp $modernExe }
+    if ($frozenExe) { Stop-TestApp $frozenExe }
     Start-Sleep -Seconds 1
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
 }

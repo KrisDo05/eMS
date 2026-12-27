@@ -46,3 +46,7 @@
 - 53 local unit tests passed, including scoped batch edits, stale/duplicate protection, no deletion, factory-specific Excel roundtrip, cross-factory rejection and transactional rollback.
 - Windows source and both packaged smoke tests exercise the scoped workspace and bundled guide R02; stable publication requires successful Windows workflow gates.
 - Factory XLSX adds missing records only; conflicting rows require workspace edits. Existing project snapshots, Rev.02 and database schema unchanged. Portable updates remain manual and user PC acceptance is pending.
+
+## v2.4.1 — Update restart fix
+- 54 unit tests including restart environment isolation. Windows CI tests actual frozen EXE invoking its installer and relaunching a fresh frozen process, plus checksum and rollback.
+- Old updater cannot retroactively receive this fix: manual one-time replacement recommended. No changes to user master data or project files. User PC acceptance remains pending.

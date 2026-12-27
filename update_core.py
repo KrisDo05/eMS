@@ -1,4 +1,5 @@
 """Release validation and safe installer independent of the GUI."""
+import os
 import hashlib
 import json
 import re
@@ -55,6 +56,12 @@ def download_release(release,current_version):
     target.write_bytes(payload)
     return target
 
+def installer_environment():
+    """A restarted frozen executable must have a fresh bootloader environment."""
+    env=os.environ.copy()
+    env["PYINSTALLER_RESET_ENVIRONMENT"]="1"
+    return env
+
 # Destination staging is on the same volume as the existing executable.
 # File.Replace atomically swaps an existing file; keep a unique backup.
 # Wait/retry accounts for the PyInstaller parent process releasing its handle.
@@ -69,6 +76,8 @@ function Write-Log($message) {
     try { Add-Content -LiteralPath $log -Value ((Get-Date -Format s) + ' ' + $message) -Encoding UTF8 } catch {}
 }
 function Start-App {
+    # Required by PyInstaller for a new onefile process at the same EXE path.
+    $env:PYINSTALLER_RESET_ENVIRONMENT = '1' 
     if ($smokeTest) { return Start-Process -FilePath $old -ArgumentList '--smoke-test' -PassThru }
     return Start-Process -FilePath $old -PassThru
 }

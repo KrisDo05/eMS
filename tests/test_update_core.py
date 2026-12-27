@@ -2,9 +2,17 @@ import hashlib
 import shutil
 import unittest
 from unittest.mock import patch
-from update_core import download_release, latest_release, asset_url, version
+from update_core import download_release, latest_release, asset_url, version, installer_environment, INSTALL_SCRIPT
 
 class UpdateCoreTest(unittest.TestCase):
+    def test_restart_environment(self):
+        with patch.dict("os.environ",{"PYINSTALLER_RESET_ENVIRONMENT":"0","TEST_EMS_PRESERVE":"yes"}):
+            env=installer_environment()
+            self.assertEqual(env["PYINSTALLER_RESET_ENVIRONMENT"],"1")
+            self.assertEqual(env["TEST_EMS_PRESERVE"],"yes")
+            import os
+            self.assertEqual(os.environ["PYINSTALLER_RESET_ENVIRONMENT"],"0")
+        self.assertIn("$env:PYINSTALLER_RESET_ENVIRONMENT = '1'",INSTALL_SCRIPT)
     def test_versions(self):
         self.assertGreater(version("v2.0.1"),version("2.0.0"))
         with self.assertRaises(ValueError): version("v2.0.1-beta")

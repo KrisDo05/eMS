@@ -480,6 +480,11 @@ def smoke_test():
             set_language(old_language)
 
 if __name__=="__main__":
+    if len(sys.argv)==3 and sys.argv[1]=="--update-restart-test":
+        from updater import install
+        from pathlib import Path
+        install(Path(sys.argv[2]).resolve(),smoke_test=True)
+        sys.exit(0)
     if "--smoke-test" in sys.argv:
         os.environ.setdefault("QT_QPA_PLATFORM","offscreen")
         app=QApplication([sys.argv[0]])

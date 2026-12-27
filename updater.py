@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QMessageBox
 from project_core import VERSION
 from i18n import tr
 
-from update_core import latest_release, download_release, version, INSTALL_SCRIPT
+from update_core import latest_release, download_release, version, INSTALL_SCRIPT, installer_environment
 
 class UpdateWorker(QThread):
     ready=Signal(object)
@@ -20,13 +20,15 @@ class UpdateWorker(QThread):
         except Exception as e:
             self.failed.emit(str(e))
 
-def install(path):
+def install(path, smoke_test=False):
     exe=Path(sys.executable)
     if not getattr(sys,"frozen",False): raise RuntimeError("Install the packaged eMS.exe first.")
     script=path.parent/"install.ps1"
     script.write_text(INSTALL_SCRIPT,encoding="utf-8")
     checksum=hashlib.sha256(path.read_bytes()).hexdigest()
-    subprocess.Popen(["powershell.exe","-NoProfile","-ExecutionPolicy","Bypass","-File",str(script),str(exe),str(path),str(os.getpid()),checksum],creationflags=subprocess.CREATE_NEW_CONSOLE)
+    args=["powershell.exe","-NoProfile","-ExecutionPolicy","Bypass","-File",str(script),str(exe),str(path),str(os.getpid()),checksum]
+    if smoke_test: args.append("-smokeTest")
+    subprocess.Popen(args,creationflags=subprocess.CREATE_NEW_CONSOLE,env=installer_environment())
 def check(window, silent=False):
     if any(worker is not None and worker.isRunning() for worker in (getattr(window,"update_worker",None),getattr(window,"download_worker",None))): return
     def failure(msg):
