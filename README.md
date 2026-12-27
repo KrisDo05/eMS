@@ -1,6 +1,6 @@
 # eMS — Engineering Master System
 
-**2.4.4** — Windows desktop application.
+**2.4.5** — Windows desktop application.
 
 ## Run locally
 
@@ -100,3 +100,7 @@ The updated installer checks the staged executable checksum again, waits for the
 
 ## v2.4.4 — Simulation numbering correction
 - New guide projects now use `05.02_Cycle_Time_Validation` and `05.03_Simulation_Reports`. Standards and wizard previews use the same structure, and the Robot_Cycle_Time.xlsx template is generated in 05.02. Existing projects retain their original paths; adding simulation environments remains non-destructive.
+
+## v2.4.5 — Detailed folder usage guidance
+
+Every folder in both profiles has Vietnamese and English guidance: purpose, documents, phase/owner, expected output and illustrative filename. Select a folder to see its guide immediately, and switch to Subfolders to navigate its children. References to existing eMS templates are shown where applicable. This is a display-only change: project creation paths, numbering, templates and existing project data remain unchanged.

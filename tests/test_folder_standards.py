@@ -9,6 +9,7 @@ from PySide6.QtTest import QTest
 from i18n import set_language
 from project_core import FIELDS, GUIDE_PROFILE, LEGACY_PROFILE, create_project
 from standards_ui import FolderStandardsPage, folder_nodes
+from folder_guidance import guidance_for
 
 class StandardBrowserTests(unittest.TestCase):
     @classmethod
@@ -60,6 +61,8 @@ class StandardBrowserTests(unittest.TestCase):
         self.assertFalse(page.copy_button.isEnabled())
         page.search.setText("no-match-abcdefghijkl")
         self.assertIsNone(page.tree.currentItem())
+        self.assertFalse(page.guide_tabs.isTabVisible(1))
+        self.assertEqual(page.guide_values["purpose"].text(), "")
         page.search.clear()
         self.assertEqual(page.selected_name.text(),"00_COM")
         page.profile_picker.setCurrentIndex(1)
@@ -68,6 +71,8 @@ class StandardBrowserTests(unittest.TestCase):
 
     def test_selection_and_copy(self):
         page=self.page
+        page.guide_tabs.setCurrentIndex(1)
+        self.app.processEvents()
         item=page.table.item(2,0)
         QTest.mouseDClick(page.table.viewport(),Qt.MouseButton.LeftButton,pos=page.table.visualItemRect(item).center())
         self.app.processEvents()
@@ -77,11 +82,40 @@ class StandardBrowserTests(unittest.TestCase):
         page.collapse_groups()
         self.assertEqual(page.selected_name.text(),"00_COM")
 
+    def test_all_folders_have_explicit_bilingual_guidance(self):
+        for index in range(self.page.profile_picker.count()):
+            self.page.profile_picker.setCurrentIndex(index)
+            for path in self.page._nodes:
+                for lang in ("vi", "en"):
+                    with self.subTest(path=path, lang=lang):
+                        guide = guidance_for(path, lang)
+                        self.assertTrue(all(getattr(guide, key) for key in ("title", "purpose", "documents", "when", "outcome", "example")))
+                        self.assertGreater(len(guide.purpose), 30)
+                        self.assertNotEqual(guide.purpose, guide.documents)
+
+    def test_master_layout_guidance_and_navigation(self):
+        page = self.page
+        group = ("PROJECT_ROOT", "06_LAYOUT")
+        page.tree.setCurrentItem(page._items[group + ("06.02_Master_3D_Layout",)])
+        self.app.processEvents()
+        self.assertEqual(page.guide_tabs.currentIndex(), 0)
+        self.assertFalse(page.guide_tabs.isTabVisible(1))
+        self.assertIn("assembly", page.guide_values["purpose"].text())
+        self.assertIn("STEP", page.guide_values["documents"].text())
+        self.assertIn("design freeze", page.guide_values["when"].text())
+        self.assertIn("07_MEC", page.guide_values["outcome"].text())
+        self.assertIn(".iam", page.guide_values["example"].text())
+        page.tree.setCurrentItem(page._items[group])
+        self.assertTrue(page.guide_tabs.isTabVisible(1))
+        self.assertEqual(page.table.rowCount(), 5)
+        self.assertEqual(page.guide_tabs.currentIndex(), 0)
+
     def test_english_profile_labels(self):
         set_language("en")
         other=FolderStandardsPage()
         self.assertEqual(other.selected_title.text(),"General & project management")
-        self.assertIn("Folder contents",other.contents_title.text())
+        self.assertEqual(other.guide_tabs.tabText(0), "Usage guide")
+        self.assertIn("scope", other.guide_values["purpose"].text())
         other.close()
 
 if __name__=="__main__":

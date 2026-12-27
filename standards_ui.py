@@ -8,10 +8,12 @@ from PySide6.QtWidgets import (
     QApplication, QAbstractItemView, QComboBox, QFrame, QHBoxLayout, QHeaderView,
     QLabel, QLineEdit, QPushButton, QSplitter, QTableWidget,
     QTableWidgetItem, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget, QSizePolicy,
+    QTabWidget, QScrollArea,
 )
 
 from project_core import profile_tree, GUIDE_PROFILE, LEGACY_PROFILE, GUIDE_SITE, LEGACY_SITE, SITE_SUBFOLDERS
 from master_templates import SPECS
+from folder_guidance import guidance_for
 from i18n import language, tr
 import re
 
@@ -225,6 +227,19 @@ QTableWidget#standardTable QHeaderView::section { background: #e6f0fc; color: #2
     border: 0; border-bottom: 1px solid #d5e3f2; padding: 9px 8px; font-weight: 600; }
 QTableWidget#standardTable::item { padding: 0; }
 QLabel#tableText { font-size: 13px; color: #243c54; }
+QTabWidget#guideTabs::pane { border: 0; border-top: 1px solid #dbe4ee; background: white; }
+QTabWidget#guideTabs QTabBar::tab { background: #f0f4f9; color: #536b85;
+    padding: 10px 16px; margin-right: 4px; border: 1px solid #dbe4ee;
+    border-top-left-radius: 7px; border-top-right-radius: 7px; font-weight: 600; }
+QTabWidget#guideTabs QTabBar::tab:selected { background: #e4effd; color: #155492;
+    border-bottom: 2px solid #3478b8; }
+QScrollArea#guideScroll { border: 0; background: white; }
+QWidget#guideBody { background: white; }
+QLabel#guideHeading { color: #19578d; font-size: 14px; font-weight: 700; }
+QLabel#guideText { color: #243c54; font-size: 14px; }
+QLabel#guideExample { background: #f1f6fc; border: 1px solid #dce8f5;
+    border-radius: 6px; padding: 9px; color: #214b77; font-family: Consolas, monospace; font-size: 13px; }
+QFrame#guideDivider { background: #e4ebf3; max-height: 1px; }
 QSplitter::handle { background: transparent; }
 """
 
@@ -422,8 +437,52 @@ class FolderStandardsPage(QWidget):
         contents_layout = QVBoxLayout(contents)
         contents_layout.setContentsMargins(14, 14, 14, 14)
         contents_layout.setSpacing(10)
+        self.guide_tabs = QTabWidget()
+        self.guide_tabs.setObjectName("guideTabs")
+        self.guide_tabs.setDocumentMode(True)
+        contents_layout.addWidget(self.guide_tabs, 1)
+        self.guide_scroll = QScrollArea()
+        self.guide_scroll.setObjectName("guideScroll")
+        self.guide_scroll.setWidgetResizable(True)
+        self.guide_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        guide_body = QWidget()
+        guide_body.setObjectName("guideBody")
+        guide_body.setMinimumWidth(0)
+        guide_layout = QVBoxLayout(guide_body)
+        guide_layout.setContentsMargins(4, 12, 13, 8)
+        guide_layout.setSpacing(11)
+        self.guide_values = {}
+        self.guide_sections = {}
+        for key, title in (
+            ("purpose", bi("Purpose", "Mục đích sử dụng")),
+            ("documents", bi("What to store", "Tài liệu cần lưu")),
+            ("when", bi("When & who", "Khi nào và ai sử dụng")),
+            ("outcome", bi("Expected result & filing notes", "Đầu ra và lưu ý quản lý")),
+            ("example", bi("Example file / path (illustrative)", "Ví dụ tên file / đường dẫn (minh họa)")),
+            ("templates", bi("eMS template references", "Biểu mẫu tham chiếu eMS")),
+        ):
+            block = QWidget()
+            block_layout = QVBoxLayout(block)
+            block_layout.setContentsMargins(0, 0, 0, 0)
+            block_layout.setSpacing(6)
+            block_layout.addWidget(plain(title, "guideHeading", True))
+            value = plain("", "guideExample" if key == "example" else "guideText", True)
+            value.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            value.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
+            block_layout.addWidget(value)
+            self.guide_values[key] = value
+            self.guide_sections[key] = block
+            guide_layout.addWidget(block)
+        self.guide_scroll.setWidget(guide_body)
+        self.guide_tabs.addTab(self.guide_scroll, bi("Usage guide", "Hướng dẫn sử dụng"))
+        subfolders = QWidget()
+        subfolders_layout = QVBoxLayout(subfolders)
+        subfolders_layout.setContentsMargins(0, 10, 0, 0)
+        subfolders_layout.setSpacing(8)
         self.contents_title = plain(bi("Folder contents", "Nội dung thư mục"), "standardSection")
-        contents_layout.addWidget(self.contents_title)
+        subfolders_layout.addWidget(self.contents_title)
+        subfolders_layout.addWidget(plain(bi("Double-click a row to open its guide.", "Nhấp đúp vào một dòng để xem hướng dẫn thư mục."), "standardHint", True))
+        self.guide_tabs.addTab(subfolders, bi("Subfolders", "Thư mục con"))
         self.table = QTableWidget(0, 2)
         self.table.setObjectName("standardTable")
         self.table.setHorizontalHeaderLabels([bi("Subfolder", "Thư mục con"), bi("Content / Purpose", "Nội dung / Mục đích")])
@@ -441,10 +500,7 @@ class FolderStandardsPage(QWidget):
         self.table.viewport().installEventFilter(self)
         self.table.setToolTip(bi("Double-click a subfolder to view details.", "Nhấp đúp vào thư mục con để mở chi tiết."))
         self.table.horizontalHeader().sectionResized.connect(self.resize_table_rows)
-        contents_layout.addWidget(self.table, 1)
-        self.leaf_hint = plain(bi("No fixed subfolders in this standard.", "Không có thư mục con cố định trong tiêu chuẩn."), "standardHint", True)
-        self.leaf_hint.hide()
-        contents_layout.addWidget(self.leaf_hint)
+        subfolders_layout.addWidget(self.table, 1)
         right_layout.addWidget(contents, 1)
 
         notes = QFrame()
@@ -455,12 +511,14 @@ class FolderStandardsPage(QWidget):
         notes_layout.addWidget(plain(bi("Storage conventions", "Quy tắc lưu trữ khuyến nghị"), "standardSection"))
         for rule in (
             bi("• Preserve the folder numbering and names created by eMS.", "• Giữ nguyên số thứ tự và tên thư mục do eMS tạo."),
-            bi("• File naming: [ProjectCode]_[Content]_[Rev]_[Date].", "• Đặt tên file: [ProjectCode]_[Content]_[Rev]_[Date]."),
+            bi("• Recommended file naming: [ProjectCode]_[Content]_[Rev]_[Date]; retain eMS-generated names.", "• Khuyến nghị: [ProjectCode]_[Content]_[Rev]_[Date]; giữ tên file tự sinh của eMS."),
             bi("• Use R00, R01, R02…; preserve released copies.", "• Quản lý phiên bản R00, R01, R02…; không ghi đè bản đã phát hành."),
             bi("• Keep backups and acceptance records in the right group.", "• Lưu bản backup và hồ sơ nghiệm thu đúng nhóm."),
         ):
             notes_layout.addWidget(plain(rule, "standardRule", True))
-        right_layout.addWidget(notes)
+        guide_layout.addWidget(notes)
+        guide_layout.addStretch(1)
+        self.guide_tabs.currentChanged.connect(lambda *_: QTimer.singleShot(0, self.adjust_table_columns))
 
         split.addWidget(right)
         split.setStretchFactor(0, 46)
@@ -537,15 +595,27 @@ class FolderStandardsPage(QWidget):
             self.copy_button.setEnabled(False)
             self.contents_title.setText(bi("Folder contents", "Nội dung thư mục"))
             self.table.setRowCount(0)
-            self.table.hide()
-            self.leaf_hint.hide()
+            self.guide_tabs.setCurrentIndex(0)
+            self.guide_tabs.setTabVisible(1, False)
+            for key, value in self.guide_values.items():
+                value.clear()
+                self.guide_sections[key].hide()
             return
         path = tuple(item.data(0, ROLE))
         node = self._nodes[path]
         self.selected_name.setText(node["name"])
-        self.selected_title.setText(node["title"] if node["title"] != node["name"] else "")
-        self.selected_title.setVisible(node["title"] != node["name"])
-        self.selected_description.setText(node["description"])
+        guide = guidance_for(path, language())
+        self.selected_title.setText(guide.title)
+        self.selected_title.show()
+        self.selected_description.setText(node["description"].split(" Biểu mẫu tham chiếu: ")[0].split(" Template references: ")[0])
+        for key in ("purpose", "documents", "when", "outcome", "example"):
+            self.guide_values[key].setText(getattr(guide, key))
+            self.guide_sections[key].show()
+        refs = template_names(self.profile_picker.currentData(), "/".join(path[1:]))
+        self.guide_values["templates"].setText("\n".join(refs))
+        self.guide_sections["templates"].setVisible(bool(refs))
+        self.guide_tabs.setCurrentIndex(0)
+        self.guide_scroll.verticalScrollBar().setValue(0)
         self.selected_path.setText(" / ".join(path))
         self.copy_button.setEnabled(not node.get("virtual", False))
         self.copy_button.setText(bi("Copy path", "Sao chép đường dẫn"))
@@ -562,8 +632,8 @@ class FolderStandardsPage(QWidget):
             self.table.setItem(row, 1, purpose)
             self.table.setCellWidget(row, 0, self.table_cell(child["name"], True, row))
             self.table.setCellWidget(row, 1, self.table_cell(child["description"], False, row))
-        self.table.setVisible(bool(children))
-        self.leaf_hint.setVisible(not children)
+        self.guide_tabs.setTabText(1, bi(f"Subfolders ({len(children)})", f"Thư mục con ({len(children)})"))
+        self.guide_tabs.setTabVisible(1, bool(children))
         self.resize_table_rows()
 
     def table_cell(self, text, with_icon, row):
