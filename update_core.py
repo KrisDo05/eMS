@@ -58,7 +58,7 @@ def download_release(release,current_version):
 
 def installer_environment():
     """A restarted frozen executable must have a fresh bootloader environment."""
-    env=os.environ.copy()
+    env={k:v for k,v in os.environ.items() if k.upper()!="PSMODULEPATH"}
     env["PYINSTALLER_RESET_ENVIRONMENT"]="1"
     return env
 

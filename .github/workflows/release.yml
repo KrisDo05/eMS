@@ -26,7 +26,7 @@ jobs:
       - run: python -m compileall -q app.py project_core.py site_reports.py site_ui.py updater.py folder_standard.py master_templates.py update_core.py i18n.py simulation_core.py simulation_ui.py customer_core.py customer_ui.py customer_master.py guide_core.py guide_ui.py factory_core.py factory_ui.py
       - run: python -m unittest discover -s tests -v
       - run: python app.py --smoke-test
-      - run: pyinstaller --noconfirm --onefile --windowed --name eMS --add-data "docs/eMS_Global_Customer_Master_Huong_dan_R02.pdf:docs" app.py
+      - run: pyinstaller --noconfirm --onefile --windowed --name eMS --add-data "docs/eMS_Global_Customer_Master_Huong_dan_R03.pdf:docs" app.py
       - name: Packaged app smoke test
         shell: pwsh
         run: |
@@ -46,7 +46,7 @@ jobs:
           if ((Get-FileHash previous/eMS.exe -Algorithm SHA256).Hash.ToLower() -ne $expected) { throw "Baseline checksum mismatch" }
           ./tests/test_installer_windows.ps1 -NewExe dist/eMS.exe -OldExe previous/eMS.exe
       - name: Build portable edition
-        run: pyinstaller --noconfirm --onedir --windowed --name eMS --distpath portable-dist --workpath portable-build --add-data "docs/eMS_Global_Customer_Master_Huong_dan_R02.pdf:docs" app.py
+        run: pyinstaller --noconfirm --onedir --windowed --name eMS --distpath portable-dist --workpath portable-build --add-data "docs/eMS_Global_Customer_Master_Huong_dan_R03.pdf:docs" app.py
       - name: Portable packaged smoke test
         shell: pwsh
         run: |
@@ -99,7 +99,7 @@ jobs:
           if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists; refusing to overwrite." }
           $portableExpected = (Get-Content dist/eMS-portable.zip.sha256).Trim().ToLower()
           if ((Get-FileHash dist/eMS-portable.zip -Algorithm SHA256).Hash.ToLower() -ne $portableExpected) { throw "Portable checksum mismatch" }
-          gh release create $tag dist/eMS.exe dist/eMS.exe.sha256 dist/eMS-portable.zip dist/eMS-portable.zip.sha256 --repo KrisDo05/eMS --target "${{ github.sha }}" --title "eMS $tag" --notes "Updater hotfix: reset PyInstaller bootloader environment before restarting an updated EXE. Verified frozen-to-frozen installer handoff, checksum and rollback. For versions 2.4.0 and earlier, close eMS and manually replace eMS.exe once to install this fix. Existing project data, folder standard and database unchanged. Portable updates remain manual." --draft
+          gh release create $tag dist/eMS.exe dist/eMS.exe.sha256 dist/eMS-portable.zip dist/eMS-portable.zip.sha256 --repo KrisDo05/eMS --target "${{ github.sha }}" --title "eMS $tag" --notes "Updater hotfix: reset PyInstaller bootloader environment before restarting an updated EXE. Verified frozen-to-frozen installer handoff, checksum and rollback. For versions 2.4.0 and earlier, close eMS and manually replace eMS.exe once to install this fix. Updated Vietnamese User Guide R03 with explicit Factory, Plant and Excel entry steps. Existing project data, folder standard and database unchanged. Portable updates remain manual." --draft
           if ($LASTEXITCODE -ne 0) { throw "Release creation failed; no stable release published." }
           gh release edit $tag --repo KrisDo05/eMS --draft=false --latest
           if ($LASTEXITCODE -ne 0) { throw "Release remains draft; no stable release published." }

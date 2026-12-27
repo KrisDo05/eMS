@@ -6,10 +6,11 @@ from update_core import download_release, latest_release, asset_url, version, in
 
 class UpdateCoreTest(unittest.TestCase):
     def test_restart_environment(self):
-        with patch.dict("os.environ",{"PYINSTALLER_RESET_ENVIRONMENT":"0","TEST_EMS_PRESERVE":"yes"}):
+        with patch.dict("os.environ",{"PYINSTALLER_RESET_ENVIRONMENT":"0","TEST_EMS_PRESERVE":"yes","PSModulePath":"wrong-shell-modules"}):
             env=installer_environment()
             self.assertEqual(env["PYINSTALLER_RESET_ENVIRONMENT"],"1")
             self.assertEqual(env["TEST_EMS_PRESERVE"],"yes")
+            self.assertNotIn("PSModulePath",env)
             import os
             self.assertEqual(os.environ["PYINSTALLER_RESET_ENVIRONMENT"],"0")
         self.assertIn("$env:PYINSTALLER_RESET_ENVIRONMENT = '1'",INSTALL_SCRIPT)

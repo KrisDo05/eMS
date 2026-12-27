@@ -26,9 +26,18 @@ def install(path, smoke_test=False):
     script=path.parent/"install.ps1"
     script.write_text(INSTALL_SCRIPT,encoding="utf-8")
     checksum=hashlib.sha256(path.read_bytes()).hexdigest()
-    args=["powershell.exe","-NoProfile","-ExecutionPolicy","Bypass","-File",str(script),str(exe),str(path),str(os.getpid()),checksum]
+    powershell=Path(os.environ.get("SystemRoot",r"C:\Windows"))/"System32"/"WindowsPowerShell"/"v1.0"/"powershell.exe"
+    args=[str(powershell),"-NoProfile","-ExecutionPolicy","Bypass","-File",str(script),str(exe),str(path),str(os.getpid()),checksum]
     if smoke_test: args.append("-smokeTest")
-    subprocess.Popen(args,creationflags=subprocess.CREATE_NEW_CONSOLE,env=installer_environment())
+    # PyInstaller changes DLL search directory; external system tools must not inherit it.
+    import ctypes
+    kernel=ctypes.windll.kernel32
+    if not kernel.SetDllDirectoryW(None):
+        raise ctypes.WinError()
+    try:
+        subprocess.Popen(args,creationflags=subprocess.CREATE_NEW_CONSOLE,env=installer_environment())
+    finally:
+        kernel.SetDllDirectoryW(str(sys._MEIPASS))
 def check(window, silent=False):
     if any(worker is not None and worker.isRunning() for worker in (getattr(window,"update_worker",None),getattr(window,"download_worker",None))): return
     def failure(msg):

@@ -85,3 +85,5 @@ The updated installer checks the staged executable checksum again, waits for the
 - Reset PyInstaller's bootloader environment before launching a replacement or rollback EXE, preventing reuse of the deleted onefile temporary extraction directory.
 - Older versions do not contain this fix. Close eMS and manually replace eMS.exe once with v2.4.1; subsequently use the in-app updater. Portable updates remain manual.
 - Windows CI exercises a real updater handoff from inside the frozen EXE, in addition to clean-shell replacement and rollback. This does not guarantee all PC-specific DLL problems are resolved.
+
+- Updated guide R03: explicit Factory code/name entry, how to save and select the child Factory, Plants and a dedicated factory workbook walkthrough. All guidance buttons open the new bundled file.

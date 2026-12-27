@@ -50,3 +50,5 @@
 ## v2.4.1 — Update restart fix
 - 54 unit tests including restart environment isolation. Windows CI tests actual frozen EXE invoking its installer and relaunching a fresh frozen process, plus checksum and rollback.
 - Old updater cannot retroactively receive this fix: manual one-time replacement recommended. No changes to user master data or project files. User PC acceptance remains pending.
+
+- Frozen handoff detected PowerShell module discovery issue; the revised installer launches the system Windows PowerShell with fresh module lookup and DLL search environment. Guide R03 included.
