@@ -33,13 +33,13 @@ jobs:
           $process = Start-Process -FilePath dist/eMS.exe -ArgumentList "--smoke-test" -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Packaged smoke test failed: $($process.ExitCode)" }
       - name: Download stable v2.4.7 baseline
-        if: github.ref == 'refs/heads/release/v2.4.8' || inputs.publish_release == true
+        if: github.ref == 'refs/heads/release/v2.4.8-verified' || inputs.publish_release == true
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download v2.4.7 --repo KrisDo05/eMS --pattern eMS.exe --pattern eMS.exe.sha256 --dir previous
       - name: Test previous stable update, new installer and rollback
-        if: github.ref == 'refs/heads/release/v2.4.8' || inputs.publish_release == true
+        if: github.ref == 'refs/heads/release/v2.4.8-verified' || inputs.publish_release == true
         shell: pwsh
         run: |
           $expected = (Get-Content previous/eMS.exe.sha256).Trim().ToLower()
@@ -72,7 +72,7 @@ jobs:
 
   publish:
     needs: build
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/release/v2.4.8') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/release/v2.4.8-verified') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
     runs-on: windows-latest
     permissions:
       contents: write
