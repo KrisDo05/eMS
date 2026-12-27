@@ -132,7 +132,9 @@ class Wizard(QDialog):
         for title, fields in self.groups[:2]:
             page=QWidget(); layout=QVBoxLayout(page); layout.addWidget(label(title,"title"))
             layout.addWidget(label("Complete all fields before continuing.","muted"))
-            if title=="Customer information": layout.addWidget(button("Select from Customer Database",self.choose_customer))
+            if title=="Customer information":
+                layout.addWidget(button("Select from Customer Database",self.choose_customer))
+                self.master_ref=label("","muted"); self.master_ref.setWordWrap(True); layout.addWidget(self.master_ref)
             form=QFormLayout(); form.setSpacing(14)
             for k in fields:
                 e=QLineEdit(); e.setPlaceholderText(tr("Enter {field}",field=tr(k).lower())); self.entries[k]=e; form.addRow(tr(k)+" *",e)
@@ -163,11 +165,16 @@ class Wizard(QDialog):
         nav=QHBoxLayout(); nav.addWidget(button("Cancel",self.reject)); nav.addStretch()
         self.back=button("Back",self.previous); nav.addWidget(self.back)
         self.next=button("Next",self.advance,True); nav.addWidget(self.next); outer.addLayout(nav)
+        for k in ("Customer Name","Factory","Plant","Line"): self.entries[k].textChanged.connect(self.refresh_master_reference)
         self.show_step()
+    def refresh_master_reference(self,*_):
+        ref=self.data().get("Location Reference","")
+        self.master_ref.setText(tr("Location Reference")+": "+ref if ref else "")
     def apply_customer(self,record):
         self.master_selection=dict(record)
         for k in ("Customer Code","Customer Name","Factory","Plant","Line","Location"):
             self.entries[k].setText(record.get(k,""))
+        self.refresh_master_reference()
     def choose_customer(self):
         try:
             chooser=MasterPicker(self,self.root)
@@ -438,6 +445,23 @@ def smoke_test():
             assert any(n["code"]=="P2" and n["parent"]==factory["id"] for n in master.nodes())
             assert not workspace.dirty()
             workspace.close()
+            # Explicit hierarchy codes, context cues, and safe conversion on the real GUI.
+            from customer_ui import ReclassifyDialog
+            from hierarchy_core import reclassify_factories
+            customer=next(n for n in master.nodes() if n["level"]==0)
+            wrong=master.add(customer["id"],1,"BAD","Wrongly entered plant")
+            manager_tree.refresh()
+            assert manager_tree.tree.headerItem().text(2)==tr("Customer Code")
+            assert manager_tree.items[wrong].text(2)==customer["code"]
+            move=ReclassifyDialog(manager_tree,master.nodes(),customer,wrong)
+            move.destination.setCurrentIndex(move.destination.findData(factory["id"]))
+            assert move.apply_button.isEnabled() and "BAD" in move.preview.text()
+            t,sources=move.selection(); count,backup=reclassify_factories(master,master.nodes(),t,sources)
+            assert count==1 and backup.is_file()
+            move.close(); manager_tree.refresh()
+            assert manager_tree.items[wrong].text(4)=="BAD"
+            assert manager_tree.items[wrong].text(3)==factory["code"]
+            assert dialog.master_ref.text().endswith("TEST/FACTORY/PLANT/LINE")
             manager_tree.close()
             assert dialog.entries["Customer Code"].text()=="TEST" and dialog.entries["Line"].text()=="Line"
             dialog.profile_choice.setCurrentIndex(1)

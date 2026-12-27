@@ -87,3 +87,9 @@ The updated installer checks the staged executable checksum again, waits for the
 - Windows CI exercises a real updater handoff from inside the frozen EXE, in addition to clean-shell replacement and rollback. This does not guarantee all PC-specific DLL problems are resolved.
 
 - Updated guide R03: explicit Factory code/name entry, how to save and select the child Factory, Plants and a dedicated factory workbook walkthrough. All guidance buttons open the new bundled file.
+
+## v2.4.2 — Hierarchy clarity and correction
+- Master tree shows separate ancestor code columns and full location reference. Add child label adapts to the selected parent; workspace shows required code/name fields with readable widths and reports the incomplete row. Saving one new factory selects it for Plant entry.
+- Correct factory / plant level: create the real factory, choose it as destination, check the mistakenly entered sibling factories, review old/new paths and confirm. Descendants shift one level; record IDs, attributes and contacts are retained. Conflicts, stale snapshots and depth overflow are rejected transactionally.
+- The correction creates a unique SQLite backup next to the local master database. Existing project metadata and folders are not modified, so historical locations might still point to old codes. No customer data is shipped with the public release.
+- Updated offline Vietnamese User Guide R04. Existing updater restart fix retained; portable updates remain manual.

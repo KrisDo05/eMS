@@ -5,7 +5,7 @@ from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QPushButto
     QTableWidget,QTableWidgetItem,QHeaderView,QSplitter,QMessageBox,QFileDialog,QApplication)
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence,QShortcut
-from customer_master import LEVELS,ancestry
+from customer_master import LEVELS,CODE_FIELDS,NAME_FIELDS,ancestry,fields
 from factory_core import KEYS,save_children,export_factory,import_factory,factory_path
 from guide_ui import open_guide
 from i18n import tr
@@ -24,7 +24,11 @@ class FactoryWorkspace(QDialog):
         split.addWidget(self.tree)
         from PySide6.QtWidgets import QWidget
         panel=QWidget(); right=QVBoxLayout(panel); self.context=QLabel(); self.context.setWordWrap(True); right.addWidget(self.context)
-        self.table=QTableWidget(0,len(KEYS)); self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.level_info=QLabel(); self.level_info.setWordWrap(True); self.level_info.setStyleSheet("font-weight:600;color:#155fa8;"); right.addWidget(self.level_info)
+        self.table=QTableWidget(0,len(KEYS)); self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        self.table.horizontalHeader().setStretchLastSection(False)
+        for i,w in enumerate((150,245,135,150,180,135)): self.table.setColumnWidth(i,w)
+        self.table.horizontalHeader().setMinimumSectionSize(100)
         right.addWidget(self.table,1)
         tools=QHBoxLayout(); self.add_button=button("Add row",self.add_row); tools.addWidget(self.add_button)
         self.paste_button=button("Paste Excel",self.paste); tools.addWidget(self.paste_button)
@@ -60,10 +64,12 @@ class FactoryWorkspace(QDialog):
         self.baseline=[x for x in self.nodes if n and x["parent"]==n["id"]]
         self.ids=[]; self.table.setRowCount(0)
         level=n["level"]+1 if n else 0
-        self.table.setHorizontalHeaderLabels([tr(LEVELS[level])+" "+tr("Code"),tr(LEVELS[level])+" "+tr("Name"),tr("Location"),tr("Contact Name"),tr("Email"),tr("Phone")])
+        self.table.setHorizontalHeaderLabels([tr(CODE_FIELDS[level])+" *",tr(NAME_FIELDS[level])+" *",tr("Location"),tr("Contact Name"),tr("Email"),tr("Phone")])
         for rec in self.baseline: self.append(rec)
         if n: self.append({})
         self.context.setText(" / ".join(a["code"]+" - "+a["name"] for a in ancestry(self.nodes,n["id"])) if n else tr("Select a customer site first."))
+        self.level_info.setText(tr("Now entering: {level}. Code and name are required.",level=tr(LEVELS[level])) if n else "")
+        self.add_button.setText(tr("Add "+LEVELS[level].lower()) if n else tr("Add row"))
         self.loading=False
         for b in (self.add_button,self.paste_button,self.remove_button,self.save_button): b.setEnabled(n is not None)
         for b in (self.export_button,self.template_button,self.import_button): b.setEnabled(n is not None and n["level"]>=1)
@@ -118,8 +124,22 @@ class FactoryWorkspace(QDialog):
     def save(self):
         if not self.parent_node: return
         try:
-            a,u=save_children(self.db,self.parent_node,self.baseline,self.rows())
-            self.reload(self.parent_node["id"])
+            rows=self.rows()
+            for i,(id,rec) in enumerate(rows):
+                if id is None and not any(rec.values()): continue
+                if not rec["code"] or not rec["name"]:
+                    self.table.setCurrentCell(i,0 if not rec["code"] else 1)
+                    QMessageBox.warning(self,"eMS",tr("Row {row}: code and name are required.",row=i+1)); return
+                try: fields(*(rec[k] for k in KEYS))
+                except ValueError as exc:
+                    self.table.setCurrentCell(i,0); QMessageBox.warning(self,"eMS",tr("Row {row}: {error}",row=i+1,error=tr(str(exc)))); return
+            parent=self.parent_node; prev={n["id"] for n in self.baseline}
+            a,u=save_children(self.db,parent,self.baseline,rows)
+            chosen=parent["id"]
+            if parent["level"]==0 and a==1:
+                new=next((n for n in self.db.nodes() if n["parent"]==chosen and n["id"] not in prev),None)
+                if new: chosen=new["id"]
+            self.reload(chosen)
             QMessageBox.information(self,"eMS",tr("Saved {added} new and {updated} changed records.",added=a,updated=u))
         except Exception as exc: QMessageBox.warning(self,"eMS",tr(str(exc)))
     def current_factory(self):

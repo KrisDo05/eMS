@@ -52,3 +52,8 @@
 - Old updater cannot retroactively receive this fix: manual one-time replacement recommended. No changes to user master data or project files. User PC acceptance remains pending.
 
 - Frozen handoff detected PowerShell module discovery issue; the revised installer launches the system Windows PowerShell with fresh module lookup and DLL search environment. Guide R03 included.
+
+## v2.4.2 — Customer hierarchy correction
+- 60 unit tests including six new tests for conversion, snapshot/backup, collisions, cross-customer protection, stale data and depth limit.
+- Windows source and both packaged smoke tests exercise code columns, reference, recovery preview and actual transaction; stable release gated by build, updater/rollback and packaged smoke.
+- Real user database not accessed; correction requires explicit local selection and confirmation. Existing project files unchanged; old location references remain historical.
