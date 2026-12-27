@@ -59,7 +59,7 @@ class CADTests(unittest.TestCase):
     def test_custom_name_scope_and_conflict(self):
         project=self.create([CADEnvironment("Other CAD","Version 10 / SP2",("2D",))])
         path=project/"07_MEC/07.04_2D/Other_CAD"
-        self.assertEqual(json.loads((path/INFO).read_text())["version"],"Version 10 / SP2")
+        self.assertEqual(json.loads((path/INFO).read_text(encoding="utf-8"))["version"],"Version 10 / SP2")
         self.assertFalse((project/"07_MEC/07.03_3D/Other_CAD").exists())
         for env in [CADEnvironment("../escape","1"),CADEnvironment("CON","1"),CADEnvironment("Inventor","2025"),CADEnvironment("CATIA",""),CADEnvironment("CATIA","1",())]:
             with self.assertRaises(ValueError):add_environments(project,[env])
