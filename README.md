@@ -1,6 +1,6 @@
 # eMS — Engineering Master System
 
-**2.4.5** — Windows desktop application.
+**2.4.6** — Windows desktop application.
 
 ## Run locally
 
@@ -104,3 +104,7 @@ The updated installer checks the staged executable checksum again, waits for the
 ## v2.4.5 — Detailed folder usage guidance
 
 Every folder in both profiles has Vietnamese and English guidance: purpose, documents, phase/owner, expected output and illustrative filename. Select a folder to see its guide immediately, and switch to Subfolders to navigate its children. References to existing eMS templates are shown where applicable. This is a display-only change: project creation paths, numbering, templates and existing project data remain unchanged.
+
+## v2.4.6 — Compact layout folder standard
+
+New guide projects create only four folders under `06_LAYOUT`: `06.00_Input`, `06.01_2D`, `06.02_3D`, `06.03_Release`. Positioning data belongs alongside the 2D/3D design; issued coordinate snapshots and approved/as-built packages go in Release. Folder browser and project wizard share the new schema, with specific bilingual instructions for all four folders. Existing projects and their CAD dependencies are never renamed, relocated or migrated automatically. Legacy v1.3 remains unchanged.

@@ -39,11 +39,10 @@ GUIDE_TREE = {
         "05.03_Simulation_Reports"
     ],
     "06_LAYOUT": [
-        "06.00_Site_And_Reference_Layout",
-        "06.01_Master_2D_Layout",
-        "06.02_Master_3D_Layout",
-        "06.03_Equipment_Positioning",
-        "06.04_Layout_Approval"
+        "06.00_Input",
+        "06.01_2D",
+        "06.02_3D",
+        "06.03_Release"
     ],
     "07_MEC": [
         "07.00_Mechanical_Concept",

@@ -40,6 +40,25 @@ class ProjectV2(unittest.TestCase):
         self.assertTrue((project/"05_SIM/05.03_Simulation_Reports").is_dir())
         self.assertFalse((project/"05_SIM/05.03_Cycle_Time_Validation").exists())
         self.assertFalse((project/"05_SIM/05.04_Simulation_Reports").exists())
+    def test_compact_layout_creation_and_existing_layout_preserved(self):
+        old_names = ["06.00_Site_And_Reference_Layout", "06.01_Master_2D_Layout",
+                     "06.02_Master_3D_Layout", "06.03_Equipment_Positioning",
+                     "06.04_Layout_Approval"]
+        # Construct a project with the old standard and a representative native CAD file.
+        old_tree = profile_tree(GUIDE_PROFILE)
+        old_tree["06_LAYOUT"] = old_names
+        with patch("project_core.profile_tree", return_value=old_tree):
+            old = self.create(templates=False)
+        marker = old / "06_LAYOUT" / old_names[2] / "Master.iam"
+        marker.write_bytes(b"existing CAD placeholder")
+        before = sorted(str(p.relative_to(old)) for p in old.rglob("*"))
+        recent = create_project(self.root, {**DATA, "Project Release Code": "2602"}, GUIDE_PROFILE, False)
+        self.assertEqual(sorted(p.name for p in (recent / "06_LAYOUT").iterdir()),
+                         ["06.00_Input", "06.01_2D", "06.02_3D", "06.03_Release"])
+        self.assertFalse(scan_projects(self.root)[1])
+        self.assertEqual(sorted(str(p.relative_to(old)) for p in old.rglob("*")), before)
+        self.assertEqual(marker.read_bytes(), b"existing CAD placeholder")
+
     def test_legacy_relink_read_only(self):
         project=self.create(LEGACY_PROFILE)
         marker=project/"06. ELEC/06.00. Input/original.txt"

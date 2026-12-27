@@ -96,7 +96,7 @@ class StandardBrowserTests(unittest.TestCase):
     def test_master_layout_guidance_and_navigation(self):
         page = self.page
         group = ("PROJECT_ROOT", "06_LAYOUT")
-        page.tree.setCurrentItem(page._items[group + ("06.02_Master_3D_Layout",)])
+        page.tree.setCurrentItem(page._items[group + ("06.02_3D",)])
         self.app.processEvents()
         self.assertEqual(page.guide_tabs.currentIndex(), 0)
         self.assertFalse(page.guide_tabs.isTabVisible(1))
@@ -107,8 +107,14 @@ class StandardBrowserTests(unittest.TestCase):
         self.assertIn(".iam", page.guide_values["example"].text())
         page.tree.setCurrentItem(page._items[group])
         self.assertTrue(page.guide_tabs.isTabVisible(1))
-        self.assertEqual(page.table.rowCount(), 5)
+        self.assertEqual(page.table.rowCount(), 4)
+        self.assertEqual([page.table.item(row, 0).text() for row in range(4)],
+                         ["06.00_Input", "06.01_2D", "06.02_3D", "06.03_Release"])
         self.assertEqual(page.guide_tabs.currentIndex(), 0)
+        self.assertIn("06.03_Release", guidance_for(group + ("06.01_2D",), "vi").outcome)
+        self.assertIn("X/Y", guidance_for(group + ("06.01_2D",), "vi").documents)
+        self.assertIn("X/Y/Z", guidance_for(group + ("06.02_3D",), "vi").documents)
+        self.assertIn("as-built", guidance_for(group + ("06.03_Release",), "vi").documents)
 
     def test_english_profile_labels(self):
         set_language("en")

@@ -95,7 +95,7 @@ GUIDE_DETAILS = {
     "03_SOL": ("Technical solution", "Giải pháp kỹ thuật", "Feasibility, concept, capacity and system architecture.", "Tính khả thi, concept, năng lực và kiến trúc hệ thống."),
     "04_PUR": ("Procurement", "Mua hàng", "Supplier quotations, evaluation, orders and deliveries.", "Báo giá, đánh giá nhà cung cấp, đơn hàng và giao nhận."),
     "05_SIM": ("Simulation", "Mô phỏng & chu kỳ", "Input models, software environments and cycle-time validation.", "Model đầu vào, môi trường phần mềm và đánh giá cycle time."),
-    "06_LAYOUT": ("Layout", "Bố trí tổng thể", "Site references, master layouts, equipment positioning and approval.", "Tài liệu site, layout 2D/3D, bố trí thiết bị và phê duyệt."),
+    "06_LAYOUT": ("Layout", "Bố trí tổng thể", "Inputs, 2D/3D layout and issued packages.", "Đầu vào, layout 2D/3D và hồ sơ phát hành."),
     "07_MEC": ("Mechanical design", "Thiết kế cơ khí", "Mechanical concept, 3D, drawings, tooling, pneumatics and BOM.", "Concept cơ khí, 3D, bản vẽ, đồ gá, khí nén và BOM."),
     "08_ELE": ("Electrical design", "Thiết kế điện", "Architecture, schematics, I/O, safety, wiring and BOM.", "Kiến trúc, sơ đồ điện, I/O, an toàn, cáp và BOM."),
     "09_PROG": ("Programming", "Lập trình", "PLC, HMI, robot, SCADA, vision, AGV/AMR and integration.", "PLC, HMI, robot, SCADA, vision, AGV/AMR và tích hợp."),
@@ -297,6 +297,20 @@ def folder_nodes(profile=GUIDE_PROFILE):
                 human = bi("Selected simulation software", "Phần mềm mô phỏng đã chọn")
                 desc = bi("Created only when a software/version is selected in Simulation Environment Manager.", "Chỉ tạo khi chọn phần mềm và phiên bản trong Simulation Environment Manager.")
                 child = bi(child, "05.01_<phần mềm đã chọn>")
+            elif section == "06_LAYOUT":
+                guide = guidance_for(("PROJECT_ROOT", section, child), language())
+                human = guide.title
+                desc = bi({
+                    "Input": "Survey, site plans and reference models.",
+                    "2D": "2D plans, dimensions and positioning data.",
+                    "3D": "Master 3D models, coordinates and coordination review.",
+                    "Release": "Issued, approved and as-built layout packages.",
+                }[key], {
+                    "Input": "Khảo sát, mặt bằng hiện trạng và model tham chiếu.",
+                    "2D": "Bản vẽ 2D, kích thước và tọa độ định vị.",
+                    "3D": "Model 3D tổng thể, tọa độ và kiểm tra phối hợp.",
+                    "Release": "Layout phát hành, phê duyệt và as-built.",
+                }[key])
             else:
                 desc = bi("Store " + human.lower() + " records.", vi_desc)
             subfolders = SITE_SUBFOLDERS if section + "/" + child in (GUIDE_SITE, LEGACY_SITE) else ()
