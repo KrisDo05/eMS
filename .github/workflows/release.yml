@@ -32,14 +32,14 @@ jobs:
         run: |
           $process = Start-Process -FilePath dist/eMS.exe -ArgumentList "--smoke-test" -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Packaged smoke test failed: $($process.ExitCode)" }
-      - name: Download stable v2.4.7 baseline
-        if: github.ref == 'refs/heads/release/v2.4.8-verified' || inputs.publish_release == true
+      - name: Download stable v2.4.8 baseline
+        if: github.ref == 'refs/heads/release/v2.4.9' || inputs.publish_release == true
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download v2.4.7 --repo KrisDo05/eMS --pattern eMS.exe --pattern eMS.exe.sha256 --dir previous
+        run: gh release download v2.4.8 --repo KrisDo05/eMS --pattern eMS.exe --pattern eMS.exe.sha256 --dir previous
       - name: Test previous stable update, new installer and rollback
-        if: github.ref == 'refs/heads/release/v2.4.8-verified' || inputs.publish_release == true
+        if: github.ref == 'refs/heads/release/v2.4.9' || inputs.publish_release == true
         shell: pwsh
         run: |
           $expected = (Get-Content previous/eMS.exe.sha256).Trim().ToLower()
@@ -72,7 +72,7 @@ jobs:
 
   publish:
     needs: build
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/release/v2.4.8-verified') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/release/v2.4.9') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
     runs-on: windows-latest
     permissions:
       contents: write
@@ -99,7 +99,7 @@ jobs:
           if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists; refusing to overwrite." }
           $portableExpected = (Get-Content dist/eMS-portable.zip.sha256).Trim().ToLower()
           if ((Get-FileHash dist/eMS-portable.zip -Algorithm SHA256).Hash.ToLower() -ne $portableExpected) { throw "Portable checksum mismatch" }
-          gh release create $tag dist/eMS.exe dist/eMS.exe.sha256 dist/eMS-portable.zip dist/eMS-portable.zip.sha256 --repo KrisDo05/eMS --target "${{ github.sha }}" --title "eMS $tag" --notes "Common five-stage Release tree in Layout, Mechanical, Electrical and Programming for new guide projects. Mechanical CAD manager supports multi-software checkbox selection, user-entered version and 2D/3D scope; folders use software name only and CAD_Info.json records version. Custom CAD supported; no CAD file conversion, overwrite or path migration. Existing guide projects may add new CAD folders. Verified update from v2.4.7; portable updates remain manual." --draft
+          gh release create $tag dist/eMS.exe dist/eMS.exe.sha256 dist/eMS-portable.zip dist/eMS-portable.zip.sha256 --repo KrisDo05/eMS --target "${{ github.sha }}" --title "eMS $tag" --notes "Updated mechanical standard: 07.05_Fluid_Power replaces 07.05_Pneumatic for new guide projects. Tick Pneumatic, Hydraulic and/or Vacuum in project creation; only chosen subfolders are generated, with bilingual guidance and selected systems in Project Info. All calculations remain in 07.02_Calculation. Existing project paths and legacy standard are unchanged. Verified update from v2.4.8; portable updates remain manual." --draft
           if ($LASTEXITCODE -ne 0) { throw "Release creation failed; no stable release published." }
           gh release edit $tag --repo KrisDo05/eMS --draft=false --latest
           if ($LASTEXITCODE -ne 0) { throw "Release remains draft; no stable release published." }

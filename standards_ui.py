@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
 
 from project_core import profile_tree, GUIDE_PROFILE, LEGACY_PROFILE, GUIDE_SITE, LEGACY_SITE, SITE_SUBFOLDERS
 from master_templates import SPECS
-from folder_standard import release_subfolders
+from folder_standard import release_subfolders, FLUID_PARENT, FLUID_SYSTEMS
 from folder_guidance import guidance_for
 from i18n import language, tr
 import re
@@ -97,7 +97,7 @@ GUIDE_DETAILS = {
     "04_PUR": ("Procurement", "Mua hàng", "Supplier quotations, evaluation, orders and deliveries.", "Báo giá, đánh giá nhà cung cấp, đơn hàng và giao nhận."),
     "05_SIM": ("Simulation", "Mô phỏng & chu kỳ", "Input models, software environments and cycle-time validation.", "Model đầu vào, môi trường phần mềm và đánh giá cycle time."),
     "06_LAYOUT": ("Layout", "Bố trí tổng thể", "Inputs, 2D/3D layout and issued packages.", "Đầu vào, layout 2D/3D và hồ sơ phát hành."),
-    "07_MEC": ("Mechanical design", "Thiết kế cơ khí", "Design inputs, concept, calculations, 3D/2D, pneumatics, BOM and release.", "Đầu vào, concept, tính toán, 3D/2D, khí nén, BOM và phát hành."),
+    "07_MEC": ("Mechanical design", "Thiết kế cơ khí", "Design inputs, concept, calculations, 3D/2D, fluid power, BOM and release.", "Đầu vào, concept, tính toán, 3D/2D, truyền động lưu chất, BOM và phát hành."),
     "08_ELE": ("Electrical design", "Thiết kế điện", "Architecture, schematics, I/O, safety, wiring, BOM and release.", "Kiến trúc, sơ đồ điện, I/O, an toàn, cáp, BOM và phát hành."),
     "09_PROG": ("Programming", "Lập trình", "PLC, HMI, robot, SCADA, vision, AGV/AMR, integration and release.", "PLC, HMI, robot, SCADA, vision, AGV/AMR, tích hợp và phát hành."),
     "10_WKS": ("Workshop", "Xưởng & kiểm tra", "Fabrication, panel build, FAT, punch list and shipment.", "Chế tạo, lắp tủ, FAT, punch list và xuất hàng."),
@@ -321,7 +321,7 @@ def folder_nodes(profile=GUIDE_PROFILE):
                     "Calculation": "Sizing, calculations and engineering verification.",
                     "3D": "Native parts and detailed assemblies, including tooling.",
                     "2D": "Manufacturing and assembly drawings, including tooling.",
-                    "Pneumatic": "Pneumatic circuits and hydraulic systems where applicable.",
+                    "Fluid_Power": "Optional pneumatic, hydraulic and vacuum systems.",
                     "BOM": "Mechanical bill of materials.",
                     "Release": "Issued, checked and final as-built mechanical packages.",
                 }[key], {
@@ -330,7 +330,7 @@ def folder_nodes(profile=GUIDE_PROFILE):
                     "Calculation": "Tính toán, tính chọn và kiểm chứng cơ khí.",
                     "3D": "Model part và assembly chi tiết, gồm đồ gá/tool.",
                     "2D": "Bản vẽ chế tạo, lắp ráp và đồ gá/tool.",
-                    "Pneumatic": "Sơ đồ khí nén, thủy lực nếu có.",
+                    "Fluid_Power": "Hệ khí nén, thủy lực và chân không (tùy chọn).",
                     "BOM": "Danh mục vật tư cơ khí.",
                     "Release": "Hồ sơ cơ khí đã phát hành và as-built.",
                 }[key])
@@ -349,6 +349,11 @@ def folder_nodes(profile=GUIDE_PROFILE):
             for stage in release_subfolders(profile,section,child):
                 guide=guidance_for(("PROJECT_ROOT",section,child,stage),language())
                 entry["children"].append({"name":stage,"title":guide.title,"description":guide.purpose,"children":[]})
+            if profile==GUIDE_PROFILE and section=="07_MEC" and child==FLUID_PARENT:
+                for system in FLUID_SYSTEMS:
+                    guide=guidance_for(("PROJECT_ROOT",section,child,system),language())
+                    desc=bi("Optional — created only when selected. ","Tùy chọn — chỉ tạo khi đã chọn. ")+guide.purpose
+                    entry["children"].append({"name":system,"title":guide.title,"description":desc,"virtual":True,"children":[]})
             node["children"].append(entry)
         yield node
 
@@ -664,7 +669,8 @@ class FolderStandardsPage(QWidget):
         self.copy_button.setEnabled(not node.get("virtual", False))
         self.copy_button.setText(bi("Copy path", "Sao chép đường dẫn"))
         children = node["children"]
-        self.contents_title.setText(bi(f"Folder contents  ·  {len(children)} subfolders", f"Nội dung thư mục  ·  {len(children)} thư mục con"))
+        optional=path==("PROJECT_ROOT","07_MEC",FLUID_PARENT)
+        self.contents_title.setText(bi(f"Optional systems  ·  {len(children)} choices",f"Hệ lưu chất tùy chọn  ·  {len(children)} lựa chọn") if optional else bi(f"Folder contents  ·  {len(children)} subfolders", f"Nội dung thư mục  ·  {len(children)} thư mục con"))
         self.table.setRowCount(len(children))
         for row, child in enumerate(children):
             name = QTableWidgetItem(child["name"])
@@ -676,7 +682,7 @@ class FolderStandardsPage(QWidget):
             self.table.setItem(row, 1, purpose)
             self.table.setCellWidget(row, 0, self.table_cell(child["name"], True, row))
             self.table.setCellWidget(row, 1, self.table_cell(child["description"], False, row))
-        self.guide_tabs.setTabText(1, bi(f"Subfolders ({len(children)})", f"Thư mục con ({len(children)})"))
+        self.guide_tabs.setTabText(1, bi(f"Options ({len(children)})",f"Tùy chọn ({len(children)})") if optional else bi(f"Subfolders ({len(children)})", f"Thư mục con ({len(children)})"))
         self.guide_tabs.setTabVisible(1, bool(children))
         self.resize_table_rows()
 

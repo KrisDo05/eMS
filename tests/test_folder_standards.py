@@ -120,13 +120,13 @@ class StandardBrowserTests(unittest.TestCase):
         page = self.page
         group = ("PROJECT_ROOT", "07_MEC")
         names = ["07.00_Input", "07.01_Concept", "07.02_Calculation", "07.03_3D",
-                 "07.04_2D", "07.05_Pneumatic", "07.06_BOM", "07.07_Release"]
+                 "07.04_2D", "07.05_Fluid_Power", "07.06_BOM", "07.07_Release"]
         page.tree.setCurrentItem(page._items[group])
         self.assertEqual([page.table.item(row, 0).text() for row in range(page.table.rowCount())], names)
         for name in names:
             page.tree.setCurrentItem(page._items[group + (name,)])
             self.assertEqual(page.guide_tabs.currentIndex(), 0)
-            self.assertEqual(page.guide_tabs.isTabVisible(1), name=="07.07_Release")
+            self.assertEqual(page.guide_tabs.isTabVisible(1), name in ("07.05_Fluid_Power","07.07_Release"))
         self.assertIn("as-built", page.guide_values["documents"].text())
         page.tree.setCurrentItem(page._items[group + ("07.03_3D",)])
         self.assertIn("gripper", page.guide_values["documents"].text())
@@ -140,6 +140,21 @@ class StandardBrowserTests(unittest.TestCase):
             self.assertIn("07.02_Calculation", guidance_for(group + ("07.01_Concept",), lang).outcome)
             self.assertIn("07.06_BOM", guidance_for(group + ("07.04_2D",), lang).outcome)
         self.assertNotIn("07.07_Release", guidance_for(("PROJECT_ROOT","05. MECH"), "en").outcome)
+
+    def test_fluid_display_optional_and_calculation_link(self):
+        from folder_standard import FLUID_PARENT,FLUID_SYSTEMS
+        page=self.page
+        parent=("PROJECT_ROOT","07_MEC",FLUID_PARENT)
+        page.tree.setCurrentItem(page._items[parent])
+        self.assertEqual([page.table.item(row,0).text() for row in range(page.table.rowCount())],list(FLUID_SYSTEMS))
+        self.assertEqual(page.guide_tabs.tabText(1),"Tùy chọn (3)")
+        for system in FLUID_SYSTEMS:
+            path=parent+(system,)
+            page.tree.setCurrentItem(page._items[path])
+            self.assertFalse(page.copy_button.isEnabled())
+            self.assertIn("chỉ tạo",page.selected_description.text())
+            self.assertIn("07.02_Calculation", page.guide_values["outcome"].text())
+            self.assertIn("07.02_Calculation", guidance_for(path,"en").outcome)
 
     def test_shared_release_stages(self):
         from folder_standard import RELEASE_FOLDERS, RELEASE_STAGES

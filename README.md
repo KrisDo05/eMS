@@ -1,6 +1,6 @@
 # eMS — Engineering Master System
 
-**2.4.8** — Windows desktop application.
+**2.4.9** — Windows desktop application.
 
 ## Run locally
 
@@ -120,3 +120,7 @@ LAYOUT, MEC, ELE and PROG use a consistent five-stage Release tree: Preliminary,
 The mechanical CAD manager in the new-project wizard and existing-project workspace supports checkbox selection of multiple CAD packages, user-entered version, 2D/3D scope and custom CAD. For example, 07_MEC/07.03_3D/Inventor/CAD_Info.json records software, version and scope, with no version in the directory name. Only selected folders are created; no CAD installations, license checks, conversion or dependency migration are performed. Existing guide projects with recognized older CAD directory names can add new software folders without renaming or overwriting existing data. The legacy profile is unchanged. Native CAD project dependencies must be preserved in the original CAD tool.
 
 This update does not migrate old projects or add missing Release stages to existing directories.
+
+## v2.4.9 — Optional mechanical fluid-power systems
+
+New guide projects use `07.05_Fluid_Power` instead of `07.05_Pneumatic`. Tick Pneumatic, Hydraulic and/or Vacuum in the project wizard; only selected subfolders are created. No selection creates only the parent. Selected systems are recorded in Project Info (when applicable); the wizard previews the actual paths and standards show detailed bilingual guidance for all optional branches. All sizing and calculations remain in 07.02_Calculation; BOM and issued packages remain in their designated groups. Existing projects retain original folders and files; no automatic migration. Legacy v1.3 is unchanged.

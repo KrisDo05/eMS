@@ -75,7 +75,7 @@ class ProjectV2(unittest.TestCase):
         recent = create_project(self.root, {**DATA, "Project Release Code": "2602"}, GUIDE_PROFILE, True)
         self.assertEqual(sorted(p.name for p in (recent / "07_MEC").iterdir()),
                          ["07.00_Input", "07.01_Concept", "07.02_Calculation", "07.03_3D",
-                          "07.04_2D", "07.05_Pneumatic", "07.06_BOM", "07.07_Release"])
+                          "07.04_2D", "07.05_Fluid_Power", "07.06_BOM", "07.07_Release"])
         bom = recent / "07_MEC" / "07.06_BOM" / "Mechanical_BOM.xlsx"
         self.assertTrue(bom.is_file())
         wb = load_workbook(bom)

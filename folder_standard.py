@@ -50,7 +50,7 @@ GUIDE_TREE = {
         "07.02_Calculation",
         "07.03_3D",
         "07.04_2D",
-        "07.05_Pneumatic",
+        "07.05_Fluid_Power",
         "07.06_BOM",
         "07.07_Release"
     ],
@@ -119,3 +119,18 @@ RELEASE_FOLDERS = {
 RELEASE_STAGES = ("01_Preliminary", "02_Review", "03_Approval", "04_Build", "05_AsBuilt")
 def release_subfolders(profile, section, child):
     return RELEASE_STAGES if profile == GUIDE_PROFILE and RELEASE_FOLDERS.get(section) == child else ()
+
+# Optional fluid-power branches. Selection is project-specific, not a fixed tree.
+FLUID_PARENT = "07.05_Fluid_Power"
+FLUID_SYSTEMS = ("Pneumatic", "Hydraulic", "Vacuum")
+
+def normalize_fluid_systems(systems=()):
+    selected=tuple(systems)
+    if any(not isinstance(name,str) or name not in FLUID_SYSTEMS for name in selected) or len(set(selected))!=len(selected):
+        raise ValueError("Select valid, unique fluid power systems.")
+    return tuple(name for name in FLUID_SYSTEMS if name in selected)
+
+def fluid_subfolders(profile,section,child,systems=()):
+    if profile==GUIDE_PROFILE and section=="07_MEC" and child==FLUID_PARENT:
+        return normalize_fluid_systems(systems)
+    return ()

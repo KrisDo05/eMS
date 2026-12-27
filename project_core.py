@@ -1,10 +1,10 @@
 from pathlib import Path
 import json, re, os, shutil, tempfile
-from folder_standard import GUIDE_TREE, GUIDE_PROFILE, LEGACY_PROFILE, GUIDE_INFO, LEGACY_INFO, GUIDE_SITE, LEGACY_SITE, release_subfolders
+from folder_standard import GUIDE_TREE, GUIDE_PROFILE, LEGACY_PROFILE, GUIDE_INFO, LEGACY_INFO, GUIDE_SITE, LEGACY_SITE, release_subfolders, normalize_fluid_systems, fluid_subfolders
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 
-VERSION = "2.4.8"
+VERSION = "2.4.9"
 CONFIG = Path.home() / ".ems-settings.json"
 TREE = {
 "00. COM":["Project Info","Planning","Meeting Records","Risk and Change","Reports"],
@@ -108,7 +108,7 @@ def write_info(info, data, code, profile):
     ws.append(["Project Code",code])
     for k in FIELDS: ws.append([k,data[k]])
     ws.append(["Folder Standard", profile])
-    for k in ("Customer Master Code","Factory Code","Plant Code","Line Code","Cell Code","Cell Name","Station Code","Station Name","Location Reference"):
+    for k in ("Customer Master Code","Factory Code","Plant Code","Line Code","Cell Code","Cell Name","Station Code","Station Name","Location Reference","Fluid Power Systems"):
         if data.get(k): ws.append([k,data[k]])
     ws.column_dimensions["A"].width = 28
     ws.column_dimensions["B"].width = 70
@@ -124,13 +124,18 @@ def write_info(info, data, code, profile):
     wb.close()
     (info / "project.json").write_text(json.dumps({**data,"Project Code":code,"Folder Standard":profile},ensure_ascii=False,indent=2),encoding="utf-8")
 
-def create_project(root, data, profile=LEGACY_PROFILE, include_templates=True, simulations=(), cad_environments=()):
+def create_project(root, data, profile=LEGACY_PROFILE, include_templates=True, simulations=(), cad_environments=(), fluid_systems=()):
     """Create in a private staging folder first, then publish without modifying existing projects."""
     from master_templates import populate_templates
     from simulation_core import add_environments, normalize
     from cad_core import normalize as normalize_cad, add_environments as add_cad
     simulations=normalize(simulations)
     cad_environments=normalize_cad(cad_environments)
+    fluid_systems=normalize_fluid_systems(fluid_systems)
+    if fluid_systems and profile!=GUIDE_PROFILE:
+        raise ValueError("Fluid power selection requires the eMS guide project standard.")
+    if fluid_systems:
+        data={**data,"Fluid Power Systems":", ".join(fluid_systems)}
     if cad_environments and profile != GUIDE_PROFILE:
         raise ValueError("CAD environments require the eMS guide project standard.")
     if simulations and profile!=GUIDE_PROFILE:
@@ -152,7 +157,7 @@ def create_project(root, data, profile=LEGACY_PROFILE, include_templates=True, s
             (staged / parent).mkdir()
             for child in children:
                 (staged / parent / child).mkdir()
-                for stage in release_subfolders(profile,parent,child):
+                for stage in release_subfolders(profile,parent,child)+fluid_subfolders(profile,parent,child,fluid_systems):
                     (staged / parent / child / stage).mkdir()
         info = staged / (LEGACY_INFO if profile == LEGACY_PROFILE else GUIDE_INFO)
         write_info(info, data, code, profile)

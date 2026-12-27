@@ -360,3 +360,14 @@ VI.update({
     "CAD folders are locked; check for another operation.": "Thư mục CAD đang bị khóa; kiểm tra thao tác đang chạy.",
     "Conflicting CAD folder names; review the project.": "Tên thư mục CAD bị trùng; kiểm tra lại dự án.",
 })
+
+VI.update({
+    "Fluid power systems (optional)": "Hệ truyền động lưu chất (tùy chọn)",
+    "Fluid power systems": "Hệ truyền động lưu chất",
+    "Pneumatic": "Khí nén",
+    "Hydraulic": "Thủy lực",
+    "Vacuum": "Chân không",
+    "None selected": "Chưa chọn",
+    "Select valid, unique fluid power systems.": "Chọn các hệ truyền động lưu chất hợp lệ, không trùng.",
+    "Fluid power selection requires the eMS guide project standard.": "Chọn hệ truyền động lưu chất yêu cầu tiêu chuẩn dự án eMS mới.",
+})

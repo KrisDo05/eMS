@@ -13,7 +13,7 @@ from simulation_core import Environment
 from simulation_ui import SimulationDialog
 from cad_core import CADEnvironment, CURRENT_ROOTS as CAD_ROOTS
 from cad_ui import CADDialog
-from folder_standard import release_subfolders
+from folder_standard import release_subfolders, FLUID_SYSTEMS, fluid_subfolders
 from customer_ui import CustomerDialog, MasterPicker
 from customer_core import CustomerDatabase
 from customer_master import MasterDB
@@ -56,7 +56,7 @@ def tree_widget(profile=GUIDE_PROFILE):
     fill_tree(t,profile)
     return t
 
-def fill_tree(t, profile, simulations=(), cad_environments=()):
+def fill_tree(t, profile, simulations=(), cad_environments=(), fluid_systems=()):
     t.clear()
     t.setHeaderLabels([tr("Standard folder structure")])
     for parent, children in profile_tree(profile).items():
@@ -64,6 +64,9 @@ def fill_tree(t, profile, simulations=(), cad_environments=()):
         for c in children:
             child=QTreeWidgetItem(p,[c])
             for stage in release_subfolders(profile,parent,c):QTreeWidgetItem(child,[stage])
+            fluid=fluid_subfolders(profile,parent,c,fluid_systems)
+            for system in fluid:QTreeWidgetItem(child,[system])
+            if fluid:child.setExpanded(True);p.setExpanded(True)
             if profile==GUIDE_PROFILE and parent=="07_MEC" and c in CAD_ROOTS.values():
                 scope=next(scope for scope,folder in CAD_ROOTS.items() if folder==c)
                 for env in cad_environments:
@@ -170,6 +173,13 @@ class Wizard(QDialog):
         cad_col.addWidget(self.cad_button)
         self.cad_summary=label(tr("No CAD software selected"),"muted");cad_col.addWidget(self.cad_summary)
         environments.addLayout(sim_col,1);environments.addLayout(cad_col,1);layout.addLayout(environments)
+        fluid_row=QHBoxLayout()
+        fluid_title=label("Fluid power systems (optional)","muted");fluid_row.addWidget(fluid_title)
+        self.fluid_checks={}
+        for system in FLUID_SYSTEMS:
+            check=QCheckBox(tr(system));check.setAccessibleName(tr(system));check.toggled.connect(self.update_fluid_preview)
+            self.fluid_checks[system]=check;fluid_row.addWidget(check)
+        fluid_row.addStretch();layout.addLayout(fluid_row)
         self.preview=tree_widget(self.profile)
         layout.addWidget(self.preview,1); self.stack.addWidget(page)
         self.profile_choice.currentIndexChanged.connect(self.change_profile)
@@ -203,6 +213,7 @@ class Wizard(QDialog):
         self.profile=self.profile_choice.currentData()
         self.sim_button.setEnabled(self.profile==GUIDE_PROFILE)
         self.cad_button.setEnabled(self.profile==GUIDE_PROFILE)
+        for check in self.fluid_checks.values():check.setEnabled(self.profile==GUIDE_PROFILE)
         self.update_sim_preview()
     def active_simulations(self):
         return self.simulations if self.profile==GUIDE_PROFILE else []
@@ -212,12 +223,16 @@ class Wizard(QDialog):
         dialog=CADDialog(self,self.cad_environments)
         if dialog.exec():
             self.cad_environments=dialog.entries;self.update_sim_preview()
+    def active_fluid(self):
+        return tuple(name for name,check in self.fluid_checks.items() if check.isChecked()) if self.profile==GUIDE_PROFILE else ()
+    def update_fluid_preview(self,*_):
+        if hasattr(self,"review_tree"):self.update_sim_preview()
     def update_sim_preview(self):
         entries=self.active_simulations()
         self.sim_summary.setText(tr("{count} simulation environments selected",count=len(entries)))
         cad=self.active_cad()
         self.cad_summary.setText(tr("{count} CAD software selected",count=len(cad)))
-        fill_tree(self.preview,self.profile,entries,cad); fill_tree(self.review_tree,self.profile,entries,cad)
+        fill_tree(self.preview,self.profile,entries,cad,self.active_fluid()); fill_tree(self.review_tree,self.profile,entries,cad,self.active_fluid())
     def choose_simulations(self):
         dialog=SimulationDialog(self,self.simulations)
         if dialog.exec():
@@ -241,7 +256,7 @@ class Wizard(QDialog):
         self.path.setText(str(self.root))
         if self.step==3:
             d=self.data(); release=d["Project Release Code"]
-            rows={"Project Code":self.code(),**d,"Project Year":"20"+release[:2],"Release Number":release[2:],"Folder Standard":self.profile,"Master Templates":"Yes" if self.templates.isChecked() else "No","Simulation environments":str(len(self.active_simulations())),"CAD software":str(len(self.active_cad()))}
+            rows={"Project Code":self.code(),**d,"Project Year":"20"+release[:2],"Release Number":release[2:],"Folder Standard":self.profile,"Master Templates":"Yes" if self.templates.isChecked() else "No","Simulation environments":str(len(self.active_simulations())),"CAD software":str(len(self.active_cad())),"Fluid power systems":", ".join(tr(x) for x in self.active_fluid()) or tr("None selected")}
             self.summary.setRowCount(len(rows))
             for i,(k,v) in enumerate(rows.items()):
                 self.summary.setItem(i,0,QTableWidgetItem(tr(k))); self.summary.setItem(i,1,QTableWidgetItem(tr(v) if k=="Master Templates" else v))
@@ -259,7 +274,7 @@ class Wizard(QDialog):
             if self.step>=2:
                 validate_destination(self.root,d)
             if self.step==3:
-                self.result_path=create_project(self.root,d,self.profile,self.templates.isChecked(),self.active_simulations(),self.active_cad()); self.accept(); return
+                self.result_path=create_project(self.root,d,self.profile,self.templates.isChecked(),self.active_simulations(),self.active_cad(),self.active_fluid()); self.accept(); return
             self.step+=1; self.show_step()
         except Exception as e: QMessageBox.warning(self,"eMS",tr(str(e)))
 
@@ -513,10 +528,17 @@ def smoke_test():
             assert len(cad.selection())==2 and cad.apply_button.isEnabled()
             dialog.cad_environments=cad.selection();dialog.update_sim_preview();cad.close()
             assert len(dialog.active_cad())==2
+            dialog.fluid_checks["Pneumatic"].setChecked(True)
+            dialog.fluid_checks["Hydraulic"].setChecked(True)
+            assert dialog.active_fluid()==("Pneumatic","Hydraulic")
+            assert dialog.preview.findItems("Pneumatic",Qt.MatchFlag.MatchExactly|Qt.MatchFlag.MatchRecursive)
+            assert not dialog.preview.findItems("Vacuum",Qt.MatchFlag.MatchExactly|Qt.MatchFlag.MatchRecursive)
             dialog.profile_choice.setCurrentIndex(1)
             assert not dialog.cad_button.isEnabled() and not dialog.active_cad()
+            assert not dialog.fluid_checks["Pneumatic"].isEnabled() and not dialog.active_fluid()
             dialog.profile_choice.setCurrentIndex(0)
             assert dialog.cad_button.isEnabled() and len(dialog.active_cad())==2
+            assert dialog.active_fluid()==("Pneumatic","Hydraulic")
             dialog.step=3; dialog.show_step()
             assert dialog.summary.item(1,0).text()=="Mã khách hàng"
             assert dialog.next.text()=="Tạo dự án"
