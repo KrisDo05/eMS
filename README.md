@@ -1,6 +1,6 @@
 # eMS — Engineering Master System
 
-**2.4.3** — Windows desktop application.
+**2.4.4** — Windows desktop application.
 
 ## Run locally
 
@@ -54,7 +54,7 @@ The updated installer checks the staged executable checksum again, waits for the
 - In Create Project → Storage & folders, select Simulation Environment Manager, add software/version pairs, review and create.
 - Existing Rev.02 guide projects: select the project and click Simulation. Add more environments, open managed folders and open native files using Windows file associations.
 - The 19 built-in profiles and custom software create `05_SIM/05.01_<software>/Version_<version>/` with profile-specific sections. Select several versions of one software; repeated folder/versions are rejected. Version suggestions are not verified vendor release lists; type the actual version.
-- In newly generated guide projects, fixed `05.01_Process_Simulation` and `05.02_Robot_Simulation` are replaced with selected software folders. `05.00`, `05.03`, `05.04` and all other sections are unchanged. Existing projects are not migrated: existing 05.01/05.02 folders and files remain intact. Legacy v1.3 profile is unchanged.
+- In newly generated guide projects, fixed `05.01_Process_Simulation` and `05.02_Robot_Simulation` are replaced with selected software folders. Starting with v2.4.4 the new guide sequence is 05.00 inputs, 05.01 selected software, 05.02 cycle-time validation and 05.03 simulation reports. Existing projects are not migrated; their original folders and files remain intact. Legacy v1.3 profile is unchanged.
 - This is folder management, not a simulator, vendor project generator or format converter. Native project file creation and compatibility remain the responsibility of the original software. Existing unmanaged folders can be opened through Browse project; no automatic import/migration.
 - Folder names are fixed regardless of UI language. New environments contain an environment.json and instructions. In interrupted publication to an existing project, completed folders are retained; review incomplete new folders manually rather than deleting customer files.
 
@@ -97,3 +97,6 @@ The updated installer checks the staged executable checksum again, waits for the
 
 ## v2.4.3 — Personal eMS folder standards browser
 - Redesigned the read-only standard browser with the personal eMS brand, Navy Blue palette, search, expandable tree, folder details, optional template references and copyable relative paths. EN/VI and the standard picker remain available. Both folder profiles use the actual project creation schema, including dynamic simulation folders and Site Management. No project files or customer database changes.
+
+## v2.4.4 — Simulation numbering correction
+- New guide projects now use `05.02_Cycle_Time_Validation` and `05.03_Simulation_Reports`. Standards and wizard previews use the same structure, and the Robot_Cycle_Time.xlsx template is generated in 05.02. Existing projects retain their original paths; adding simulation environments remains non-destructive.

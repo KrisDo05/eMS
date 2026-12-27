@@ -36,6 +36,10 @@ class ProjectV2(unittest.TestCase):
         doc=Document(project/"00_COM/00.03_Meetings_And_Actions/Meeting_Minutes.docx")
         self.assertTrue(doc.paragraphs)
         self.assertFalse((project/"10. SITE").exists())
+        self.assertTrue((project/"05_SIM/05.02_Cycle_Time_Validation/Robot_Cycle_Time.xlsx").is_file())
+        self.assertTrue((project/"05_SIM/05.03_Simulation_Reports").is_dir())
+        self.assertFalse((project/"05_SIM/05.03_Cycle_Time_Validation").exists())
+        self.assertFalse((project/"05_SIM/05.04_Simulation_Reports").exists())
     def test_legacy_relink_read_only(self):
         project=self.create(LEGACY_PROFILE)
         marker=project/"06. ELEC/06.00. Input/original.txt"
@@ -85,3 +89,4 @@ class ProjectV2(unittest.TestCase):
         self.assertEqual(json.loads(config.read_text())["extra"],1)
 
 if __name__=="__main__": unittest.main()
+

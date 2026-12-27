@@ -13,7 +13,7 @@ SPECS = [
     ("Master_Timeline", "00_COM/00.01_Master_Timeline", "00. COM/00.01. Planning", ["Task ID","Stage","Task","Owner","Planned Start","Planned Finish","Actual Finish","Status","Notes"], "status"),
     ("Document_Register", "00_COM/00.02_Document_Register", "00. COM/00.00. Project Info", ["Document ID","Name","Owner","Revision","Status","Release Date","Approved By","Relative Path","Change Summary"], "revision"),
     ("Issue_Register", "00_COM/00.04_Issues_And_Changes", "00. COM/00.03. Risk and Change", ["Issue ID","Stage","Description","Owner","Due Date","Status","Retest Evidence","Closed By","Closed Date"], "status"),
-    ("Robot_Cycle_Time", "05_SIM/05.03_Cycle_Time_Validation", "04. SIM/04.02. Simulation", ["Robot / Cell","Operation","Target (s)","Measured (s)","Delta (s)","Notes"], "cycle"),
+    ("Robot_Cycle_Time", "05_SIM/05.02_Cycle_Time_Validation", "04. SIM/04.02. Simulation", ["Robot / Cell","Operation","Target (s)","Measured (s)","Delta (s)","Notes"], "cycle"),
     ("Station_Cycle_Time", "03_SOL/03.02_Capacity_And_Cycle_Time", "03. SOL/03.02. Capacity", ["Station","Operation","Target (s)","Measured (s)","Delta (s)","Notes"], "cycle"),
     ("Mechanical_BOM", "07_MEC/07.05_Mechanical_BOM", "05. MECH/05.03. BOM", ["Item","Part Number","Description","Manufacturer","Quantity","Unit","Revision","Notes"], ""),
     ("Electrical_BOM", "08_ELE/08.05_Electrical_BOM", "06. ELEC/06.03. BOM", ["Item","Part Number","Description","Manufacturer","Quantity","Unit","Revision","Notes"], ""),
@@ -86,3 +86,4 @@ def populate_templates(project, profile, code):
     if not path.exists():
         meeting_minutes(path,code); created.append(path)
     return created
+

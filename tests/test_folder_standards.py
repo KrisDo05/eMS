@@ -46,6 +46,13 @@ class StandardBrowserTests(unittest.TestCase):
                 actual={path.relative_to(project) for path in project.rglob("*") if path.is_dir()}
                 self.assertEqual(actual,paths(folder_nodes(profile)))
 
+    def test_simulation_folder_order(self):
+        page=self.page
+        page.tree.setCurrentItem(page._items[("PROJECT_ROOT","05_SIM")])
+        names=[page.table.item(row,0).text() for row in range(page.table.rowCount())]
+        self.assertEqual(names,["05.00_Input_Models","05.01_<phần mềm đã chọn>","05.02_Cycle_Time_Validation","05.03_Simulation_Reports"])
+        self.assertIn("Robot_Cycle_Time.xlsx",page.table.item(2,1).text())
+
     def test_profile_change_and_search(self):
         page=self.page
         self.assertEqual(page.selected_name.text(),"00_COM")

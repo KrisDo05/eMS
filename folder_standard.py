@@ -35,8 +35,8 @@ GUIDE_TREE = {
     ],
     "05_SIM": [
         "05.00_Input_Models",
-        "05.03_Cycle_Time_Validation",
-        "05.04_Simulation_Reports"
+        "05.02_Cycle_Time_Validation",
+        "05.03_Simulation_Reports"
     ],
     "06_LAYOUT": [
         "06.00_Site_And_Reference_Layout",
@@ -105,3 +105,4 @@ GUIDE_INFO = "00_COM/00.00_Project_Info"
 LEGACY_INFO = "00. COM/00.00. Project Info"
 GUIDE_SITE = "11_SITE/11.09_Site_Management"
 LEGACY_SITE = "10. SITE/10.06. Site Management"
+

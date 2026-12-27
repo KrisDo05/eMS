@@ -18,7 +18,7 @@ class SimulationTests(unittest.TestCase):
         self.assertEqual(len(CATALOG),19)
         envs=[Environment(n,"2025") for n in CATALOG]
         p=self.create(envs); sim=p/"05_SIM"
-        self.assertEqual(set(x.name for x in sim.iterdir()),{"05.00_Input_Models","05.03_Cycle_Time_Validation","05.04_Simulation_Reports",*(e.folder for e in envs)})
+        self.assertEqual(set(x.name for x in sim.iterdir()),{"05.00_Input_Models","05.02_Cycle_Time_Validation","05.03_Simulation_Reports",*(e.folder for e in envs)})
         self.assertEqual(len(list_environments(p)),19)
         for env in envs:
             folder=sim.joinpath(*env.parts)
@@ -27,9 +27,9 @@ class SimulationTests(unittest.TestCase):
             self.assertGreater(len(versions(env.software)),100)
         self.assertIn("05_RAPID",Environment("ABB RobotStudio").sections)
 
-    def test_no_selection_and_no_fixed_05_02(self):
+    def test_no_selection_and_no_fixed_robot_simulation(self):
         p=self.create()
-        self.assertEqual([c for c in profile_tree(GUIDE_PROFILE)["05_SIM"]],["05.00_Input_Models","05.03_Cycle_Time_Validation","05.04_Simulation_Reports"])
+        self.assertEqual([c for c in profile_tree(GUIDE_PROFILE)["05_SIM"]],["05.00_Input_Models","05.02_Cycle_Time_Validation","05.03_Simulation_Reports"])
         self.assertFalse((p/"05_SIM/05.02_Robot_Simulation").exists())
         self.assertEqual(list_environments(p),[])
 
@@ -50,6 +50,24 @@ class SimulationTests(unittest.TestCase):
         self.assertEqual(info.read_bytes(),b"keep")
         self.assertEqual(native.read_bytes(),b"new project")
         self.assertEqual({e for e,_ in list_environments(p)},{env,next_env})
+
+
+    def test_prior_guide_numbering_remains_untouched(self):
+        # Model an existing v2.4.3 project with real documents at its old paths.
+        p=self.create()
+        sim=p/"05_SIM"
+        (sim/"05.03_Simulation_Reports").rename(sim/"05.04_Simulation_Reports")
+        (sim/"05.02_Cycle_Time_Validation").rename(sim/"05.03_Cycle_Time_Validation")
+        report=sim/"05.04_Simulation_Reports"/"Report.txt"
+        cycle=sim/"05.03_Cycle_Time_Validation"/"CT.txt"
+        report.write_bytes(b"previous report"); cycle.write_bytes(b"previous CT")
+        env=Environment("ABB RobotStudio","2025.3")
+        add_environments(p,[env])
+        self.assertEqual(report.read_bytes(),b"previous report")
+        self.assertEqual(cycle.read_bytes(),b"previous CT")
+        self.assertFalse((sim/"05.02_Cycle_Time_Validation").exists())
+        self.assertFalse((sim/"05.03_Simulation_Reports").exists())
+        self.assertEqual([e for e,_ in list_environments(p)],[env])
 
     def test_custom_and_invalid(self):
         p=self.create([Environment("My Simulator","V1.2 SP3")])
@@ -84,3 +102,4 @@ class SimulationTests(unittest.TestCase):
         self.assertEqual(before,{str(x.relative_to(p)):x.read_bytes() for x in p.rglob("*") if x.is_file()})
 
 if __name__=="__main__": unittest.main()
+
