@@ -15,6 +15,7 @@ from customer_ui import CustomerDialog, MasterPicker
 from customer_core import CustomerDatabase
 from customer_master import MasterDB
 from guide_ui import open_guide
+from standards_ui import FolderStandardsPage
 
 STYLE = """
 QWidget {font-family: 'Segoe UI'; font-size: 14px; color:#172b45; background:#f4f7fb;}
@@ -30,6 +31,7 @@ QPushButton#primary {background:#2563eb;color:white;border:0;}
 QPushButton#primary:hover {background:#1d4ed8;}
 QFrame#sidebar QPushButton {background:transparent;color:#cbd5e1;border:0;text-align:left;padding:14px;}
 QFrame#sidebar QPushButton:hover {background:#263b59;color:white;}
+QFrame#sidebar QPushButton:checked {background:#244b73;color:white;border-radius:7px;}
 QLineEdit {background:white;border:1px solid #cbd5e1;border-radius:7px;padding:10px;}
 QLineEdit:focus {border:2px solid #2563eb;}
 QTableWidget,QTreeWidget {background:white;border:1px solid #dce4ef;border-radius:8px;gridline-color:#e8edf4;alternate-background-color:#f8fafc;}
@@ -143,7 +145,7 @@ class Wizard(QDialog):
         self.path=label(""); layout.addWidget(self.path)
         layout.addWidget(button("Change storage location",self.choose))
         self.profile_choice=QComboBox()
-        self.profile_choice.addItem(tr("Team guide 17/12/2026 (new projects)"),GUIDE_PROFILE)
+        self.profile_choice.addItem(tr("eMS Standard 17/12/2026 (new projects)"),GUIDE_PROFILE)
         self.profile_choice.addItem(tr("Legacy v1.3 (unchanged)"),LEGACY_PROFILE)
         layout.addWidget(self.profile_choice)
         self.templates=QCheckBox(tr("Include blank Master Templates (Excel / Word)"))
@@ -251,10 +253,11 @@ class App(QMainWindow):
         side=QFrame(); side.setObjectName("sidebar"); side.setFixedWidth(230); nav=QVBoxLayout(side); nav.setContentsMargins(18,24,18,24)
         brand=label("eMS"); brand.setStyleSheet("font-size:36px;font-weight:800;"); nav.addWidget(brand)
         nav.addWidget(label("ENGINEERING MASTER SYSTEM")); nav.addSpacing(32)
-        nav.addWidget(button("Overview / Projects",lambda:self.pages.setCurrentIndex(0)))
+        self.projects_nav=button("Overview / Projects",lambda:self.pages.setCurrentIndex(0)); self.projects_nav.setCheckable(True); nav.addWidget(self.projects_nav)
         nav.addWidget(button("Customer Database",self.open_customers))
         self.guide_button=button("User Guide",lambda:open_guide(self)); nav.addWidget(self.guide_button)
-        nav.addWidget(button("Folder Standards",lambda:self.pages.setCurrentIndex(1)))
+        self.standards_nav=button("Folder Standards",lambda:self.pages.setCurrentIndex(1)); self.standards_nav.setCheckable(True); nav.addWidget(self.standards_nav)
+        group=QButtonGroup(side); group.setExclusive(True); group.addButton(self.projects_nav); group.addButton(self.standards_nav); self.projects_nav.setChecked(True)
         nav.addWidget(button("System Update",lambda:check(self))); nav.addWidget(button("Storage Settings",self.storage))
         nav.addStretch()
         nav.addWidget(label("Language"))
@@ -266,6 +269,7 @@ class App(QMainWindow):
         nav.addWidget(self.language_choice)
         nav.addWidget(label(tr("VERSION {version}",version=VERSION))); row.addWidget(side)
         self.pages=QStackedWidget(); row.addWidget(self.pages,1)
+        self.pages.currentChanged.connect(lambda index: (self.projects_nav if index==0 else self.standards_nav).setChecked(True))
         page=QWidget(); main=QVBoxLayout(page); main.setContentsMargins(32,28,32,28); main.setSpacing(18)
         top=QHBoxLayout(); top.addWidget(label("Project workspace","title")); top.addStretch(); top.addWidget(button("+ Create project",self.new,True)); main.addLayout(top)
         main.addWidget(label("Manage engineering projects, standards and project information in one workspace.","muted"))
@@ -283,9 +287,7 @@ class App(QMainWindow):
         self.table.setAlternatingRowColors(True); self.table.verticalHeader().hide(); self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.table.cellDoubleClicked.connect(lambda *_:self.open_project()); main.addWidget(self.table,1)
         self.status=label("","muted"); main.addWidget(self.status); self.pages.addWidget(page)
-        standards=QWidget(); layout=QVBoxLayout(standards); layout.setContentsMargins(32,28,32,28); layout.addWidget(label("Folder standards","title")); picker=QComboBox(); self.standard_picker=picker; picker.addItem(tr("Team guide 17/12/2026"),GUIDE_PROFILE); picker.addItem(tr("Legacy v1.3"),LEGACY_PROFILE)
-        layout.addWidget(picker); standard_tree=tree_widget(); layout.addWidget(standard_tree)
-        picker.currentIndexChanged.connect(lambda:fill_tree(standard_tree,picker.currentData())); self.pages.addWidget(standards)
+        standards=FolderStandardsPage(); self.standard_picker=standards.profile_picker; self.pages.addWidget(standards)
         self.refresh()
 
     def change_language(self):
@@ -516,3 +518,4 @@ if __name__=="__main__":
         sys.exit(0)
     app=QApplication(sys.argv); app.setStyle("Fusion"); app.setStyleSheet(STYLE)
     window=App(); window.show(); sys.exit(app.exec())
+

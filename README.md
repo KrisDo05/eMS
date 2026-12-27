@@ -1,6 +1,6 @@
 # eMS — Engineering Master System
 
-**2.0.0 release candidate** — Windows desktop application. The candidate branch does not publish a stable release or update existing installs.
+**2.4.3** — Windows desktop application.
 
 ## Run locally
 
@@ -93,3 +93,7 @@ The updated installer checks the staged executable checksum again, waits for the
 - Correct factory / plant level: create the real factory, choose it as destination, check the mistakenly entered sibling factories, review old/new paths and confirm. Descendants shift one level; record IDs, attributes and contacts are retained. Conflicts, stale snapshots and depth overflow are rejected transactionally.
 - The correction creates a unique SQLite backup next to the local master database. Existing project metadata and folders are not modified, so historical locations might still point to old codes. No customer data is shipped with the public release.
 - Updated offline Vietnamese User Guide R04. Existing updater restart fix retained; portable updates remain manual.
+
+
+## v2.4.3 — Personal eMS folder standards browser
+- Redesigned the read-only standard browser with the personal eMS brand, Navy Blue palette, search, expandable tree, folder details, optional template references and copyable relative paths. EN/VI and the standard picker remain available. Both folder profiles use the actual project creation schema, including dynamic simulation folders and Site Management. No project files or customer database changes.

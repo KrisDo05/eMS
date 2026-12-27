@@ -45,7 +45,7 @@ VI = {
     "Master Templates": "Biểu mẫu chuẩn",
     "Yes": "Có",
     "No": "Không",
-    "Team guide 17/12/2026 (new projects)": "Tiêu chuẩn nhóm 17/12/2026 (dự án mới)",
+    "eMS Standard 17/12/2026 (new projects)": "eMS Standard 17/12/2026 (dự án mới)",
     "Legacy v1.3 (unchanged)": "Cây cũ v1.3 (giữ nguyên)",
     "Team guide 17/12/2026": "Tiêu chuẩn nhóm 17/12/2026",
     "Legacy v1.3": "Cây cũ v1.3",
@@ -328,3 +328,4 @@ VI.update({
     "Destination already contains a plant with the same code. Nothing was changed.":"Nhà máy đích đã có Plant cùng mã. Không thay đổi dữ liệu.",
     "A branch already contains a Station; moving it would exceed the hierarchy. Nothing was changed.":"Nhánh đã chứa trạm cuối; chuyển cấp sẽ vượt giới hạn. Không thay đổi dữ liệu.",
 })
+
