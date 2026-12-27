@@ -296,7 +296,7 @@ def folder_nodes(profile=GUIDE_PROFILE):
             virtual = child == "05.01_<selected software>"
             if virtual:
                 human = bi("Selected simulation software", "Phần mềm mô phỏng đã chọn")
-                desc = bi("Created only when a software/version is selected in Simulation Environment Manager.", "Chỉ tạo khi chọn phần mềm và phiên bản trong Simulation Environment Manager.")
+                desc = bi("Created only when a software template is selected from the Software Library.", "Chỉ tạo khi chọn mẫu phần mềm từ Thư viện phần mềm.")
                 child = bi(child, "05.01_<phần mềm đã chọn>")
             elif section == "06_LAYOUT":
                 guide = guidance_for(("PROJECT_ROOT", section, child), language())

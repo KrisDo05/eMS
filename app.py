@@ -13,6 +13,8 @@ from simulation_core import Environment
 from simulation_ui import SimulationDialog
 from cad_core import CADEnvironment, CURRENT_ROOTS as CAD_ROOTS
 from cad_ui import CADDialog
+from software_ui import SoftwareLibraryPage, SoftwareDialog
+from software_core import INFO as SOFTWARE_INFO
 from folder_standard import release_subfolders, FLUID_SYSTEMS, fluid_subfolders
 from customer_ui import CustomerDialog, MasterPicker
 from customer_core import CustomerDatabase
@@ -37,6 +39,7 @@ QFrame#sidebar QPushButton:hover {background:#263b59;color:white;}
 QFrame#sidebar QPushButton:checked {background:#244b73;color:white;border-radius:7px;}
 QLineEdit {background:white;border:1px solid #cbd5e1;border-radius:7px;padding:10px;}
 QLineEdit:focus {border:2px solid #2563eb;}
+QPlainTextEdit {background:white;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-family:Consolas;}
 QTableWidget,QTreeWidget {background:white;border:1px solid #dce4ef;border-radius:8px;gridline-color:#e8edf4;alternate-background-color:#f8fafc;}
 QHeaderView::section {background:#eaf0f8;border:0;padding:12px;font-weight:600;}
 """
@@ -56,7 +59,7 @@ def tree_widget(profile=GUIDE_PROFILE):
     fill_tree(t,profile)
     return t
 
-def fill_tree(t, profile, simulations=(), cad_environments=(), fluid_systems=()):
+def fill_tree(t, profile, simulations=(), cad_environments=(), fluid_systems=(), software_environments=()):
     t.clear()
     t.setHeaderLabels([tr("Standard folder structure")])
     for parent, children in profile_tree(profile).items():
@@ -82,13 +85,33 @@ def fill_tree(t, profile, simulations=(), cad_environments=(), fluid_systems=())
                 if env.folder not in groups: groups[env.folder]=QTreeWidgetItem(p,[env.folder])
                 version=QTreeWidgetItem(groups[env.folder],[env.version_folder])
                 for sub in env.sections: QTreeWidgetItem(version,[sub])
-            if not simulations: QTreeWidgetItem(p,[tr("05.01_<selected software>")])
+            if not simulations and not any(s.template.target=="SIM" for s in software_environments): QTreeWidgetItem(p,[tr("05.01_<selected software>")])
             p.sortChildren(0,Qt.SortOrder.AscendingOrder)
             p.setExpanded(True)
         if parent == "11_SITE":
             child=QTreeWidgetItem(p,[Path(GUIDE_SITE).name+tr(" (optional extension)")])
             for sub in ("Site Planning","Daily Report","Punch List"):
                 QTreeWidgetItem(child,[sub])
+    if profile==GUIDE_PROFILE:
+        for selection in software_environments:
+            parts=selection.template.relative.parts
+            node=None
+            for i,name in enumerate(parts):
+                parent=node
+                items=([t.topLevelItem(j) for j in range(t.topLevelItemCount())] if parent is None else [parent.child(j) for j in range(parent.childCount())])
+                node=next((item for item in items if item.text(0)==name),None)
+                if node is None:node=QTreeWidgetItem(t if parent is None else parent,[name])
+                node.setExpanded(True)
+            QTreeWidgetItem(node,[SOFTWARE_INFO])
+            nodes={():node}
+            for path in selection.template.folders:
+                segs=tuple(path.split("/"))
+                for i,name in enumerate(segs,1):
+                    if segs[:i] not in nodes:nodes[segs[:i]]=QTreeWidgetItem(nodes[segs[:i-1]],[name])
+            for item in nodes.values():item.setExpanded(True)
+        for i in range(t.topLevelItemCount()):
+            root=t.topLevelItem(i)
+            if root.text(0)=="05_SIM":root.sortChildren(0,Qt.SortOrder.AscendingOrder)
     t.topLevelItem(0).setExpanded(True)
 
 def open_path(path):
@@ -138,6 +161,7 @@ class Wizard(QDialog):
         self.profile=GUIDE_PROFILE
         self.simulations=[]
         self.cad_environments=[]
+        self.software_environments=[]
         self.master_selection={}
         self.setWindowTitle(tr("eMS | Create new project")); self.resize(1080,720)
         outer=QVBoxLayout(self); outer.setContentsMargins(28,24,28,24); outer.setSpacing(18)
@@ -165,14 +189,13 @@ class Wizard(QDialog):
         self.templates=QCheckBox(tr("Include blank Master Templates (Excel / Word)"))
         self.templates.setChecked(True); layout.addWidget(self.templates)
         environments=QHBoxLayout()
-        sim_col=QVBoxLayout();cad_col=QVBoxLayout()
-        self.sim_button=button("Simulation Environment Manager",self.choose_simulations)
-        sim_col.addWidget(self.sim_button)
-        self.sim_summary=label(tr("No simulation software selected"),"muted");sim_col.addWidget(self.sim_summary)
-        self.cad_button=button("Mechanical Design Environment Manager",self.choose_cad)
-        cad_col.addWidget(self.cad_button)
-        self.cad_summary=label(tr("No CAD software selected"),"muted");cad_col.addWidget(self.cad_summary)
-        environments.addLayout(sim_col,1);environments.addLayout(cad_col,1);layout.addLayout(environments)
+        self.software_button=button("Select project software",self.choose_software,True)
+        environments.addWidget(self.software_button,1)
+        self.library_button=button("Software Library",self.open_software_library)
+        environments.addWidget(self.library_button)
+        layout.addLayout(environments)
+        self.software_summary=label(tr("No software templates selected"),"muted")
+        layout.addWidget(self.software_summary)
         fluid_row=QHBoxLayout()
         fluid_title=label("Fluid power systems (optional)","muted");fluid_row.addWidget(fluid_title)
         self.fluid_checks={}
@@ -211,32 +234,35 @@ class Wizard(QDialog):
         except (OSError,ValueError) as exc: QMessageBox.warning(self,"eMS",tr(str(exc)))
     def change_profile(self):
         self.profile=self.profile_choice.currentData()
-        self.sim_button.setEnabled(self.profile==GUIDE_PROFILE)
-        self.cad_button.setEnabled(self.profile==GUIDE_PROFILE)
+        self.software_button.setEnabled(self.profile==GUIDE_PROFILE)
+        self.library_button.setEnabled(self.profile==GUIDE_PROFILE)
         for check in self.fluid_checks.values():check.setEnabled(self.profile==GUIDE_PROFILE)
         self.update_sim_preview()
     def active_simulations(self):
         return self.simulations if self.profile==GUIDE_PROFILE else []
     def active_cad(self):
         return self.cad_environments if self.profile==GUIDE_PROFILE else []
-    def choose_cad(self):
-        dialog=CADDialog(self,self.cad_environments)
-        if dialog.exec():
-            self.cad_environments=dialog.entries;self.update_sim_preview()
+    def active_software(self):
+        return self.software_environments if self.profile==GUIDE_PROFILE else []
+    def choose_software(self):
+        try:
+            dialog=SoftwareDialog(self,self.software_environments)
+            if dialog.exec():
+                self.software_environments=dialog.entries;self.update_sim_preview()
+        except (OSError,ValueError) as exc:QMessageBox.warning(self,"eMS",tr(str(exc)))
+    def open_software_library(self):
+        dialog=QDialog(self);dialog.setWindowTitle(tr("Software Library"));dialog.resize(1180,760)
+        layout=QVBoxLayout(dialog);layout.addWidget(SoftwareLibraryPage(dialog),1)
+        layout.addWidget(button("Close",dialog.accept));dialog.exec()
     def active_fluid(self):
         return tuple(name for name,check in self.fluid_checks.items() if check.isChecked()) if self.profile==GUIDE_PROFILE else ()
     def update_fluid_preview(self,*_):
         if hasattr(self,"review_tree"):self.update_sim_preview()
     def update_sim_preview(self):
-        entries=self.active_simulations()
-        self.sim_summary.setText(tr("{count} simulation environments selected",count=len(entries)))
-        cad=self.active_cad()
-        self.cad_summary.setText(tr("{count} CAD software selected",count=len(cad)))
-        fill_tree(self.preview,self.profile,entries,cad,self.active_fluid()); fill_tree(self.review_tree,self.profile,entries,cad,self.active_fluid())
-    def choose_simulations(self):
-        dialog=SimulationDialog(self,self.simulations)
-        if dialog.exec():
-            self.simulations=dialog.entries; self.update_sim_preview()
+        entries=self.active_simulations();cad=self.active_cad();software=self.active_software()
+        self.software_summary.setText(tr("{count} software templates selected",count=len(software)))
+        fill_tree(self.preview,self.profile,entries,cad,self.active_fluid(),software)
+        fill_tree(self.review_tree,self.profile,entries,cad,self.active_fluid(),software)
     def data(self):
         data={k:self.entries[k].text().strip() for k in FIELDS}
         if self.master_selection and all(data[k]==self.master_selection[k] for k in ("Customer Name","Factory","Plant","Line") if k in self.master_selection):
@@ -256,7 +282,7 @@ class Wizard(QDialog):
         self.path.setText(str(self.root))
         if self.step==3:
             d=self.data(); release=d["Project Release Code"]
-            rows={"Project Code":self.code(),**d,"Project Year":"20"+release[:2],"Release Number":release[2:],"Folder Standard":self.profile,"Master Templates":"Yes" if self.templates.isChecked() else "No","Simulation environments":str(len(self.active_simulations())),"CAD software":str(len(self.active_cad())),"Fluid power systems":", ".join(tr(x) for x in self.active_fluid()) or tr("None selected")}
+            rows={"Project Code":self.code(),**d,"Project Year":"20"+release[:2],"Release Number":release[2:],"Folder Standard":self.profile,"Master Templates":"Yes" if self.templates.isChecked() else "No","Software templates":str(len(self.active_software())),"Fluid power systems":", ".join(tr(x) for x in self.active_fluid()) or tr("None selected")}
             self.summary.setRowCount(len(rows))
             for i,(k,v) in enumerate(rows.items()):
                 self.summary.setItem(i,0,QTableWidgetItem(tr(k))); self.summary.setItem(i,1,QTableWidgetItem(tr(v) if k=="Master Templates" else v))
@@ -274,7 +300,7 @@ class Wizard(QDialog):
             if self.step>=2:
                 validate_destination(self.root,d)
             if self.step==3:
-                self.result_path=create_project(self.root,d,self.profile,self.templates.isChecked(),self.active_simulations(),self.active_cad(),self.active_fluid()); self.accept(); return
+                self.result_path=create_project(self.root,d,self.profile,self.templates.isChecked(),self.active_simulations(),self.active_cad(),self.active_fluid(),self.active_software()); self.accept(); return
             self.step+=1; self.show_step()
         except Exception as e: QMessageBox.warning(self,"eMS",tr(str(e)))
 
@@ -298,7 +324,8 @@ class App(QMainWindow):
         nav.addWidget(button("Customer Database",self.open_customers))
         self.guide_button=button("User Guide",lambda:open_guide(self)); nav.addWidget(self.guide_button)
         self.standards_nav=button("Folder Standards",lambda:self.pages.setCurrentIndex(1)); self.standards_nav.setCheckable(True); nav.addWidget(self.standards_nav)
-        group=QButtonGroup(side); group.setExclusive(True); group.addButton(self.projects_nav); group.addButton(self.standards_nav); self.projects_nav.setChecked(True)
+        self.software_nav=button("Software Library",lambda:self.pages.setCurrentIndex(2));self.software_nav.setCheckable(True);nav.addWidget(self.software_nav)
+        group=QButtonGroup(side); group.setExclusive(True); group.addButton(self.projects_nav); group.addButton(self.standards_nav); group.addButton(self.software_nav); self.projects_nav.setChecked(True)
         nav.addWidget(button("System Update",lambda:check(self))); nav.addWidget(button("Storage Settings",self.storage))
         nav.addStretch()
         nav.addWidget(label("Language"))
@@ -310,7 +337,7 @@ class App(QMainWindow):
         nav.addWidget(self.language_choice)
         nav.addWidget(label(tr("VERSION {version}",version=VERSION))); row.addWidget(side)
         self.pages=QStackedWidget(); row.addWidget(self.pages,1)
-        self.pages.currentChanged.connect(lambda index: (self.projects_nav if index==0 else self.standards_nav).setChecked(True))
+        self.pages.currentChanged.connect(lambda index: (self.projects_nav,self.standards_nav,self.software_nav)[index].setChecked(True))
         page=QWidget(); main=QVBoxLayout(page); main.setContentsMargins(32,28,32,28); main.setSpacing(18)
         top=QHBoxLayout(); top.addWidget(label("Project workspace","title")); top.addStretch(); top.addWidget(button("+ Create project",self.new,True)); main.addLayout(top)
         main.addWidget(label("Manage engineering projects, standards and project information in one workspace.","muted"))
@@ -322,13 +349,15 @@ class App(QMainWindow):
         tools=QHBoxLayout(); tools.addWidget(label("All projects","title")); tools.addStretch()
         self.search=QLineEdit(); self.search.setPlaceholderText(tr("Search projects...")); self.search.textChanged.connect(self.refresh); tools.addWidget(self.search); main.addLayout(tools)
         actions=QHBoxLayout()
-        actions.addWidget(button("Open folder",self.open_project)); actions.addWidget(button("Browse project",self.browse_project)); actions.addWidget(button("Site Management",self.open_site)); actions.addWidget(button("Simulation",self.open_simulation)); actions.addWidget(button("CAD",self.open_cad)); actions.addWidget(button("Refresh",self.refresh)); actions.addStretch(); main.addLayout(actions)
+        actions.addWidget(button("Open folder",self.open_project)); actions.addWidget(button("Browse project",self.browse_project)); actions.addWidget(button("Site Management",self.open_site)); actions.addWidget(button("Project Software",self.open_software)); legacy=QPushButton(tr("Legacy tools")); menu=QMenu(legacy);menu.addAction(tr("Simulation"),self.open_simulation);menu.addAction(tr("CAD"),self.open_cad);legacy.setMenu(menu);actions.addWidget(legacy); actions.addWidget(button("Refresh",self.refresh)); actions.addStretch(); main.addLayout(actions)
         self.table=QTableWidget(0,5); self.table.setHorizontalHeaderLabels([tr(x) for x in ["Project code","Project name","Customer","Factory","Plant"]])
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows); self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setAlternatingRowColors(True); self.table.verticalHeader().hide(); self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.table.cellDoubleClicked.connect(lambda *_:self.open_project()); main.addWidget(self.table,1)
         self.status=label("","muted"); main.addWidget(self.status); self.pages.addWidget(page)
         standards=FolderStandardsPage(); self.standard_picker=standards.profile_picker; self.pages.addWidget(standards)
+        self.software_page=SoftwareLibraryPage();self.pages.addWidget(self.software_page)
+        self.pages.currentChanged.connect(lambda index:self.software_page.reload() if index==2 else None)
         self.refresh()
 
     def change_language(self):
@@ -394,6 +423,14 @@ class App(QMainWindow):
         ProjectExplorer(self,path).exec()
     def open_customers(self):
         CustomerDialog(self,self.root).exec()
+    def open_software(self):
+        i=self.table.currentRow()
+        if i<0:
+            QMessageBox.information(self,"eMS",tr("Select a project first."));return
+        try:
+            path=Path(self.table.item(i,0).data(Qt.ItemDataRole.UserRole))
+            SoftwareDialog(self,project=path).exec()
+        except (OSError,ValueError) as exc:QMessageBox.warning(self,"eMS",tr(str(exc)))
     def open_simulation(self):
         i=self.table.currentRow()
         if i<0:
@@ -522,22 +559,36 @@ def smoke_test():
             sim.add_current()
             assert sim.entries==[Environment("ABB RobotStudio","2025.3")]
             assert sim.windowTitle()=="Quản lý môi trường mô phỏng"
-            dialog.simulations=sim.entries; dialog.update_sim_preview(); sim.close()
-            assert dialog.active_simulations()==[Environment("ABB RobotStudio","2025.3")]
+            old_simulations=sim.entries; sim.close()
+            assert old_simulations==[Environment("ABB RobotStudio","2025.3")]
             cad=CADDialog(dialog,[CADEnvironment("Autodesk Inventor","2025",("3D","2D")),CADEnvironment("AutoCAD","2026",("2D",))])
             assert len(cad.selection())==2 and cad.apply_button.isEnabled()
-            dialog.cad_environments=cad.selection();dialog.update_sim_preview();cad.close()
-            assert len(dialog.active_cad())==2
+            old_cad=cad.selection();cad.close()
+            from software_core import Template, Selection, load_library, save_library, add_environments as add_software
+            from software_ui import TemplateEditor
+            library=window.software_page
+            assert library.load_ok and len(library.templates)>=80
+            editor=TemplateEditor(dialog,Template("Demo CAD","MEC / 3D","DemoCAD",("Models","Models/Parts")))
+            assert editor.save_button.isEnabled()
+            selection=Selection(editor.template(),"2025")
+            editor.close()
+            save_library(load_library()+[selection.template])
+            library.reload();assert any(t.software=="Demo CAD" for t in library.templates)
+            software=SoftwareDialog(dialog,[selection])
+            assert software.apply_button.isEnabled() and software.selection()==[selection]
+            dialog.software_environments=software.selection();dialog.update_sim_preview();software.close()
+            assert dialog.preview.findItems("DemoCAD",Qt.MatchFlag.MatchExactly|Qt.MatchFlag.MatchRecursive)
+            assert dialog.preview.findItems("Parts",Qt.MatchFlag.MatchExactly|Qt.MatchFlag.MatchRecursive)
             dialog.fluid_checks["Pneumatic"].setChecked(True)
             dialog.fluid_checks["Hydraulic"].setChecked(True)
             assert dialog.active_fluid()==("Pneumatic","Hydraulic")
             assert dialog.preview.findItems("Pneumatic",Qt.MatchFlag.MatchExactly|Qt.MatchFlag.MatchRecursive)
             assert not dialog.preview.findItems("Vacuum",Qt.MatchFlag.MatchExactly|Qt.MatchFlag.MatchRecursive)
             dialog.profile_choice.setCurrentIndex(1)
-            assert not dialog.cad_button.isEnabled() and not dialog.active_cad()
+            assert not dialog.software_button.isEnabled() and not dialog.active_software()
             assert not dialog.fluid_checks["Pneumatic"].isEnabled() and not dialog.active_fluid()
             dialog.profile_choice.setCurrentIndex(0)
-            assert dialog.cad_button.isEnabled() and len(dialog.active_cad())==2
+            assert dialog.software_button.isEnabled() and len(dialog.active_software())==1
             assert dialog.active_fluid()==("Pneumatic","Hydraulic")
             dialog.step=3; dialog.show_step()
             assert dialog.summary.item(1,0).text()=="Mã khách hàng"
@@ -552,18 +603,23 @@ def smoke_test():
             daily.close()
             assert before=={str(p.relative_to(project)):p.read_bytes() for p in project.rglob("*") if p.is_file()}
             from simulation_core import add_environments,list_environments
-            add_environments(project,dialog.simulations)
+            add_environments(project,old_simulations)
             manager=SimulationDialog(window,project=project)
             assert manager.plans.topLevelItemCount()==1
             assert manager.selected_path()==list_environments(project)[0][1]
             manager.close()
             from cad_core import add_environments as add_cad,list_environments as list_cad
-            add_cad(project,dialog.cad_environments)
+            add_cad(project,old_cad)
             cad_manager=CADDialog(window,project=project)
             assert cad_manager.existing.topLevelItemCount()==3
             assert (project/"07_MEC/07.03_3D/Inventor/CAD_Info.json").is_file()
             assert len(list_cad(project))==3
             cad_manager.close()
+            add_software(project,[selection])
+            assert (project/"07_MEC/07.03_3D/DemoCAD/Models/Parts").is_dir()
+            manager=SoftwareDialog(window,project=project)
+            assert manager.existing.topLevelItemCount()==1
+            manager.close()
             window.close()
             second=App(check_updates=False)
             assert language()=="vi" and second.language_choice.currentData()=="vi"

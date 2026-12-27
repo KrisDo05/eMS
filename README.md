@@ -1,6 +1,6 @@
 # eMS — Engineering Master System
 
-**2.4.9** — Windows desktop application.
+**2.5.0** — Windows desktop application.
 
 ## Run locally
 
@@ -124,3 +124,10 @@ This update does not migrate old projects or add missing Release stages to exist
 ## v2.4.9 — Optional mechanical fluid-power systems
 
 New guide projects use `07.05_Fluid_Power` instead of `07.05_Pneumatic`. Tick Pneumatic, Hydraulic and/or Vacuum in the project wizard; only selected subfolders are created. No selection creates only the parent. Selected systems are recorded in Project Info (when applicable); the wizard previews the actual paths and standards show detailed bilingual guidance for all optional branches. All sizing and calculations remain in 07.02_Calculation; BOM and issued packages remain in their designated groups. Existing projects retain original folders and files; no automatic migration. Legacy v1.3 is unchanged.
+
+## v2.5.0 — Software Library across engineering teams
+
+- Open **Software Library** in the main sidebar. 93 built-in team/destination templates cover SIM, LAYOUT (2D/3D), MEC (2D/3D/fluid power), ELE and PROG (PLC, HMI, robot, SCADA, vision, AGV/AMR). Filter by team or search. Add, edit or remove a template; each has a short folder name, destination, description and nested folder paths. Use a slash for nesting, then preview before saving.
+- Export/import reusable JSON to share with colleagues. Imported matching entries are kept unchanged. The library is saved locally next to eMS preferences; it is not a live multi-user sync.
+- At new-project creation, **Select project software** opens a single checkbox selector with per-team destination and user-entered version. Selected templates alone are created, without version folders, with a snapshot in `Software_Info.json`. Native file references must be preserved; no software installs or compatibility checks.
+- In existing guide projects, select **Project Software** to add new non-conflicting folders. Previous CAD and Simulation managers remain available under **Legacy tools** for older project structures; no automatic migration or renaming. Editing a library template never changes an existing project's folders or metadata.

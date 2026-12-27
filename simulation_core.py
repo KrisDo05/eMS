@@ -113,6 +113,9 @@ def environment_path(root, env):
         raise ValueError("Simulation folder conflicts with an existing file or link.")
     if parent.is_symlink():
         raise ValueError("Simulation folder conflicts with an existing file or link.")
+    # New software-library projects are version-folder-free. Do not mix layouts.
+    if parent.is_dir() and ((parent/"Software_Info.json").exists() or (parent/"Software_Info.json").is_symlink()):
+        raise ValueError("This software folder uses the Software Library. Use Project Software instead.")
     return _match(parent,env.version_folder) if parent.is_dir() else parent/env.version_folder
 
 def list_environments(project):
@@ -173,3 +176,4 @@ def add_environments(project,environments):
     finally:
         if stage is not None: shutil.rmtree(stage)
         lock.rmdir()
+

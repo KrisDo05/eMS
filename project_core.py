@@ -4,7 +4,7 @@ from folder_standard import GUIDE_TREE, GUIDE_PROFILE, LEGACY_PROFILE, GUIDE_INF
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 
-VERSION = "2.4.9"
+VERSION = "2.5.0"
 CONFIG = Path.home() / ".ems-settings.json"
 TREE = {
 "00. COM":["Project Info","Planning","Meeting Records","Risk and Change","Reports"],
@@ -108,7 +108,7 @@ def write_info(info, data, code, profile):
     ws.append(["Project Code",code])
     for k in FIELDS: ws.append([k,data[k]])
     ws.append(["Folder Standard", profile])
-    for k in ("Customer Master Code","Factory Code","Plant Code","Line Code","Cell Code","Cell Name","Station Code","Station Name","Location Reference","Fluid Power Systems"):
+    for k in ("Customer Master Code","Factory Code","Plant Code","Line Code","Cell Code","Cell Name","Station Code","Station Name","Location Reference","Fluid Power Systems","Software Environments"):
         if data.get(k): ws.append([k,data[k]])
     ws.column_dimensions["A"].width = 28
     ws.column_dimensions["B"].width = 70
@@ -124,11 +124,17 @@ def write_info(info, data, code, profile):
     wb.close()
     (info / "project.json").write_text(json.dumps({**data,"Project Code":code,"Folder Standard":profile},ensure_ascii=False,indent=2),encoding="utf-8")
 
-def create_project(root, data, profile=LEGACY_PROFILE, include_templates=True, simulations=(), cad_environments=(), fluid_systems=()):
+def create_project(root, data, profile=LEGACY_PROFILE, include_templates=True, simulations=(), cad_environments=(), fluid_systems=(), software_environments=()):
     """Create in a private staging folder first, then publish without modifying existing projects."""
     from master_templates import populate_templates
     from simulation_core import add_environments, normalize
     from cad_core import normalize as normalize_cad, add_environments as add_cad
+    from software_core import normalize_selections, add_environments as add_software, INFO as SOFTWARE_INFO
+    software_environments=normalize_selections(software_environments)
+    if software_environments and profile!=GUIDE_PROFILE:
+        raise ValueError("Software environments require the eMS guide project standard.")
+    if software_environments:
+        data={**data,"Software Environments":"; ".join(f"{s.template.software} {s.version} ({s.template.target})" for s in software_environments)}
     simulations=normalize(simulations)
     cad_environments=normalize_cad(cad_environments)
     fluid_systems=normalize_fluid_systems(fluid_systems)
@@ -142,6 +148,10 @@ def create_project(root, data, profile=LEGACY_PROFILE, include_templates=True, s
         raise ValueError("Simulation environments require the Rev.02 team-guide project standard.")
     root = Path(root)
     folder = validate_destination(root, data)
+    for selection in software_environments:
+        base=folder/selection.template.relative
+        if any(len(str(base/rel))>240 for rel in (*selection.template.folders,SOFTWARE_INFO)):
+            raise ValueError("Software folder path is too long. Shorten the project or template path.")
     code = project_code(data)
     structure = profile_tree(profile)
     lock = root / (".ems-create-"+code+".lock")
@@ -164,6 +174,7 @@ def create_project(root, data, profile=LEGACY_PROFILE, include_templates=True, s
         ensure_site_management(staged)
         if simulations: add_environments(staged,simulations)
         if cad_environments: add_cad(staged,cad_environments)
+        if software_environments: add_software(staged,software_environments)
         if include_templates:
             populate_templates(staged, profile, code)
         validate_destination(root, data)

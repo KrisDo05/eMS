@@ -147,9 +147,9 @@ _add("Delivery_Tracking","DEMO.2601_Delivery_Tracking_2026-12-27.xlsx",
 _add("Input_Models","DEMO.2601_Conveyor_Input_Model_R01_2026-12-27.step",
      "Model đầu vào mô phỏng|Chuẩn bị hình học, tài nguyên và dữ liệu nền đã xác nhận để dựng môi trường mô phỏng.|STEP/IGES/JT, model robot/conveyor/tool, model sản phẩm, layout tham chiếu, thông số tải và tọa độ.|Simulation engineer lấy từ MEC/LAYOUT/Supplier trước khi dựng station hoặc workcell.|Ghi nguồn, revision, scale và frame của từng model; project native nằm ở thư mục 05.01 theo phần mềm.",
      "Simulation input models|Prepare verified geometry, resources and baseline data for simulation setup.|STEP/IGES/JT, robot/conveyor/tool/product models, reference layout, loads and coordinates.|Simulation engineer obtains from MEC/LAYOUT/supplier before building the station/workcell.|Record source, revision, scale and frame; native projects belong in the software-specific 05.01 folder.")
-_add("Selected_Software","05.01_ABB_RobotStudio/Version_2025.3",
-     "Môi trường phần mềm mô phỏng|Tách riêng dữ liệu native theo từng phần mềm và phiên bản để dễ mở, kiểm tra và backup.|Station/Virtual Controller, project Process Simulate/DELMIA, resource library, script, export và thư mục con theo profile đã chọn.|Simulation engineer chọn software/version trong Simulation Environment Manager khi tạo hoặc bổ sung môi trường.|Đây là nhóm minh họa, không phải tên thư mục thật; mở đúng phần mềm/phiên bản, không kéo rời file phụ thuộc.",
-     "Selected simulation software|Keep native data separated by software and version so it can be opened, validated and backed up.|Stations/virtual controllers, Process Simulate/DELMIA projects, resources, scripts, exports and selected profile subfolders.|Simulation engineer chooses software/version in Simulation Environment Manager at creation or when adding an environment.|This is an illustrative entry, not a literal path; open with the correct software/version and keep dependencies together.")
+_add("Selected_Software","05.01_ABB_RobotStudio/Software_Info.json",
+     "Môi trường phần mềm mô phỏng|Tách dữ liệu native theo phần mềm; ghi version trong Software_Info.json để dễ mở, kiểm tra và backup.|Station/Virtual Controller, project Process Simulate/DELMIA, resource library, script, export và thư mục con theo profile đã chọn.|Simulation engineer chọn mẫu từ Thư viện phần mềm khi tạo hoặc bổ sung môi trường; chỉnh được cây thư mục mẫu.|Đây là nhóm minh họa, không phải tên thư mục thật; mở đúng phần mềm/phiên bản, không kéo rời file phụ thuộc.",
+     "Selected simulation software|Keep native data separated by software; record version in Software_Info.json for opening, validation and backup.|Stations/virtual controllers, Process Simulate/DELMIA projects, resources, scripts, exports and selected profile subfolders.|Simulation engineer selects a customizable Software Library template at creation or when adding an environment.|This is an illustrative entry, not a literal path; open with the correct software/version and keep dependencies together.")
 _add("Cycle_Time_Validation","DEMO.2601_Robot_Cycle_Time_R02_2026-12-27.xlsx",
      "Xác nhận cycle time|Kiểm chứng CT từng trạm/robot và bottleneck so với yêu cầu thiết kế, từ model hoặc trial.|Robot_Cycle_Time.xlsx, bảng từng chuyển động/trạm, log timing, plot, giả định speed/loading, comparison target vs actual.|Simulation/controls đo và so sánh trước design freeze rồi cập nhật khi có trial.|Ghi SKU, số mẫu, điều kiện, nguồn CT và đơn vị; không nhầm CT mô phỏng với CT nghiệm thu thực tế.",
      "Cycle-time validation|Verify station/robot CT and bottleneck against design requirements using models or trial evidence.|Robot_Cycle_Time.xlsx, motion/station tables, timing logs, plots, speed/loading assumptions and target comparison.|Simulation/controls measure before design freeze and revise when trial data arrives.|Record SKU, sample count, conditions, CT source and units; do not equate simulated CT with acceptance CT.")
@@ -479,9 +479,14 @@ def guidance_for(path, lang="en"):
         elif path[-1] in _RELEASE_KEYS:
             record=replace(record,documents=record.documents+" "+_RELEASE_CONTEXT[path[1]][0 if lang=="vi" else 1])
     if key in ("Mec_3D","Mec_2D"):
-        cad=(" Chọn phần mềm bằng Quản lý môi trường CAD; thư mục chỉ mang tên phần mềm (ví dụ Inventor, AutoCAD); version lưu trong CAD_Info.json. Giữ các dependency dự án native cùng nhau." if lang=="vi" else
-             " Use the CAD Environment Manager: software folder names only (e.g. Inventor, AutoCAD); CAD_Info.json records version. Keep native project dependencies together.")
+        cad=(" Chọn mẫu trong Thư viện phần mềm; thư mục mang tên phần mềm (ví dụ Inventor, AutoCAD); version lưu trong Software_Info.json (CAD_Info.json với công cụ CAD cũ). Giữ các dependency dự án native cùng nhau." if lang=="vi" else
+             " Select a Software Library template: software folder names only (e.g. Inventor, AutoCAD); Software_Info.json records version (CAD_Info.json for the legacy CAD tool). Keep native project dependencies together.")
         record=replace(record,outcome=record.outcome+cad)
+    if len(path)==3 and path[1] in ("06_LAYOUT","08_ELE","09_PROG","07_MEC") and key not in ("Mec_3D","Mec_2D"):
+        from software_core import TARGETS
+        if tuple(path[1:]) in TARGETS.values():
+            extra=(" Có thể cấu hình cây thư mục theo phần mềm tại Thư viện phần mềm; chỉ tạo mẫu đã chọn, lưu phiên bản trong Software_Info.json." if lang=="vi" else " Configure a software-specific folder template in the Software Library; only selected templates are created, with version in Software_Info.json.")
+            record=replace(record,outcome=record.outcome+extra)
     if len(path) > 1 and path[1] in _LEGACY:
         # The legacy schema has different numbering and does not have a separate layout group.
         # Use its actual folders rather than point readers at guide-only codes.
