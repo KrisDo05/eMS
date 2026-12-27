@@ -11,6 +11,9 @@ from i18n import tr, language, set_language
 from project_core import load_language, save_language
 from simulation_core import Environment
 from simulation_ui import SimulationDialog
+from cad_core import CADEnvironment, CURRENT_ROOTS as CAD_ROOTS
+from cad_ui import CADDialog
+from folder_standard import release_subfolders
 from customer_ui import CustomerDialog, MasterPicker
 from customer_core import CustomerDatabase
 from customer_master import MasterDB
@@ -53,13 +56,20 @@ def tree_widget(profile=GUIDE_PROFILE):
     fill_tree(t,profile)
     return t
 
-def fill_tree(t, profile, simulations=()):
+def fill_tree(t, profile, simulations=(), cad_environments=()):
     t.clear()
     t.setHeaderLabels([tr("Standard folder structure")])
     for parent, children in profile_tree(profile).items():
         p=QTreeWidgetItem(t,[parent])
         for c in children:
             child=QTreeWidgetItem(p,[c])
+            for stage in release_subfolders(profile,parent,c):QTreeWidgetItem(child,[stage])
+            if profile==GUIDE_PROFILE and parent=="07_MEC" and c in CAD_ROOTS.values():
+                scope=next(scope for scope,folder in CAD_ROOTS.items() if folder==c)
+                for env in cad_environments:
+                    if scope in env.scopes:
+                        item=QTreeWidgetItem(child,[env.folder]);QTreeWidgetItem(item,["CAD_Info.json"])
+                if cad_environments:child.setExpanded(True);p.setExpanded(True)
             if c == "10.06. Site Management":
                 for sub in ("Site Planning","Daily Report","Punch List"):
                     QTreeWidgetItem(child,[sub])
@@ -124,6 +134,7 @@ class Wizard(QDialog):
         super().__init__(parent); self.root=root; self.result_path=None; self.step=0; self.entries={}
         self.profile=GUIDE_PROFILE
         self.simulations=[]
+        self.cad_environments=[]
         self.master_selection={}
         self.setWindowTitle(tr("eMS | Create new project")); self.resize(1080,720)
         outer=QVBoxLayout(self); outer.setContentsMargins(28,24,28,24); outer.setSpacing(18)
@@ -150,9 +161,15 @@ class Wizard(QDialog):
         layout.addWidget(self.profile_choice)
         self.templates=QCheckBox(tr("Include blank Master Templates (Excel / Word)"))
         self.templates.setChecked(True); layout.addWidget(self.templates)
+        environments=QHBoxLayout()
+        sim_col=QVBoxLayout();cad_col=QVBoxLayout()
         self.sim_button=button("Simulation Environment Manager",self.choose_simulations)
-        layout.addWidget(self.sim_button)
-        self.sim_summary=label(tr("No simulation software selected"),"muted"); layout.addWidget(self.sim_summary)
+        sim_col.addWidget(self.sim_button)
+        self.sim_summary=label(tr("No simulation software selected"),"muted");sim_col.addWidget(self.sim_summary)
+        self.cad_button=button("Mechanical Design Environment Manager",self.choose_cad)
+        cad_col.addWidget(self.cad_button)
+        self.cad_summary=label(tr("No CAD software selected"),"muted");cad_col.addWidget(self.cad_summary)
+        environments.addLayout(sim_col,1);environments.addLayout(cad_col,1);layout.addLayout(environments)
         self.preview=tree_widget(self.profile)
         layout.addWidget(self.preview,1); self.stack.addWidget(page)
         self.profile_choice.currentIndexChanged.connect(self.change_profile)
@@ -185,13 +202,22 @@ class Wizard(QDialog):
     def change_profile(self):
         self.profile=self.profile_choice.currentData()
         self.sim_button.setEnabled(self.profile==GUIDE_PROFILE)
+        self.cad_button.setEnabled(self.profile==GUIDE_PROFILE)
         self.update_sim_preview()
     def active_simulations(self):
         return self.simulations if self.profile==GUIDE_PROFILE else []
+    def active_cad(self):
+        return self.cad_environments if self.profile==GUIDE_PROFILE else []
+    def choose_cad(self):
+        dialog=CADDialog(self,self.cad_environments)
+        if dialog.exec():
+            self.cad_environments=dialog.entries;self.update_sim_preview()
     def update_sim_preview(self):
         entries=self.active_simulations()
         self.sim_summary.setText(tr("{count} simulation environments selected",count=len(entries)))
-        fill_tree(self.preview,self.profile,entries); fill_tree(self.review_tree,self.profile,entries)
+        cad=self.active_cad()
+        self.cad_summary.setText(tr("{count} CAD software selected",count=len(cad)))
+        fill_tree(self.preview,self.profile,entries,cad); fill_tree(self.review_tree,self.profile,entries,cad)
     def choose_simulations(self):
         dialog=SimulationDialog(self,self.simulations)
         if dialog.exec():
@@ -215,7 +241,7 @@ class Wizard(QDialog):
         self.path.setText(str(self.root))
         if self.step==3:
             d=self.data(); release=d["Project Release Code"]
-            rows={"Project Code":self.code(),**d,"Project Year":"20"+release[:2],"Release Number":release[2:],"Folder Standard":self.profile,"Master Templates":"Yes" if self.templates.isChecked() else "No","Simulation environments":str(len(self.active_simulations()))}
+            rows={"Project Code":self.code(),**d,"Project Year":"20"+release[:2],"Release Number":release[2:],"Folder Standard":self.profile,"Master Templates":"Yes" if self.templates.isChecked() else "No","Simulation environments":str(len(self.active_simulations())),"CAD software":str(len(self.active_cad()))}
             self.summary.setRowCount(len(rows))
             for i,(k,v) in enumerate(rows.items()):
                 self.summary.setItem(i,0,QTableWidgetItem(tr(k))); self.summary.setItem(i,1,QTableWidgetItem(tr(v) if k=="Master Templates" else v))
@@ -233,7 +259,7 @@ class Wizard(QDialog):
             if self.step>=2:
                 validate_destination(self.root,d)
             if self.step==3:
-                self.result_path=create_project(self.root,d,self.profile,self.templates.isChecked(),self.active_simulations()); self.accept(); return
+                self.result_path=create_project(self.root,d,self.profile,self.templates.isChecked(),self.active_simulations(),self.active_cad()); self.accept(); return
             self.step+=1; self.show_step()
         except Exception as e: QMessageBox.warning(self,"eMS",tr(str(e)))
 
@@ -281,7 +307,7 @@ class App(QMainWindow):
         tools=QHBoxLayout(); tools.addWidget(label("All projects","title")); tools.addStretch()
         self.search=QLineEdit(); self.search.setPlaceholderText(tr("Search projects...")); self.search.textChanged.connect(self.refresh); tools.addWidget(self.search); main.addLayout(tools)
         actions=QHBoxLayout()
-        actions.addWidget(button("Open folder",self.open_project)); actions.addWidget(button("Browse project",self.browse_project)); actions.addWidget(button("Site Management",self.open_site)); actions.addWidget(button("Simulation",self.open_simulation)); actions.addWidget(button("Refresh",self.refresh)); actions.addStretch(); main.addLayout(actions)
+        actions.addWidget(button("Open folder",self.open_project)); actions.addWidget(button("Browse project",self.browse_project)); actions.addWidget(button("Site Management",self.open_site)); actions.addWidget(button("Simulation",self.open_simulation)); actions.addWidget(button("CAD",self.open_cad)); actions.addWidget(button("Refresh",self.refresh)); actions.addStretch(); main.addLayout(actions)
         self.table=QTableWidget(0,5); self.table.setHorizontalHeaderLabels([tr(x) for x in ["Project code","Project name","Customer","Factory","Plant"]])
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows); self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setAlternatingRowColors(True); self.table.verticalHeader().hide(); self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
@@ -361,6 +387,13 @@ class App(QMainWindow):
             path=Path(self.table.item(i,0).data(Qt.ItemDataRole.UserRole))
             SimulationDialog(self,project=path).exec()
         except (OSError,ValueError) as exc: QMessageBox.warning(self,"eMS",tr(str(exc)))
+    def open_cad(self):
+        i=self.table.currentRow()
+        if i<0:
+            QMessageBox.information(self,"eMS",tr("Select a project first."));return
+        try:
+            CADDialog(self,project=Path(self.table.item(i,0).data(Qt.ItemDataRole.UserRole))).exec()
+        except (OSError,ValueError) as exc:QMessageBox.warning(self,"eMS",tr(str(exc)))
     def open_site(self):
         i=self.table.currentRow()
         if i<0:
@@ -476,6 +509,14 @@ def smoke_test():
             assert sim.windowTitle()=="Quản lý môi trường mô phỏng"
             dialog.simulations=sim.entries; dialog.update_sim_preview(); sim.close()
             assert dialog.active_simulations()==[Environment("ABB RobotStudio","2025.3")]
+            cad=CADDialog(dialog,[CADEnvironment("Autodesk Inventor","2025",("3D","2D")),CADEnvironment("AutoCAD","2026",("2D",))])
+            assert len(cad.selection())==2 and cad.apply_button.isEnabled()
+            dialog.cad_environments=cad.selection();dialog.update_sim_preview();cad.close()
+            assert len(dialog.active_cad())==2
+            dialog.profile_choice.setCurrentIndex(1)
+            assert not dialog.cad_button.isEnabled() and not dialog.active_cad()
+            dialog.profile_choice.setCurrentIndex(0)
+            assert dialog.cad_button.isEnabled() and len(dialog.active_cad())==2
             dialog.step=3; dialog.show_step()
             assert dialog.summary.item(1,0).text()=="Mã khách hàng"
             assert dialog.next.text()=="Tạo dự án"
@@ -494,6 +535,13 @@ def smoke_test():
             assert manager.plans.topLevelItemCount()==1
             assert manager.selected_path()==list_environments(project)[0][1]
             manager.close()
+            from cad_core import add_environments as add_cad,list_environments as list_cad
+            add_cad(project,dialog.cad_environments)
+            cad_manager=CADDialog(window,project=project)
+            assert cad_manager.existing.topLevelItemCount()==3
+            assert (project/"07_MEC/07.03_3D/Inventor/CAD_Info.json").is_file()
+            assert len(list_cad(project))==3
+            cad_manager.close()
             window.close()
             second=App(check_updates=False)
             assert language()=="vi" and second.language_choice.currentData()=="vi"

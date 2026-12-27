@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 
 from project_core import profile_tree, GUIDE_PROFILE, LEGACY_PROFILE, GUIDE_SITE, LEGACY_SITE, SITE_SUBFOLDERS
 from master_templates import SPECS
+from folder_standard import release_subfolders
 from folder_guidance import guidance_for
 from i18n import language, tr
 import re
@@ -97,8 +98,8 @@ GUIDE_DETAILS = {
     "05_SIM": ("Simulation", "Mô phỏng & chu kỳ", "Input models, software environments and cycle-time validation.", "Model đầu vào, môi trường phần mềm và đánh giá cycle time."),
     "06_LAYOUT": ("Layout", "Bố trí tổng thể", "Inputs, 2D/3D layout and issued packages.", "Đầu vào, layout 2D/3D và hồ sơ phát hành."),
     "07_MEC": ("Mechanical design", "Thiết kế cơ khí", "Design inputs, concept, calculations, 3D/2D, pneumatics, BOM and release.", "Đầu vào, concept, tính toán, 3D/2D, khí nén, BOM và phát hành."),
-    "08_ELE": ("Electrical design", "Thiết kế điện", "Architecture, schematics, I/O, safety, wiring and BOM.", "Kiến trúc, sơ đồ điện, I/O, an toàn, cáp và BOM."),
-    "09_PROG": ("Programming", "Lập trình", "PLC, HMI, robot, SCADA, vision, AGV/AMR and integration.", "PLC, HMI, robot, SCADA, vision, AGV/AMR và tích hợp."),
+    "08_ELE": ("Electrical design", "Thiết kế điện", "Architecture, schematics, I/O, safety, wiring, BOM and release.", "Kiến trúc, sơ đồ điện, I/O, an toàn, cáp, BOM và phát hành."),
+    "09_PROG": ("Programming", "Lập trình", "PLC, HMI, robot, SCADA, vision, AGV/AMR, integration and release.", "PLC, HMI, robot, SCADA, vision, AGV/AMR, tích hợp và phát hành."),
     "10_WKS": ("Workshop", "Xưởng & kiểm tra", "Fabrication, panel build, FAT, punch list and shipment.", "Chế tạo, lắp tủ, FAT, punch list và xuất hàng."),
     "11_SITE": ("Site & commissioning", "Lắp đặt & chạy thử", "Installation, I/O, commissioning, SAT, trial and daily reports.", "Lắp đặt, kiểm tra I/O, chạy thử, SAT, trial và báo cáo ngày."),
     "12_Service": ("Service", "Dịch vụ & bảo trì", "Warranty, repairs, maintenance and modifications.", "Bảo hành, sửa chữa, bảo trì và nâng cấp."),
@@ -333,6 +334,10 @@ def folder_nodes(profile=GUIDE_PROFILE):
                     "BOM": "Danh mục vật tư cơ khí.",
                     "Release": "Hồ sơ cơ khí đã phát hành và as-built.",
                 }[key])
+            elif section in ("08_ELE","09_PROG") and key=="Release":
+                guide=guidance_for(("PROJECT_ROOT",section,child),language())
+                human=guide.title
+                desc=bi("Issued packages by purpose, from preliminary to as-built.","Hồ sơ phát hành theo mục đích từ sơ bộ đến hoàn công.")
             else:
                 desc = bi("Store " + human.lower() + " records.", vi_desc)
             subfolders = SITE_SUBFOLDERS if section + "/" + child in (GUIDE_SITE, LEGACY_SITE) else ()
@@ -341,6 +346,9 @@ def folder_nodes(profile=GUIDE_PROFILE):
                 desc += bi(" Template references: ", " Biểu mẫu tham chiếu: ") + ", ".join(templates) + "."
             entry = {"name": child, "title": human, "description": desc, "virtual": virtual,
                      "children": [{"name": sub, "title": sub, "description": bi("Store " + sub.lower() + " records.", FOLDER_DETAILS.get(sub, sub)), "children": []} for sub in subfolders]}
+            for stage in release_subfolders(profile,section,child):
+                guide=guidance_for(("PROJECT_ROOT",section,child,stage),language())
+                entry["children"].append({"name":stage,"title":guide.title,"description":guide.purpose,"children":[]})
             node["children"].append(entry)
         yield node
 

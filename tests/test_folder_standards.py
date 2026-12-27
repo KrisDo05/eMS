@@ -126,7 +126,7 @@ class StandardBrowserTests(unittest.TestCase):
         for name in names:
             page.tree.setCurrentItem(page._items[group + (name,)])
             self.assertEqual(page.guide_tabs.currentIndex(), 0)
-            self.assertFalse(page.guide_tabs.isTabVisible(1))
+            self.assertEqual(page.guide_tabs.isTabVisible(1), name=="07.07_Release")
         self.assertIn("as-built", page.guide_values["documents"].text())
         page.tree.setCurrentItem(page._items[group + ("07.03_3D",)])
         self.assertIn("gripper", page.guide_values["documents"].text())
@@ -140,6 +140,22 @@ class StandardBrowserTests(unittest.TestCase):
             self.assertIn("07.02_Calculation", guidance_for(group + ("07.01_Concept",), lang).outcome)
             self.assertIn("07.06_BOM", guidance_for(group + ("07.04_2D",), lang).outcome)
         self.assertNotIn("07.07_Release", guidance_for(("PROJECT_ROOT","05. MECH"), "en").outcome)
+
+    def test_shared_release_stages(self):
+        from folder_standard import RELEASE_FOLDERS, RELEASE_STAGES
+        page=self.page
+        for discipline,folder in RELEASE_FOLDERS.items():
+            path=("PROJECT_ROOT",discipline,folder)
+            page.tree.setCurrentItem(page._items[path])
+            self.assertEqual([page.table.item(row,0).text() for row in range(page.table.rowCount())],list(RELEASE_STAGES))
+            self.assertTrue(page.guide_tabs.isTabVisible(1))
+            self.assertIn("R00/R01",page.guide_values["outcome"].text())
+            self.assertIn("Draft",page.guide_values["outcome"].text())
+            for stage in RELEASE_STAGES:
+                page.tree.setCurrentItem(page._items[path+(stage,)])
+                self.assertFalse(page.guide_tabs.isTabVisible(1))
+                self.assertTrue(page.guide_values["documents"].text())
+        self.assertIn("download",guidance_for(("PROJECT_ROOT","09_PROG","09.08_Release","04_Build"),"en").outcome)
 
     def test_english_profile_labels(self):
         set_language("en")

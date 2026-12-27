@@ -4,6 +4,7 @@ These are recommended practices, not mandatory approval rules or generated files
 No function in this module reads, creates, moves or writes project documents.
 """
 from dataclasses import dataclass, replace
+from folder_standard import RELEASE_FOLDERS, RELEASE_STAGES
 import re
 
 @dataclass(frozen=True)
@@ -370,6 +371,36 @@ _add("Simulation_Project","DEMO.2601_RobotStudio_Station_R02_2026-12-27.zip",
      "Project mô phỏng|Lưu project native và đầy đủ phụ thuộc để mở lại môi trường mô phỏng đã kiểm tra.|Station/workcell, virtual controller, model libraries, scripts, resources và export.|Simulation engineer quản lý khi dựng, sửa và validate model.|Ghi phiên bản phần mềm, frame, model input; báo cáo kết quả lưu nhóm Reports.",
      "Simulation project|Keep native projects and dependencies so validated simulations can be reopened.|Station/workcell, virtual controller, model libraries, scripts, resources and exports.|Simulation engineer manages during setup, revision and validation.|Record software version, frames and input model; result reports belong in Reports.")
 
+# Shared issue stages; discipline-specific artifacts are appended in guidance_for.
+_add("Ele_Release","DEMO.2601_Electrical_Release_R02_2026-12-27.zip",
+     "Phát hành điện|Quản lý bộ hồ sơ điện phát hành theo mục đích, tách bản đang thiết kế khỏi baseline đã gửi.|EPLAN/PDF, panel layout, BOM, I/O, cable list, network, hồ sơ an toàn, review/approval và as-built.|EE lead/checker phát hành trước chế tạo tủ, lắp đặt và bàn giao.|Đồng bộ tag, revision, BOM và I/O; phát hành không tự chứng nhận chức năng an toàn.",
+     "Electrical release|Control electrical packages by issue purpose, separating working documents from issued baselines.|EPLAN/PDF, panel layout, BOM, I/O, cable list, network, safety documentation, review/approval and as-built.|Electrical lead/checker issues before panel build, installation and handover.|Align tags, revisions, BOM and I/O; issue alone does not certify safety functions.")
+_add("Prog_Release","DEMO.2601_Controls_Release_R02_2026-12-27.zip",
+     "Phát hành chương trình|Quản lý snapshot chương trình và cấu hình theo mục đích review, approval, triển khai và bàn giao.|Native archive PLC/HMI/Robot/SCADA/Vision/AGV, cấu hình, firmware/software version, I/O, release notes, test evidence và backup.|Controls lead phát hành sau review/integration test, phối hợp EE và Site trước download/commissioning.|Giữ backup đồng bộ controller; ghi version, người xác nhận và rollback. Build không tự cấp quyền download hoặc vận hành.",
+     "Programming release|Control program/configuration snapshots for review, approval, deployment and handover.|Native PLC/HMI/robot/SCADA/vision/AGV archives, configuration, firmware/software versions, I/O, release notes, test evidence and backups.|Controls lead issues after review/integration tests, coordinates with electrical/site before download and commissioning.|Keep synchronized controller backups; record versions, confirmation and rollback. Build alone does not authorize download or operation.")
+_add("Release_Preliminary","R00/Preliminary.pdf",
+     "Preliminary — Sơ bộ|Lưu snapshot sơ bộ đã gửi để trao đổi concept, chưa dùng để chế tạo hoặc triển khai.|Gói sơ bộ, giả định, open points, danh mục và mục đích phát hành.|Bộ môn phát hành ở giai đoạn concept/thiết kế đầu để phối hợp.|Ghi Preliminary, revision, ngày, giới hạn sử dụng; không dùng để build khi chưa được xác nhận.",
+     "Preliminary issue|Preserve an issued preliminary snapshot for design discussion, not yet for fabrication/deployment.|Preliminary package, assumptions, open points, document list and issue purpose.|Discipline issues during concept/early design for coordination.|Mark Preliminary, revision, date and limitations; do not build without applicable authorization.")
+_add("Release_Review","R00/Review.pdf",
+     "Review — Kiểm tra|Lưu hồ sơ gửi kiểm tra kỹ thuật và phản hồi review liên ngành có thể truy xuất.|Gói review, checklist, comment/response, open issues, người review và ngày.|Phát hành khi đủ nội dung review; cập nhật sau xử lý góp ý.|Review không đồng nghĩa Approved hoặc được phép chế tạo; giữ bằng chứng và quyết định xử lý.",
+     "For review|Preserve packages shared for technical/interdisciplinary checking and traceable reviewer feedback.|Review package, checklist, comment/response log, open issues, reviewer and date.|Issue when sufficiently complete for review; revise after comment resolution.|Review is not approval or authorization to build; keep feedback and disposition.")
+_add("Release_Approval","R01/Approval.pdf",
+     "Approval — Trình phê duyệt|Lưu hồ sơ trình khách hàng hoặc người có thẩm quyền xác nhận phạm vi và revision.|Gói trình duyệt, transmittal, comment log, xác nhận hoặc trạng thái chờ, revision và ngày.|Phát hành theo mốc phê duyệt; ghi kết quả khi nhận phản hồi.|Tên thư mục chỉ là mục đích gửi duyệt; chỉ ghi Approved khi được xác nhận hợp lệ.",
+     "For approval|Keep packages submitted to the customer or authorized approver to confirm scope and revision.|Submission, transmittal, comment log, actual confirmation or pending status, revision and date.|Issue at the approval milestone; record evidence when a response arrives.|Folder name is submission purpose; mark Approved only following authorized confirmation.")
+_add("Release_Build","R00/Issued_Package.zip",
+     "Build — Phát hành thực hiện|Lưu baseline đã kiểm tra và được phép sử dụng cho mua hàng, chế tạo, lắp đặt hoặc triển khai đúng phạm vi.|Bộ hồ sơ phát hành, danh mục, revision, người kiểm tra/phê duyệt, phạm vi sử dụng và yêu cầu kiểm tra.|Phát hành trước công việc tương ứng và cập nhật khi thay đổi được kiểm soát.|Tạo R00/R01... khi thực sự phát hành; không ghi đè. Thư mục không tự cấp quyền build/download hoặc xác nhận an toàn.",
+     "For build/deployment|Preserve a checked and authorized baseline for purchasing, fabrication, installation or deployment within agreed scope.|Issued package, manifest, revision, checker/approver, permitted use and verification requirements.|Issue before the corresponding work and revise for controlled changes.|Create R00/R01... only when issued; preserve previous versions. Folder placement alone does not authorize build/download or certify safety.")
+_add("Release_AsBuilt","R00/AsBuilt_Package.zip",
+     "AsBuilt — Hoàn công|Lưu baseline phản ánh chính xác hệ thống thực tế được lắp đặt, cấu hình và kiểm tra tại thời điểm bàn giao.|Bộ hồ sơ cập nhật thực tế, thay đổi, danh mục, xác nhận kiểm tra/bàn giao và version cuối.|Bộ môn phối hợp Site/Service đối chiếu sau commissioning/SAT và sau thay đổi chính thức.|Chỉ gắn AsBuilt sau khi đối chiếu thực tế; hồ sơ test gốc ở WKS/SITE, giữ nguyên bản bàn giao.",
+     "As-built|Preserve a baseline matching verified installation/configuration at handover or following confirmed changes.|Actual-state package, changes, document list, verification/handover evidence and final versions.|Discipline coordinates with site/service after commissioning/SAT and authorized changes.|Mark AsBuilt only after reconciliation; original test evidence remains in WKS/SITE; preserve handed-over copies.")
+_RELEASE_KEYS = dict(zip(RELEASE_STAGES,("Release_Preliminary","Release_Review","Release_Approval","Release_Build","Release_AsBuilt")))
+_RELEASE_CONTEXT = {
+    "06_LAYOUT": ("Layout 2D/3D, tọa độ định vị, DWG/PDF và STEP/JT theo mốc.","2D/3D layouts, positioning register, DWG/PDF and STEP/JT appropriate to the milestone."),
+    "07_MEC": ("Bản vẽ 2D/PDF/DXF, model 3D/STEP hoặc native pack đầy đủ, BOM và sơ đồ khí nén theo mốc.","2D/PDF/DXF drawings, 3D/STEP or complete native package, BOM and pneumatic circuits appropriate to the milestone."),
+    "08_ELE": ("EPLAN/PDF, layout tủ, BOM, I/O, cable list, network và hồ sơ an toàn theo mốc.","EPLAN/PDF, panel layout, BOM, I/O, cable list, network and safety records appropriate to the milestone."),
+    "09_PROG": ("Native archive PLC/HMI/Robot/SCADA/Vision, firmware/software version, I/O, cấu hình, change log và test/backup; Build là bản triển khai/commissioning được cho phép.","Native PLC/HMI/robot/SCADA/vision archives, firmware/software versions, I/O, configuration, change log and test/backups; Build means authorized deployment/commissioning.")
+}
+
 _GROUP_ALIASES = {
     "00. COM":"00_COM", "01. CUSTOMER":"01_Customer", "02. SALES":"02_SALES",
     "03. SOL":"03_SOL", "04. SIM":"05_SIM", "05. MECH":"Legacy_Mechanical",
@@ -399,6 +430,8 @@ def guidance_key(path):
     if len(path) == 2:
         return _GROUP_ALIASES.get(section, section)
     child = path[-1]
+    if len(path)>3 and RELEASE_FOLDERS.get(section)==path[2] and child in _RELEASE_KEYS:
+        return _RELEASE_KEYS[child]
     if len(path) > 3:
         return child.replace(" ", "_")
     if section == "05_SIM" and child.startswith("05.01_"):
@@ -411,6 +444,8 @@ def guidance_key(path):
         return {"Input": "Mec_Input", "Concept": "Mec_Concept",
                 "Calculation": "Mec_Calculation", "3D": "Mec_3D", "2D": "Mec_2D",
                 "Pneumatic": "Mec_Pneumatic", "BOM": "Mec_BOM", "Release": "Mec_Release"}.get(meaning, meaning)
+    if section=="08_ELE" and meaning=="Release":return "Ele_Release"
+    if section=="09_PROG" and meaning=="Release":return "Prog_Release"
     if section in _LEGACY:
         return _LEGACY[section][meaning]
     return meaning
@@ -419,6 +454,19 @@ def guidance_for(path, lang="en"):
     """Return explicit guidance for each current standard entry, in the requested language."""
     key = guidance_key(path)
     record = _RECORDS[key, lang]
+    if len(path)==2 and path[1] in ("08_ELE","09_PROG"):
+        record=replace(record,documents=record.documents+(" Hồ sơ phát hành theo Preliminary, Review, Approval, Build, AsBuilt ở mục Release." if lang=="vi" else " Issued packages by Preliminary, Review, Approval, Build and AsBuilt belong in Release."))
+    if len(path)>=3 and RELEASE_FOLDERS.get(path[1])==path[2]:
+        if len(path)==3:
+            extra=(" 5 mục đích phát hành: Preliminary, Review, Approval, Build, AsBuilt. Revision R00/R01... và thư mục PDF/DXF/STEP/BOM (nếu cần) chỉ tạo khi có gói phát hành. Ghi trạng thái thật (Draft/Under Review/Approved/Released/Superseded) độc lập với mục đích và revision. Theo dõi qua Document_Register." if lang=="vi" else
+                   " Five issue purposes: Preliminary, Review, Approval, Build, AsBuilt. Create R00/R01... and PDF/DXF/STEP/BOM format folders only when needed. Record actual status (Draft/Under Review/Approved/Released/Superseded) independently of purpose and revision in the Document Register.")
+            record=replace(record,outcome=record.outcome+extra)
+        elif path[-1] in _RELEASE_KEYS:
+            record=replace(record,documents=record.documents+" "+_RELEASE_CONTEXT[path[1]][0 if lang=="vi" else 1])
+    if key in ("Mec_3D","Mec_2D"):
+        cad=(" Chọn phần mềm bằng Quản lý môi trường CAD; thư mục chỉ mang tên phần mềm (ví dụ Inventor, AutoCAD); version lưu trong CAD_Info.json. Giữ các dependency dự án native cùng nhau." if lang=="vi" else
+             " Use the CAD Environment Manager: software folder names only (e.g. Inventor, AutoCAD); CAD_Info.json records version. Keep native project dependencies together.")
+        record=replace(record,outcome=record.outcome+cad)
     if len(path) > 1 and path[1] in _LEGACY:
         # The legacy schema has different numbering and does not have a separate layout group.
         # Use its actual folders rather than point readers at guide-only codes.

@@ -1,10 +1,10 @@
 from pathlib import Path
 import json, re, os, shutil, tempfile
-from folder_standard import GUIDE_TREE, GUIDE_PROFILE, LEGACY_PROFILE, GUIDE_INFO, LEGACY_INFO, GUIDE_SITE, LEGACY_SITE
+from folder_standard import GUIDE_TREE, GUIDE_PROFILE, LEGACY_PROFILE, GUIDE_INFO, LEGACY_INFO, GUIDE_SITE, LEGACY_SITE, release_subfolders
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 
-VERSION = "2.4.7"
+VERSION = "2.4.8"
 CONFIG = Path.home() / ".ems-settings.json"
 TREE = {
 "00. COM":["Project Info","Planning","Meeting Records","Risk and Change","Reports"],
@@ -124,11 +124,15 @@ def write_info(info, data, code, profile):
     wb.close()
     (info / "project.json").write_text(json.dumps({**data,"Project Code":code,"Folder Standard":profile},ensure_ascii=False,indent=2),encoding="utf-8")
 
-def create_project(root, data, profile=LEGACY_PROFILE, include_templates=True, simulations=()):
+def create_project(root, data, profile=LEGACY_PROFILE, include_templates=True, simulations=(), cad_environments=()):
     """Create in a private staging folder first, then publish without modifying existing projects."""
     from master_templates import populate_templates
     from simulation_core import add_environments, normalize
+    from cad_core import normalize as normalize_cad, add_environments as add_cad
     simulations=normalize(simulations)
+    cad_environments=normalize_cad(cad_environments)
+    if cad_environments and profile != GUIDE_PROFILE:
+        raise ValueError("CAD environments require the eMS guide project standard.")
     if simulations and profile!=GUIDE_PROFILE:
         raise ValueError("Simulation environments require the Rev.02 team-guide project standard.")
     root = Path(root)
@@ -148,10 +152,13 @@ def create_project(root, data, profile=LEGACY_PROFILE, include_templates=True, s
             (staged / parent).mkdir()
             for child in children:
                 (staged / parent / child).mkdir()
+                for stage in release_subfolders(profile,parent,child):
+                    (staged / parent / child / stage).mkdir()
         info = staged / (LEGACY_INFO if profile == LEGACY_PROFILE else GUIDE_INFO)
         write_info(info, data, code, profile)
         ensure_site_management(staged)
         if simulations: add_environments(staged,simulations)
+        if cad_environments: add_cad(staged,cad_environments)
         if include_templates:
             populate_templates(staged, profile, code)
         validate_destination(root, data)

@@ -60,7 +60,8 @@ GUIDE_TREE = {
         "08.02_IO_Devices_And_Network",
         "08.03_Machine_Safety",
         "08.04_Cable_And_Wiring",
-        "08.05_Electrical_BOM"
+        "08.05_Electrical_BOM",
+        "08.06_Release"
     ],
     "09_PROG": [
         "09.00_System_Sequence_And_Interface",
@@ -70,7 +71,8 @@ GUIDE_TREE = {
         "09.04_SCADA",
         "09.05_Vision",
         "09.06_AGV_AMR",
-        "09.07_Internal_Integration_Test"
+        "09.07_Internal_Integration_Test",
+        "09.08_Release"
     ],
     "10_WKS": [
         "10.00_Fabrication_And_Assembly",
@@ -107,3 +109,13 @@ LEGACY_INFO = "00. COM/00.00. Project Info"
 GUIDE_SITE = "11_SITE/11.09_Site_Management"
 LEGACY_SITE = "10. SITE/10.06. Site Management"
 
+
+# Issue purpose is independent of document status and revision. Only fixed stage
+# folders are generated; revision and format folders are created when needed.
+RELEASE_FOLDERS = {
+    "06_LAYOUT": "06.03_Release", "07_MEC": "07.07_Release",
+    "08_ELE": "08.06_Release", "09_PROG": "09.08_Release",
+}
+RELEASE_STAGES = ("01_Preliminary", "02_Review", "03_Approval", "04_Build", "05_AsBuilt")
+def release_subfolders(profile, section, child):
+    return RELEASE_STAGES if profile == GUIDE_PROFILE and RELEASE_FOLDERS.get(section) == child else ()

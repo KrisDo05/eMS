@@ -1,6 +1,6 @@
 # eMS — Engineering Master System
 
-**2.4.7** — Windows desktop application.
+**2.4.8** — Windows desktop application.
 
 ## Run locally
 
@@ -112,3 +112,11 @@ New guide projects create only four folders under `06_LAYOUT`: `06.00_Input`, `0
 ## v2.4.7 — Comprehensive compact mechanical standard
 
 For new guide projects, `07_MEC` follows the design workflow: `07.00_Input`, `07.01_Concept`, `07.02_Calculation`, `07.03_3D`, `07.04_2D`, `07.05_Pneumatic`, `07.06_BOM`, `07.07_Release`. Jig, fixture, gripper and tooling are organized by equipment assembly within 3D/2D to avoid duplicate CAD stores. Pneumatic/hydraulic records, detailed calculation and release/as-built guidance distinguish working files and issued baselines. The optional Mechanical_BOM.xlsx template is created at 07.06_BOM. Existing projects and CAD references are not moved; legacy v1.3 is unchanged.
+
+## v2.4.8 — Common release stages and mechanical CAD environments
+
+LAYOUT, MEC, ELE and PROG use a consistent five-stage Release tree: Preliminary, Review, Approval, Build and AsBuilt. New guide projects create only stage folders, not blank revisions/format trees. Rev and document status are independent of issue purpose; create R00/R01 and optional PDF/DXF/STEP/BOM folders when needed. Newly generated guide Document_Register.xlsx adds Issue Purpose and Package Revision columns with independent status and issue-purpose lists. Build for programming means authorized deployment/commissioning, not automatic permission to download.
+
+The mechanical CAD manager in the new-project wizard and existing-project workspace supports checkbox selection of multiple CAD packages, user-entered version, 2D/3D scope and custom CAD. For example, 07_MEC/07.03_3D/Inventor/CAD_Info.json records software, version and scope, with no version in the directory name. Only selected folders are created; no CAD installations, license checks, conversion or dependency migration are performed. Existing guide projects with recognized older CAD directory names can add new software folders without renaming or overwriting existing data. The legacy profile is unchanged. Native CAD project dependencies must be preserved in the original CAD tool.
+
+This update does not migrate old projects or add missing Release stages to existing directories.
