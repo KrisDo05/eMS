@@ -15,7 +15,7 @@ SPECS = [
     ("Issue_Register", "00_COM/00.04_Issues_And_Changes", "00. COM/00.03. Risk and Change", ["Issue ID","Stage","Description","Owner","Due Date","Status","Retest Evidence","Closed By","Closed Date"], "status"),
     ("Robot_Cycle_Time", "05_SIM/05.02_Cycle_Time_Validation", "04. SIM/04.02. Simulation", ["Robot / Cell","Operation","Target (s)","Measured (s)","Delta (s)","Notes"], "cycle"),
     ("Station_Cycle_Time", "03_SOL/03.02_Capacity_And_Cycle_Time", "03. SOL/03.02. Capacity", ["Station","Operation","Target (s)","Measured (s)","Delta (s)","Notes"], "cycle"),
-    ("Mechanical_BOM", "07_MEC/07.05_Mechanical_BOM", "05. MECH/05.03. BOM", ["Item","Part Number","Description","Manufacturer","Quantity","Unit","Revision","Notes"], ""),
+    ("Mechanical_BOM", "07_MEC/07.06_BOM", "05. MECH/05.03. BOM", ["Item","Part Number","Description","Manufacturer","Quantity","Unit","Revision","Notes"], ""),
     ("Electrical_BOM", "08_ELE/08.05_Electrical_BOM", "06. ELEC/06.03. BOM", ["Item","Part Number","Description","Manufacturer","Quantity","Unit","Revision","Notes"], ""),
     ("Physical_IO_List", "08_ELE/08.02_IO_Devices_And_Network", "06. ELEC/06.02. IO List", ["Signal ID","Station","Device Tag","Description","Type","Address","Terminal","Drawing Ref","Notes"], ""),
     ("IO_Mapping", "09_PROG/09.00_System_Sequence_And_Interface", "07. SW/07.00. Input", ["Signal ID","Source","Destination","PLC Tag","Robot Tag","Data Type","Description","Notes"], ""),

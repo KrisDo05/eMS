@@ -45,12 +45,14 @@ GUIDE_TREE = {
         "06.03_Release"
     ],
     "07_MEC": [
-        "07.00_Mechanical_Concept",
-        "07.01_3D_Design",
-        "07.02_Jig_And_Tooling",
-        "07.03_Manufacturing_And_Assembly_Drawings",
-        "07.04_Pneumatic_Design",
-        "07.05_Mechanical_BOM"
+        "07.00_Input",
+        "07.01_Concept",
+        "07.02_Calculation",
+        "07.03_3D",
+        "07.04_2D",
+        "07.05_Pneumatic",
+        "07.06_BOM",
+        "07.07_Release"
     ],
     "08_ELE": [
         "08.00_Electrical_Architecture_And_Calculation",

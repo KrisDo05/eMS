@@ -96,7 +96,7 @@ GUIDE_DETAILS = {
     "04_PUR": ("Procurement", "Mua hàng", "Supplier quotations, evaluation, orders and deliveries.", "Báo giá, đánh giá nhà cung cấp, đơn hàng và giao nhận."),
     "05_SIM": ("Simulation", "Mô phỏng & chu kỳ", "Input models, software environments and cycle-time validation.", "Model đầu vào, môi trường phần mềm và đánh giá cycle time."),
     "06_LAYOUT": ("Layout", "Bố trí tổng thể", "Inputs, 2D/3D layout and issued packages.", "Đầu vào, layout 2D/3D và hồ sơ phát hành."),
-    "07_MEC": ("Mechanical design", "Thiết kế cơ khí", "Mechanical concept, 3D, drawings, tooling, pneumatics and BOM.", "Concept cơ khí, 3D, bản vẽ, đồ gá, khí nén và BOM."),
+    "07_MEC": ("Mechanical design", "Thiết kế cơ khí", "Design inputs, concept, calculations, 3D/2D, pneumatics, BOM and release.", "Đầu vào, concept, tính toán, 3D/2D, khí nén, BOM và phát hành."),
     "08_ELE": ("Electrical design", "Thiết kế điện", "Architecture, schematics, I/O, safety, wiring and BOM.", "Kiến trúc, sơ đồ điện, I/O, an toàn, cáp và BOM."),
     "09_PROG": ("Programming", "Lập trình", "PLC, HMI, robot, SCADA, vision, AGV/AMR and integration.", "PLC, HMI, robot, SCADA, vision, AGV/AMR và tích hợp."),
     "10_WKS": ("Workshop", "Xưởng & kiểm tra", "Fabrication, panel build, FAT, punch list and shipment.", "Chế tạo, lắp tủ, FAT, punch list và xuất hàng."),
@@ -310,6 +310,28 @@ def folder_nodes(profile=GUIDE_PROFILE):
                     "2D": "Bản vẽ 2D, kích thước và tọa độ định vị.",
                     "3D": "Model 3D tổng thể, tọa độ và kiểm tra phối hợp.",
                     "Release": "Layout phát hành, phê duyệt và as-built.",
+                }[key])
+            elif section == "07_MEC":
+                guide = guidance_for(("PROJECT_ROOT", section, child), language())
+                human = guide.title
+                desc = bi({
+                    "Input": "Requirements, interfaces and design references.",
+                    "Concept": "Mechanism principles and concept review.",
+                    "Calculation": "Sizing, calculations and engineering verification.",
+                    "3D": "Native parts and detailed assemblies, including tooling.",
+                    "2D": "Manufacturing and assembly drawings, including tooling.",
+                    "Pneumatic": "Pneumatic circuits and hydraulic systems where applicable.",
+                    "BOM": "Mechanical bill of materials.",
+                    "Release": "Issued, checked and final as-built mechanical packages.",
+                }[key], {
+                    "Input": "Yêu cầu, giao diện và dữ liệu đầu vào thiết kế.",
+                    "Concept": "Nguyên lý cơ cấu và review phương án.",
+                    "Calculation": "Tính toán, tính chọn và kiểm chứng cơ khí.",
+                    "3D": "Model part và assembly chi tiết, gồm đồ gá/tool.",
+                    "2D": "Bản vẽ chế tạo, lắp ráp và đồ gá/tool.",
+                    "Pneumatic": "Sơ đồ khí nén, thủy lực nếu có.",
+                    "BOM": "Danh mục vật tư cơ khí.",
+                    "Release": "Hồ sơ cơ khí đã phát hành và as-built.",
                 }[key])
             else:
                 desc = bi("Store " + human.lower() + " records.", vi_desc)

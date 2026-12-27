@@ -116,6 +116,31 @@ class StandardBrowserTests(unittest.TestCase):
         self.assertIn("X/Y/Z", guidance_for(group + ("06.02_3D",), "vi").documents)
         self.assertIn("as-built", guidance_for(group + ("06.03_Release",), "vi").documents)
 
+    def test_compact_mechanical_guidance_and_bom(self):
+        page = self.page
+        group = ("PROJECT_ROOT", "07_MEC")
+        names = ["07.00_Input", "07.01_Concept", "07.02_Calculation", "07.03_3D",
+                 "07.04_2D", "07.05_Pneumatic", "07.06_BOM", "07.07_Release"]
+        page.tree.setCurrentItem(page._items[group])
+        self.assertEqual([page.table.item(row, 0).text() for row in range(page.table.rowCount())], names)
+        for name in names:
+            page.tree.setCurrentItem(page._items[group + (name,)])
+            self.assertEqual(page.guide_tabs.currentIndex(), 0)
+            self.assertFalse(page.guide_tabs.isTabVisible(1))
+        self.assertIn("as-built", page.guide_values["documents"].text())
+        page.tree.setCurrentItem(page._items[group + ("07.03_3D",)])
+        self.assertIn("gripper", page.guide_values["documents"].text())
+        self.assertIn("07.07_Release", page.guide_values["outcome"].text())
+        page.tree.setCurrentItem(page._items[group + ("07.04_2D",)])
+        self.assertIn("DXF", page.guide_values["documents"].text())
+        self.assertIn("07.03_3D", page.guide_values["outcome"].text())
+        page.tree.setCurrentItem(page._items[group + ("07.06_BOM",)])
+        self.assertIn("Mechanical_BOM.xlsx", page.guide_values["templates"].text())
+        for lang in ("vi", "en"):
+            self.assertIn("07.02_Calculation", guidance_for(group + ("07.01_Concept",), lang).outcome)
+            self.assertIn("07.06_BOM", guidance_for(group + ("07.04_2D",), lang).outcome)
+        self.assertNotIn("07.07_Release", guidance_for(("PROJECT_ROOT","05. MECH"), "en").outcome)
+
     def test_english_profile_labels(self):
         set_language("en")
         other=FolderStandardsPage()

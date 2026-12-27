@@ -59,6 +59,33 @@ class ProjectV2(unittest.TestCase):
         self.assertEqual(sorted(str(p.relative_to(old)) for p in old.rglob("*")), before)
         self.assertEqual(marker.read_bytes(), b"existing CAD placeholder")
 
+    def test_compact_mechanical_creation_and_old_cad_preserved(self):
+        old_names = ["07.00_Mechanical_Concept", "07.01_3D_Design",
+                     "07.02_Jig_And_Tooling", "07.03_Manufacturing_And_Assembly_Drawings",
+                     "07.04_Pneumatic_Design", "07.05_Mechanical_BOM"]
+        old_tree = profile_tree(GUIDE_PROFILE)
+        old_tree["07_MEC"] = old_names
+        with patch("project_core.profile_tree", return_value=old_tree):
+            old = self.create(templates=False)
+        cad_marker = old / "07_MEC" / old_names[1] / "Gripper.iam"
+        bom_marker = old / "07_MEC" / old_names[-1] / "Mechanical_BOM.xlsx"
+        cad_marker.write_bytes(b"existing CAD placeholder")
+        bom_marker.write_bytes(b"existing BOM placeholder")
+        before = sorted(str(p.relative_to(old)) for p in old.rglob("*"))
+        recent = create_project(self.root, {**DATA, "Project Release Code": "2602"}, GUIDE_PROFILE, True)
+        self.assertEqual(sorted(p.name for p in (recent / "07_MEC").iterdir()),
+                         ["07.00_Input", "07.01_Concept", "07.02_Calculation", "07.03_3D",
+                          "07.04_2D", "07.05_Pneumatic", "07.06_BOM", "07.07_Release"])
+        bom = recent / "07_MEC" / "07.06_BOM" / "Mechanical_BOM.xlsx"
+        self.assertTrue(bom.is_file())
+        wb = load_workbook(bom)
+        self.assertEqual(wb.active["A6"].value, "Item")
+        wb.close()
+        self.assertFalse(scan_projects(self.root)[1])
+        self.assertEqual(sorted(str(p.relative_to(old)) for p in old.rglob("*")), before)
+        self.assertEqual(cad_marker.read_bytes(), b"existing CAD placeholder")
+        self.assertEqual(bom_marker.read_bytes(), b"existing BOM placeholder")
+
     def test_legacy_relink_read_only(self):
         project=self.create(LEGACY_PROFILE)
         marker=project/"06. ELEC/06.00. Input/original.txt"

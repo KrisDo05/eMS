@@ -1,6 +1,6 @@
 # eMS — Engineering Master System
 
-**2.4.6** — Windows desktop application.
+**2.4.7** — Windows desktop application.
 
 ## Run locally
 
@@ -108,3 +108,7 @@ Every folder in both profiles has Vietnamese and English guidance: purpose, docu
 ## v2.4.6 — Compact layout folder standard
 
 New guide projects create only four folders under `06_LAYOUT`: `06.00_Input`, `06.01_2D`, `06.02_3D`, `06.03_Release`. Positioning data belongs alongside the 2D/3D design; issued coordinate snapshots and approved/as-built packages go in Release. Folder browser and project wizard share the new schema, with specific bilingual instructions for all four folders. Existing projects and their CAD dependencies are never renamed, relocated or migrated automatically. Legacy v1.3 remains unchanged.
+
+## v2.4.7 — Comprehensive compact mechanical standard
+
+For new guide projects, `07_MEC` follows the design workflow: `07.00_Input`, `07.01_Concept`, `07.02_Calculation`, `07.03_3D`, `07.04_2D`, `07.05_Pneumatic`, `07.06_BOM`, `07.07_Release`. Jig, fixture, gripper and tooling are organized by equipment assembly within 3D/2D to avoid duplicate CAD stores. Pneumatic/hydraulic records, detailed calculation and release/as-built guidance distinguish working files and issued baselines. The optional Mechanical_BOM.xlsx template is created at 07.06_BOM. Existing projects and CAD references are not moved; legacy v1.3 is unchanged.
