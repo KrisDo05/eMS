@@ -3,7 +3,7 @@ import json, re, os, subprocess
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 CONFIG = Path.home() / ".ems-settings.json"
 TREE = {
 "00. COM":["Project Info","Planning","Meeting Records","Risk and Change","Reports"],
@@ -66,5 +66,6 @@ def create_project(root, data):
     wb.save(info / (code+"_Project_Info.xlsx"))
     (info / "project.json").write_text(json.dumps({"Project Code":code,**data},ensure_ascii=False,indent=2),encoding="utf-8")
     return folder
+
 
 

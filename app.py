@@ -5,6 +5,7 @@ from PySide6.QtCore import Qt, QTimer
 from updater import check
 from project_core import VERSION, CONFIG, TREE, FIELDS, SUBFOLDERS, safe, create_project
 from site_ui import SiteManagementDialog
+from standards_ui import FolderStandardsPage
 
 STYLE = """
 QWidget {font-family: 'Segoe UI'; font-size: 14px; color:#172b45; background:#f4f7fb;}
@@ -20,6 +21,7 @@ QPushButton#primary {background:#2563eb;color:white;border:0;}
 QPushButton#primary:hover {background:#1d4ed8;}
 QFrame#sidebar QPushButton {background:transparent;color:#cbd5e1;border:0;text-align:left;padding:14px;}
 QFrame#sidebar QPushButton:hover {background:#263b59;color:white;}
+QFrame#sidebar QPushButton:checked {background:#244b73;color:white;border-radius:7px;}
 QLineEdit {background:white;border:1px solid #cbd5e1;border-radius:7px;padding:10px;}
 QLineEdit:focus {border:2px solid #2563eb;}
 QTableWidget,QTreeWidget {background:white;border:1px solid #dce4ef;border-radius:8px;gridline-color:#e8edf4;alternate-background-color:#f8fafc;}
@@ -129,10 +131,15 @@ class App(QMainWindow):
         side=QFrame(); side.setObjectName("sidebar"); side.setFixedWidth(230); nav=QVBoxLayout(side); nav.setContentsMargins(18,24,18,24)
         brand=label("eMS"); brand.setStyleSheet("font-size:36px;font-weight:800;"); nav.addWidget(brand)
         nav.addWidget(label("ENGINEERING MASTER SYSTEM")); nav.addSpacing(32)
-        nav.addWidget(button("Overview / Projects",lambda:self.pages.setCurrentIndex(0)))
-        nav.addWidget(button("Folder Standards",lambda:self.pages.setCurrentIndex(1)))
+        self.nav_buttons = [button("Overview / Projects",lambda:self.pages.setCurrentIndex(0)),
+                            button("Folder Standards",lambda:self.pages.setCurrentIndex(1))]
+        nav_group = QButtonGroup(self); nav_group.setExclusive(True)
+        for i, nav_button in enumerate(self.nav_buttons):
+            nav_button.setCheckable(True); nav_group.addButton(nav_button,i); nav.addWidget(nav_button)
+        self.nav_buttons[0].setChecked(True)
         nav.addWidget(button("System Update",lambda:check(self))); nav.addWidget(button("Storage Settings",self.storage)); nav.addStretch(); nav.addWidget(label("VERSION "+VERSION)); row.addWidget(side)
         self.pages=QStackedWidget(); row.addWidget(self.pages,1)
+        self.pages.currentChanged.connect(lambda index: self.nav_buttons[index].setChecked(True) if 0 <= index < len(self.nav_buttons) else None)
         page=QWidget(); main=QVBoxLayout(page); main.setContentsMargins(32,28,32,28); main.setSpacing(18)
         top=QHBoxLayout(); top.addWidget(label("Project workspace","title")); top.addStretch(); top.addWidget(button("+ Create project",self.new,True)); main.addLayout(top)
         main.addWidget(label("Manage engineering projects, standards and project information in one workspace.","muted"))
@@ -149,7 +156,7 @@ class App(QMainWindow):
         self.table.setAlternatingRowColors(True); self.table.verticalHeader().hide(); self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.table.cellDoubleClicked.connect(lambda *_:self.open_project()); main.addWidget(self.table,1)
         self.status=label("","muted"); main.addWidget(self.status); self.pages.addWidget(page)
-        standards=QWidget(); layout=QVBoxLayout(standards); layout.setContentsMargins(32,28,32,28); layout.addWidget(label("Folder standards","title")); layout.addWidget(tree_widget()); self.pages.addWidget(standards)
+        self.pages.addWidget(FolderStandardsPage())
         self.refresh()
         QTimer.singleShot(1500,lambda:check(self,True))
     def storage(self):
@@ -196,4 +203,5 @@ class App(QMainWindow):
 if __name__=="__main__":
     app=QApplication(sys.argv); app.setStyle("Fusion"); app.setStyleSheet(STYLE)
     window=App(); window.show(); sys.exit(app.exec())
+
 
