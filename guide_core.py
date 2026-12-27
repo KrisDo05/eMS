@@ -2,7 +2,7 @@
 from pathlib import Path
 import hashlib
 
-GUIDE_NAME = "eMS_Global_Customer_Master_Huong_dan_R01.pdf"
+GUIDE_NAME = "eMS_Global_Customer_Master_Huong_dan_R02.pdf"
 
 def bundled_guide():
     return Path(__file__).resolve().parent/"docs"/GUIDE_NAME

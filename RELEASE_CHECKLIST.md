@@ -41,3 +41,8 @@
 ## v2.3.1 — Offline User Guide
 - 47 local unit tests passed, including PDF copy, reuse, invalid document and no overwrite. GUI smoke clicks all four guide buttons using a recording launcher; packaged smoke verifies the bundled PDF is present and matches the persistent copy.
 - The user's actual default Windows PDF viewer and original DLL issue remain subject to acceptance.
+
+## v2.4.0 — Factory Workspace
+- 53 local unit tests passed, including scoped batch edits, stale/duplicate protection, no deletion, factory-specific Excel roundtrip, cross-factory rejection and transactional rollback.
+- Windows source and both packaged smoke tests exercise the scoped workspace and bundled guide R02; stable publication requires successful Windows workflow gates.
+- Factory XLSX adds missing records only; conflicting rows require workspace edits. Existing project snapshots, Rev.02 and database schema unchanged. Portable updates remain manual and user PC acceptance is pending.

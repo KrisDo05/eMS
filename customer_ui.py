@@ -5,6 +5,8 @@ from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,
 from PySide6.QtCore import Qt
 from i18n import tr
 from guide_ui import open_guide
+from factory_ui import FactoryWorkspace
+from factory_core import import_factory
 from customer_master import MasterDB,LEVELS,ancestry,project_record,export_workbook,SHEETS
 from customer_core import import_records
 from project_core import scan_projects
@@ -65,7 +67,7 @@ class CustomerDialog(QDialog):
         info=QLabel(tr("Customer → Factory → Plant → Line → Cell → Station. Codes are unique within each parent. Old projects are not changed.")); info.setWordWrap(True); layout.addWidget(info)
         self.search=QLineEdit(); self.search.setPlaceholderText(tr("Search customers...")); layout.addWidget(self.search)
         row=QHBoxLayout()
-        for text,fn in [("Add customer",self.add_customer),("Add child",self.add_child),("Edit selected",self.edit),("Delete selected",self.delete),("Refresh",self.refresh)]: row.addWidget(button(text,fn))
+        for text,fn in [("Factory Workspace",self.workspace),("Add customer",self.add_customer),("Add child",self.add_child),("Edit selected",self.edit),("Delete selected",self.delete),("Refresh",self.refresh)]: row.addWidget(button(text,fn))
         row.addStretch(); layout.addLayout(row)
         tools=QHBoxLayout()
         for text,fn in [("Import database",self.import_file),("Import existing projects",self.import_projects),("Export Excel",self.export),("Excel template",self.template)]: tools.addWidget(button(text,fn))
@@ -125,6 +127,11 @@ class CustomerDialog(QDialog):
         if dialog.exec():
             try: self.database.add(parent,level,**dialog.values()); self.refresh()
             except Exception as exc: self.warn(exc)
+    def workspace(self):
+        item=self.tree.currentItem(); n=item.data(0,Qt.ItemDataRole.UserRole) if item else None
+        try:
+            FactoryWorkspace(self,self.database,n["id"] if n else None).exec(); self.refresh()
+        except Exception as exc: self.warn(exc)
     def add_customer(self): self.new(None,0)
     def add_child(self):
         n=self.selected()
@@ -151,8 +158,11 @@ class CustomerDialog(QDialog):
             try:
                 if Path(path).suffix.lower()==".xlsx":
                     wb=load_workbook(path,read_only=True)
-                    try: master=all(s in wb.sheetnames for s in SHEETS)
+                    try:
+                        master=all(s in wb.sheetnames for s in SHEETS)
+                        factory="Factory_Info" in wb.sheetnames
                     finally: wb.close()
+                    if factory: self.result(import_factory(self.database,path)); return
                     if master: self.result(self.database.import_workbook(path)); return
                 self.result(self.database.import_legacy(import_records(path)))
             except Exception as exc: self.warn(exc)

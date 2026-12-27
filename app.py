@@ -424,6 +424,20 @@ def smoke_test():
                     surface.guide_button.click()
                 assert launch.call_count==4
                 assert materialize_guide().read_bytes()==bundled_guide().read_bytes()
+            from factory_ui import FactoryWorkspace
+            factory=next(n for n in master.nodes() if n["level"]==1)
+            workspace=FactoryWorkspace(manager_tree,master,factory["id"])
+            assert workspace.windowTitle()==tr("Factory Workspace")
+            assert workspace.table.rowCount()==2
+            workspace.table.setCurrentCell(1,0)
+            workspace.paste_text("P2\tNew Plant")
+            assert workspace.table.rowCount()==3 and workspace.dirty()
+            with patch("factory_ui.QMessageBox.information") as info:
+                workspace.save()
+                assert info.call_count==1
+            assert any(n["code"]=="P2" and n["parent"]==factory["id"] for n in master.nodes())
+            assert not workspace.dirty()
+            workspace.close()
             manager_tree.close()
             assert dialog.entries["Customer Code"].text()=="TEST" and dialog.entries["Line"].text()=="Line"
             dialog.profile_choice.setCurrentIndex(1)

@@ -270,3 +270,26 @@ VI.update({
     "The saved guide is different from the bundled version. Keep it and choose another guide location.":"File hướng dẫn đã lưu khác bản đi kèm. Giữ nguyên file và chọn vị trí khác.",
     "Windows could not open the PDF. Open this saved file manually:\n{path}":"Windows không mở được PDF. Hãy mở tệp đã lưu thủ công:\n{path}",
 })
+
+VI.update({
+    "Factory Workspace":"Không gian quản lý nhà máy",
+    "Choose a parent on the left. Edit its direct children on the right. Paste multiple rows from Excel, then save the batch.":"Chọn mục cha bên trái. Nhập hoặc sửa các mục con trực tiếp bên phải. Có thể dán nhiều dòng từ Excel rồi lưu cùng lúc.",
+    "Customer / Factory hierarchy":"Cây khách hàng / nhà máy",
+    "Add row":"Thêm dòng",
+    "Paste Excel":"Dán Excel",
+    "Remove new row":"Bỏ dòng mới",
+    "Save all changes":"Lưu tất cả",
+    "Export factory Excel":"Xuất Excel nhà máy",
+    "Factory Excel template":"Mẫu Excel nhà máy",
+    "Import factory Excel":"Nhập Excel nhà máy",
+    "Discard unsaved workspace changes?":"Bỏ các thay đổi chưa lưu?",
+    "Existing records cannot be removed from the workspace. Use Delete selected in Customer Database.":"Không xóa bản ghi hiện có tại bảng này. Dùng Xóa mục đã chọn trong Customer Database.",
+    "Paste columns exceed the workspace table.":"Dữ liệu dán vượt quá số cột của bảng.",
+    "Saved {added} new and {updated} changed records.":"Đã thêm {added} mục và cập nhật {updated} mục.",
+    "Save or discard workspace changes before using Excel.":"Lưu hoặc bỏ thay đổi trước khi thao tác Excel.",
+    "Select a factory first.":"Chọn nhà máy trước.",
+    "Invalid factory workbook. Use Factory Excel template.":"Workbook nhà máy không hợp lệ. Dùng mẫu Excel nhà máy.",
+    "Factory_Info must contain exactly one factory.":"Factory_Info phải chứa đúng một nhà máy.",
+    "Workbook belongs to a different factory.":"Workbook thuộc nhà máy khác.",
+    "Factory_Info differs from the existing factory. Review before importing.":"Factory_Info khác thông tin nhà máy hiện có. Kiểm tra trước khi nhập.",
+})

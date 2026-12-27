@@ -74,3 +74,9 @@ The updated installer checks the staged executable checksum again, waits for the
 - User Guide / Hướng dẫn buttons in the main sidebar, Customer Database, cascading picker and Create Project open the bundled Vietnamese PDF R01 in the default Windows PDF viewer. The guide documents v2.3.0 features, unchanged in this release.
 - Both PyInstaller distributions include the guide. It is copied into a content-addressed subdirectory of `~/.ems-guides` before opening, so closing the app does not remove the document. Changed copies are not overwritten. No Internet connection is needed.
 - The guide's examples are illustrative, not preloaded customer data. Existing project folders and master database schema are unchanged. Portable edition still requires manual extraction of future updates; the previously reported one-file DLL issue has not been reproduced or independently resolved.
+
+## v2.4.0 — Factory Workspace
+- Customer Database → Factory Workspace: select a parent once; edit only its direct children in a table. Add rows, paste Excel TSV, save a validated batch. Existing records cannot be deleted using the workspace.
+- Select a Factory to manage Plants, a Plant to manage Lines, a Line to manage Cells, or a Cell to manage Stations. Factory-specific XLSX includes Factory_Info, Plants, Lines, Cells, Stations and Contacts. Customer/Factory are specified once.
+- Import requires a previously registered matching Factory. Identical rows are skipped; differences are rejected atomically; edit existing records in the workspace instead. Existing project snapshots and folder trees remain unchanged.
+- Offline Vietnamese guide R02 adds the factory workflow. Portable updates are still manual; the original DLL error on the user's PC remains unverified.
