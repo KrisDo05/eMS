@@ -1,6 +1,6 @@
 # eMS — Engineering Master System
 
-**2.5.5** — Windows desktop application.
+**2.5.6** — Windows desktop application.
 
 ## Run locally
 
@@ -165,3 +165,10 @@ The Software Library now displays responsive software cards with team-colored mo
 - Broader PLC/PAC, HMI, SCADA, robot, vision, AGV/AMR, motion/drive, safety, network/OPC/IIoT, DCS, MES, simulation, layout, mechanical design, and electrical design catalogs.
 - Existing custom libraries receive only new presets, with user definitions taking priority. Once saved, deleted presets stay deleted. Existing project folders are not migrated or changed.
 - These are storage templates, including legacy products, suite modules and SDKs, not bundled engineering applications or guaranteed native project formats. Versions remain project-specific metadata in Software_Info.json.
+
+## v2.5.6 — Select project software without a version
+
+- The project software picker now has only a checkbox and software name, with a folder tree preview. A version is no longer required to create or add an environment.
+- Version is optional metadata: Software_Info.json stores an empty version and an unspecified status if it is not known. Recorded versions are retained. When adding another area for identical software within the same team and project, an unambiguous recorded version is reused; unrelated tools, teams and projects are not assumed compatible.
+- Open Projects, select the project, choose Project Software, and select an existing registered environment to use Update version (optional). A confirmed edit changes the metadata for all registered folders of that same software in the team, preserving the native files, directory names and original project information snapshot. Leave the value blank to mark it unknown. It does not install or detect software versions on the computer.
+- Existing templates, 611-entry catalog, library customizations, and project folders are maintained. No bulk migration. Older application versions require nonempty versions and may not list newly created unversioned environments until a version is assigned.

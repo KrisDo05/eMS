@@ -44,7 +44,7 @@ def component(value):
 def _text(value, limit):
     if (not isinstance(value,str) or not value.strip() or len(value)>limit
             or any(ord(c)<32 for c in value)):
-        raise ValueError("Enter a valid software name and version.")
+        raise ValueError("Enter a valid software name.")
     return value.strip()
 
 def normalize_folders(paths):
@@ -101,12 +101,31 @@ class Template:
             raise ValueError("Description is limited to 500 characters.")
         return Template(name,self.target,component(self.folder),normalize_folders(self.folders),self.description.strip())
 
+def normalize_version(value):
+    # An empty string means unknown, never an assumed installed or latest version.
+    if not isinstance(value,str) or len(value)>80 or any(ord(c)<32 for c in value):
+        raise ValueError("Enter a valid version (up to 80 characters), or leave it blank.")
+    return value.strip()
+
 @dataclass(frozen=True)
 class Selection:
     template: Template
-    version: str
+    version: str = ""
     def validate(self):
-        return Selection(self.template.validate(),_text(self.version,80))
+        return Selection(self.template.validate(),normalize_version(self.version))
+
+def version_key(template):
+    return template.team,template.software.casefold()
+
+def known_versions(selections):
+    versions={}
+    for s in selections:
+        if not s.version:continue
+        key=version_key(s.template)
+        if key in versions and versions[key].casefold()!=s.version.casefold():
+            raise ValueError("Use one version for the same software within a team.")
+        versions.setdefault(key,s.version)
+    return versions
 
 def normalize_templates(templates):
     result=[]; keys=set(); software=set()
@@ -127,13 +146,8 @@ def normalize_selections(selections):
             raise ValueError("Invalid software selection.")
         result.append(s.validate())
     normalize_templates([s.template for s in result])
-    versions={}
-    for s in result:
-        key=s.template.team,s.template.software.casefold()
-        if key in versions and versions[key]!=s.version.casefold():
-            raise ValueError("Use one version for the same software within a team.")
-        versions[key]=s.version.casefold()
-    return result
+    versions=known_versions(result)
+    return [Selection(s.template,s.version or versions.get(version_key(s.template),"")) for s in result]
 
 def base_templates():
     """The original 93 entries shipped in v2.5.0–v2.5.4; keep IDs unchanged."""
@@ -284,27 +298,31 @@ def list_environments(project):
             if s:result.append((s,path))
     return result
 
+def _check_legacy_cad(project,template,version):
+    if not version or template.target not in OLD_MEC:return
+    from cad_core import list_environments as old_cad
+    try: old=old_cad(project)
+    except (OSError,ValueError):old=[]
+    for env,_ in old:
+        if env.software.casefold()==template.software.casefold() and env.version.casefold()!=version.casefold():
+            raise ValueError("Existing CAD folder uses a different or unknown version; review it first.")
+
 def plan(project,selections):
     selections=normalize_selections(selections)
-    versions={(s.template.team,s.template.software.casefold()):s.version.casefold() for s,_ in list_environments(project)}
+    keys={version_key(s.template) for s in selections}
+    existing=[s for s,_ in list_environments(project) if version_key(s.template) in keys]
+    # Reuse only a version explicitly recorded for the identical software and team
+    # in this project. Never guess a version from the catalog or other projects.
+    versions=known_versions(existing+selections)
     result=[]
     for s in selections:
         t=s.template
+        s=Selection(t,s.version or versions.get(version_key(t),""))
         root=checked_root(project,t.target)
         dest=matched(root,t.root_name)
         if dest.exists() or dest.is_symlink():
             raise ValueError("Selected software folder already exists. Existing files are unchanged.")
-        key=(t.team,t.software.casefold())
-        if key in versions and versions[key]!=s.version.casefold():
-            raise ValueError("Use one version for the same software within a team.")
-        # Do not mix a newly selected CAD version with an older CAD manager version.
-        if t.target in OLD_MEC:
-            from cad_core import list_environments as old_cad
-            try: old=old_cad(project)
-            except (OSError,ValueError):old=[]
-            for env,_ in old:
-                if env.software.casefold()==t.software.casefold() and env.version.casefold()!=s.version.casefold():
-                    raise ValueError("Existing CAD folder uses a different or unknown version; review it first.")
+        _check_legacy_cad(project,t,s.version)
         for rel in t.folders:
             if len(str(dest/rel))>240:
                 raise ValueError("Software folder path is too long. Shorten the project or template path.")
@@ -312,6 +330,75 @@ def plan(project,selections):
             raise ValueError("Software folder path is too long. Shorten the project or template path.")
         result.append((s,dest))
     return result
+
+def version_group(project,path):
+    """Find the selected registered environment and its same-tool/team peers."""
+    path=Path(path)
+    rows=list_environments(project)
+    chosen=next((s for s,p in rows if p==path),None)
+    if chosen is None:
+        raise ValueError("Select a registered software folder.")
+    return [(s,p) for s,p in rows if version_key(s.template)==version_key(chosen.template)]
+
+def _replace_metadata(path,raw):
+    fd,name=tempfile.mkstemp(prefix=".ems-sw-",suffix=".tmp",dir=path.parent)
+    tmp=Path(name)
+    try:
+        with os.fdopen(fd,"wb") as f:f.write(raw)
+        os.replace(tmp,path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+def update_environment_version(project,path,version,expected=None):
+    """Explicit metadata-only edit. Copies the version to same-team/tool peers.
+    
+    Preserve unknown metadata fields, validate the registered paths, and
+    rollback completed writes if a later metadata write fails.
+    """
+    version=normalize_version(version)
+    project=Path(project)
+    if not plain_dir(project):
+        raise ValueError("Team destination is missing, ambiguous or redirected.")
+    lock=project/".ems-software.lock"
+    try:lock.mkdir()
+    except FileExistsError:raise ValueError("Software folders are locked; check for another operation.")
+    done=[]
+    try:
+        group=version_group(project,path)
+        if expected is not None and group!=expected:
+            raise ValueError("Software information changed. Refresh and try again.")
+        prepared=[]
+        for s,dest in group:
+            _check_legacy_cad(project,s.template,version)
+            meta=dest/INFO
+            if _read_info(dest,s.template.target)!=s:
+                raise ValueError("Software information changed. Refresh and try again.")
+            raw=meta.read_bytes()
+            data=json.loads(raw)
+            if data.get("version")!=s.version or Template(**data["template"]).validate()!=s.template:
+                raise ValueError("Software information changed. Refresh and try again.")
+            if s.version==version:continue
+            data["version"]=version
+            data["version_status"]="declared" if version else "unspecified"
+            prepared.append((meta,raw,(json.dumps(data,ensure_ascii=False,indent=2)+"\n").encode("utf-8")))
+        try:
+            for meta,raw,new in prepared:
+                if not plain_dir(meta.parent) or meta.is_symlink() or not meta.is_file() or meta.read_bytes()!=raw:
+                    raise ValueError("Software information changed. Refresh and try again.")
+                _replace_metadata(meta,new);done.append((meta,raw,new))
+        except (OSError,ValueError):
+            failed=False
+            for meta,raw,new in reversed(done):
+                try:
+                    if not plain_dir(meta.parent) or meta.is_symlink() or meta.read_bytes()!=new:
+                        failed=True;continue
+                    _replace_metadata(meta,raw)
+                except OSError:failed=True
+            if failed:raise ValueError("Version update was interrupted. Review Software_Info.json in the affected folders.")
+            raise
+        return len(done)
+    finally:
+        lock.rmdir()
 
 def add_environments(project,selections):
     selections=normalize_selections(selections)
@@ -326,7 +413,8 @@ def add_environments(project,selections):
     try:
         pending=plan(project,selections)
         prepared=[(s,dest,json.dumps({"schema":"eMS-Software-1","template":asdict(s.template),
-            "version":s.version,"note":"User-declared version; eMS does not install, convert or verify native software compatibility."},
+            "version":s.version,"version_status":"declared" if s.version else "unspecified",
+            "note":"Optional user-declared version; eMS does not install, convert or verify native software compatibility."},
             ensure_ascii=False,indent=2)+"\n") for s,dest in pending]
         result=[]
         for s,dest,meta in prepared:

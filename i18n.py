@@ -504,3 +504,17 @@ VI.update({
     "Unsupported software library catalog revision.": "Phiên bản danh mục thư viện không được hỗ trợ.",
     "Library templates only; software is not installed or compatibility-checked.": "Chỉ là mẫu thư mục; eMS không cài đặt hay kiểm tra tương thích phần mềm.",
 })
+
+VI.update({
+    "Tick the required software. Versions are optional and can be recorded later in the project.":"Chọn phần mềm cần dùng. Phiên bản không bắt buộc, có thể cập nhật sau trong dự án.",
+    "Existing software folders":"Phần mềm đã tạo",
+    "Update version (optional)":"Cập nhật phiên bản (tùy chọn)",
+    "Unspecified version":"Chưa xác định",
+    "Enter a valid software name.":"Nhập tên phần mềm hợp lệ.",
+    "Enter a valid version (up to 80 characters), or leave it blank.":"Nhập phiên bản hợp lệ (tối đa 80 ký tự), hoặc để trống.",
+    "Select a registered software folder.":"Chọn một thư mục phần mềm đã được eMS tạo.",
+    "Enter the known version for {name}. Leave blank if unknown. This changes only software information for {count} folder(s) in this team.":"Nhập phiên bản của {name} nếu biết; nếu chưa biết, để trống. Chỉ cập nhật thông tin phần mềm tại {count} thư mục trong team này.",
+    "Software information changed. Refresh and try again.":"Thông tin phần mềm đã thay đổi. Hãy làm mới và thử lại.",
+    "Version update was interrupted. Review Software_Info.json in the affected folders.":"Quá trình cập nhật phiên bản bị gián đoạn. Kiểm tra Software_Info.json trong các thư mục liên quan.",
+    "Version information saved. Project folders and native files are unchanged.":"Đã lưu thông tin phiên bản. Cây thư mục và file kỹ thuật không thay đổi.",
+})

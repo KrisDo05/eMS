@@ -3,7 +3,7 @@ from pathlib import Path
 from unittest.mock import patch
 from project_core import create_project, GUIDE_PROFILE, LEGACY_PROFILE, profile_tree
 from software_core import (Template,Selection,TARGETS,INFO,default_templates,normalize_templates,
-    normalize_selections,load_library,save_library,serialize,decode,add_environments,list_environments,base_templates,expanded_templates,CATALOG_REVISION)
+    normalize_selections,load_library,save_library,serialize,decode,add_environments,list_environments,base_templates,expanded_templates,CATALOG_REVISION,update_environment_version,version_group,plan)
 from test_project_v2 import DATA
 from openpyxl import load_workbook
 
@@ -142,6 +142,70 @@ class SoftwareTest(unittest.TestCase):
         self.assertFalse((p/b.template.relative).exists())
         add_environments(p,[Selection(b.template,"2025")])
         self.assertTrue((p/b.template.relative/INFO).is_file())
+    def test_optional_version_and_same_project_known_version(self):
+        a=Template("Inventor","MEC / 3D","Inventor")
+        b=Template("Inventor","MEC / 2D","Inventor")
+        plain=self.make([Selection(a)])
+        self.assertEqual(list_environments(plain),[(Selection(a),plain/a.relative)])
+        raw=json.loads((plain/a.relative/INFO).read_text(encoding="utf-8"))
+        self.assertEqual(raw["version"],"")
+        self.assertEqual(raw["version_status"],"unspecified")
+        # No version required even when another existing area is unversioned.
+        add_environments(plain,[Selection(b)])
+        self.assertEqual(len(list_environments(plain)),2)
+        update_environment_version(plain,plain/a.relative,"2025")
+        self.assertEqual({s.version for s,_ in list_environments(plain)},{"2025"})
+        other=self.root/"other";other.mkdir()
+        known=create_project(other,DATA,GUIDE_PROFILE,False,software_environments=[Selection(a,"2026")])
+        self.assertEqual(plan(known,[Selection(b)])[0][0].version,"2026")
+        add_environments(known,[Selection(b)])
+        self.assertEqual({s.version for s,_ in list_environments(known)},{"2026"})
+
+    def test_metadata_edit_preserves_native_and_project_files(self):
+        a=Template("WinCC","PROG / HMI","WinCC",("Project",))
+        b=Template("WinCC","PROG / SCADA","WinCC")
+        c=Template("WinCC","SIM","WinCC")
+        p=self.make([Selection(a),Selection(b),Selection(c,"Other team")])
+        path=p/a.relative
+        native=path/"Project"/"data.bin";native.write_bytes(b"native data")
+        info=path/INFO
+        raw=json.loads(info.read_text(encoding="utf-8"));raw["custom"]="keep"
+        info.write_text(json.dumps(raw),encoding="utf-8")
+        before={f:f.read_bytes() for f in p.rglob("*") if f.is_file()}
+        group=version_group(p,path)
+        self.assertEqual(len(group),2)
+        self.assertEqual(update_environment_version(p,path,"V19",expected=group),2)
+        after={f:f.read_bytes() for f in p.rglob("*") if f.is_file()}
+        self.assertEqual(set(before),set(after))
+        self.assertEqual({f for f in before if before[f]!=after[f]},{p/a.relative/INFO,p/b.relative/INFO})
+        self.assertEqual(json.loads(info.read_text(encoding="utf-8"))["custom"],"keep")
+        with self.assertRaises(ValueError):update_environment_version(p,path,"V20",expected=group)
+        with self.assertRaises(ValueError):update_environment_version(p,self.root,"2025")
+        self.assertEqual(update_environment_version(p,path,""),2)
+        self.assertEqual({s.version for s,_ in version_group(p,path)},{""})
+        self.assertEqual(native.read_bytes(),b"native data")
+
+    def test_metadata_edit_rolls_back_on_failed_second_write(self):
+        a=Template("WinCC","PROG / HMI","WinCC")
+        b=Template("WinCC","PROG / SCADA","WinCC")
+        p=self.make([Selection(a),Selection(b)])
+        from software_core import _replace_metadata
+        snapshots={p/s.template.relative/INFO:(p/s.template.relative/INFO).read_bytes() for s,_ in list_environments(p)}
+        calls=[]
+        def write(path,data):
+            calls.append(path)
+            if len(calls)==2:raise OSError("write failed")
+            return _replace_metadata(path,data)
+        with patch("software_core._replace_metadata",side_effect=write):
+            with self.assertRaises(OSError):update_environment_version(p,p/a.relative,"V19")
+        self.assertTrue(all(f.read_bytes()==raw for f,raw in snapshots.items()))
+        self.assertFalse((p/".ems-software.lock").exists())
+
+    def test_invalid_optional_version_is_not_silently_accepted(self):
+        t=Template("WinCC","PROG / HMI","WinCC")
+        for version in (None,"\n","x"*81):
+            with self.subTest(version=version),self.assertRaises(ValueError):Selection(t,version).validate()
+
     def test_old_simulation_conflict_and_no_migration(self):
         from simulation_core import Environment,add_environments as old_add
         p=self.make()

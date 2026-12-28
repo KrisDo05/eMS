@@ -1,6 +1,7 @@
 import os
 os.environ.setdefault("QT_QPA_PLATFORM","offscreen")
 import tempfile
+import json
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -31,11 +32,10 @@ class SoftwareAreasTest(unittest.TestCase):
         return [t for i,t in enumerate(w.templates) if not w.table.isRowHidden(i)]
     def row(self,w,target,name):
         return next(i for i,t in enumerate(w.templates) if t.target==target and t.software==name)
-    def choose(self,w,target,name,version):
+    def choose(self,w,target,name):
         w.sections.choose(target)
         i=self.row(w,target,name)
         w.table.item(i,0).setCheckState(Qt.CheckState.Checked)
-        w.table.item(i,2).setText(version)
         return w.templates[i]
 
     def test_catalog_shows_only_active_area(self):
@@ -77,11 +77,11 @@ class SoftwareAreasTest(unittest.TestCase):
         w.sections.choose("PROG / PLC")
         kind=w.sections.kind_combo.findData("Motion / drive")
         w.sections.kind_combo.setCurrentIndex(kind)
-        t=self.choose(w,"PROG / PLC","Siemens SINAMICS Startdrive","V19")
+        t=self.choose(w,"PROG / PLC","Siemens SINAMICS Startdrive")
         w.sections.kind_combo.setCurrentIndex(w.sections.kind_combo.findData("Safety configuration"))
         self.assertNotIn(t,self.visible(w))
-        other=self.choose(w,"PROG / PLC","SICK Safety Designer","V3")
-        self.assertEqual(set(w.selection()),{Selection(t,"V19"),Selection(other,"V3")})
+        other=self.choose(w,"PROG / PLC","SICK Safety Designer")
+        self.assertEqual(set(w.selection()),{Selection(t),Selection(other)})
         self.assertTrue(w.apply_button.isEnabled())
 
     def test_cards_reflow_and_keep_selected_template(self):
@@ -113,14 +113,14 @@ class SoftwareAreasTest(unittest.TestCase):
         self.assertEqual(w.current(),new.validate())
         self.assertEqual(w.search.text(),"")
 
-    def test_picker_keeps_checks_versions_and_grouped_preview(self):
+    def test_picker_keeps_checks_and_grouped_preview_without_versions(self):
         w=self.make(SoftwareDialog,None)
-        a=self.choose(w,"PROG / PLC","Siemens TIA Portal","V19")
-        b=self.choose(w,"PROG / HMI","Siemens WinCC","V19")
-        c=self.choose(w,"PROG / Robot","ABB RobotStudio","2025")
+        a=self.choose(w,"PROG / PLC","Siemens TIA Portal")
+        b=self.choose(w,"PROG / HMI","Siemens WinCC")
+        c=self.choose(w,"PROG / Robot","ABB RobotStudio")
         self.assertEqual(w.sections.area_tabs.count(),6)
         self.assertEqual({t.target for t in self.visible(w)},{"PROG / Robot"})
-        self.assertEqual(w.selection(),[Selection(a,"V19"),Selection(b,"V19"),Selection(c,"2025")])
+        self.assertEqual(w.selection(),[Selection(a),Selection(b),Selection(c)])
         w.search.setText("missing")
         self.assertEqual(self.visible(w),[])
         self.assertTrue(w.apply_button.isEnabled())
@@ -128,7 +128,8 @@ class SoftwareAreasTest(unittest.TestCase):
         w.sections.choose("ELE / Design")
         self.assertEqual(len(w.selection()),3)
         w.sections.choose("PROG / HMI")
-        self.assertEqual(w.table.item(self.row(w,b.target,b.software),2).text(),"V19")
+        self.assertEqual(w.table.columnCount(),2)
+        self.assertEqual(w.preview.columnCount(),1)
         self.assertIn(f"(1/{sum(t.target=='PROG / HMI' for t in self.catalog)})",w.sections.area_tabs.tabText(w.sections.area_tabs.currentIndex()))
         self.assertIn(f"(3/{sum(t.team=='PROG' for t in self.catalog)})",w.sections.team_tabs.tabText(w.sections.team_tabs.currentIndex()))
         team=w.preview.topLevelItem(0)
@@ -136,35 +137,53 @@ class SoftwareAreasTest(unittest.TestCase):
         self.assertEqual(team.childCount(),3)
         self.assertEqual([team.child(i).text(0).split(" · ")[0] for i in range(3)],["PLC","HMI","Robot"])
         leaf=team.child(1).child(0)
-        self.assertEqual(leaf.text(1),"V19")
+        self.assertEqual(leaf.child(0).text(0),"Software_Info.json")
+        self.assertIn("Chưa xác định",leaf.toolTip(0))
         self.assertFalse(leaf.isExpanded())
         leaf.setExpanded(True)
         w.update_preview()
         self.assertTrue(w.preview.topLevelItem(0).child(1).child(0).isExpanded())
 
-    def test_incomplete_version_still_shows_selection_but_cannot_apply(self):
+    def test_no_version_is_required_to_apply_or_create(self):
         w=self.make(SoftwareDialog,None)
-        w.sections.choose("PROG / PLC")
-        i=self.row(w,"PROG / PLC","Siemens TIA Portal")
-        w.table.item(i,0).setCheckState(Qt.CheckState.Checked)
-        self.assertFalse(w.apply_button.isEnabled())
-        self.assertEqual(w.preview.topLevelItemCount(),1)
-        leaf=w.preview.topLevelItem(0).child(0).child(0)
-        self.assertEqual(leaf.text(1),"Chưa nhập phiên bản")
-        w.table.item(i,2).setText("V20")
+        t=self.choose(w,"PROG / PLC","Siemens TIA Portal")
         self.assertTrue(w.apply_button.isEnabled())
-        self.assertEqual(w.preview.topLevelItem(0).child(0).child(0).text(1),"V20")
+        w.apply()
+        self.assertEqual(w.entries,[Selection(t)])
+        with tempfile.TemporaryDirectory() as d:
+            p=create_project(Path(d),DATA,GUIDE_PROFILE,False,software_environments=w.entries)
+            raw=json.loads((p/t.relative/"Software_Info.json").read_text(encoding="utf-8"))
+            self.assertEqual(raw["version"],"")
+            self.assertEqual(raw["version_status"],"unspecified")
 
-    def test_shared_software_version_across_areas(self):
-        w=self.make(SoftwareDialog,None)
-        self.choose(w,"PROG / HMI","Siemens WinCC","V19")
-        idx=self.row(w,"PROG / SCADA","Siemens WinCC")
-        self.assertEqual(w.table.item(idx,2).text(),"V19")
-        w.sections.choose("PROG / SCADA")
-        w.table.item(idx,0).setCheckState(Qt.CheckState.Checked)
-        w.table.item(idx,2).setText("V20")
-        self.assertTrue(w.apply_button.isEnabled())
-        self.assertEqual([s.version for s in w.selection()],["V20","V20"])
+    def test_existing_selected_version_preserved_without_column(self):
+        t=next(t for t in self.catalog if t.target=="PROG / HMI" and t.software=="Siemens WinCC")
+        w=self.make(SoftwareDialog,None,[Selection(t,"V19")])
+        self.assertEqual(w.selection(),[Selection(t,"V19")])
+        other=self.choose(w,"PROG / SCADA","Siemens WinCC")
+        self.assertEqual(w.selection(),[Selection(t,"V19"),Selection(other,"V19")])
+
+    def test_project_manager_update_version_optional(self):
+        t=next(t for t in self.catalog if t.target=="PROG / PLC")
+        with tempfile.TemporaryDirectory() as d:
+            p=create_project(Path(d),DATA,GUIDE_PROFILE,False,software_environments=[Selection(t)])
+            w=self.make(SoftwareDialog,None,project=p)
+            leaf=w.existing.topLevelItem(0).child(0).child(0)
+            self.assertEqual(leaf.text(1),"Chưa xác định")
+            w.existing.setCurrentItem(leaf)
+            self.assertTrue(w.version_button.isEnabled())
+            with patch("software_ui.QInputDialog.getText",return_value=("2025",True)),patch("software_ui.QMessageBox.information"):
+                w.edit_version()
+            leaf=w.existing.topLevelItem(0).child(0).child(0)
+            self.assertEqual(leaf.text(1),"2025")
+            w.existing.setCurrentItem(leaf)
+            with patch("software_ui.QInputDialog.getText",return_value=("",False)):
+                w.edit_version()
+            self.assertEqual(json.loads((p/t.relative/"Software_Info.json").read_text(encoding="utf-8"))["version"],"2025")
+            w.existing.setCurrentItem(leaf)
+            with patch("software_ui.QInputDialog.getText",return_value=("",True)),patch("software_ui.QMessageBox.information"):
+                w.edit_version()
+            self.assertEqual(w.existing.topLevelItem(0).child(0).child(0).text(1),"Chưa xác định")
 
     def test_existing_project_grouping_uses_real_paths(self):
         with tempfile.TemporaryDirectory() as d:

@@ -8,13 +8,13 @@ from PySide6.QtWidgets import (
     QWidget,QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QLineEdit,QPlainTextEdit,
     QPushButton,QComboBox,QTreeWidget,QTreeWidgetItem,QTableWidget,QTableWidgetItem,
     QHeaderView,QAbstractItemView,QSplitter,QMessageBox,QFileDialog,QTabBar,
-    QListWidget,QListWidgetItem,QListView,QStyledItemDelegate,QStyle,QFrame
+    QListWidget,QListWidgetItem,QListView,QStyledItemDelegate,QStyle,QFrame,QInputDialog
 )
 from i18n import tr
 from software_catalog import tool_kind
 from software_core import (TARGETS,TEAMS,INFO,Template,Selection,normalize_templates,
     normalize_selections,load_library,save_library,serialize,decode,default_templates,
-    list_environments,add_environments,plan,checked_root)
+    list_environments,add_environments,plan,checked_root,version_group,update_environment_version)
 
 ROLE=Qt.ItemDataRole.UserRole
 CHECKED=Qt.CheckState.Checked
@@ -181,8 +181,10 @@ def preview_node(parent,template,version=None,path=None,short=False):
     destination=str(path or template.relative).replace("\\","/")
     root=QTreeWidgetItem(parent,[Path(path or template.relative).name if short else destination])
     root.setToolTip(0,destination)
-    if short and root.treeWidget().columnCount()>1:root.setText(1,version or "")
-    QTreeWidgetItem(root,[INFO+(" — "+version if version else "")])
+    info=QTreeWidgetItem(root,[INFO])
+    if version is not None:
+        status=tr("Version")+": "+(version or tr("Unspecified version"))
+        info.setToolTip(0,status);root.setToolTip(0,destination+"\n"+status)
     nodes={():root}
     for rel in template.folders:
         parts=tuple(rel.split("/"))
@@ -258,7 +260,7 @@ class TemplateEditor(QDialog):
         self.paths.setPlaceholderText("Project\nLibrary/Parts\nLibrary/Assemblies\nBackup")
         split.addWidget(self.paths)
         self.preview=QTreeWidget();self.preview.setHeaderLabels([tr("Folder preview")]);split.addWidget(self.preview);split.setSizes([470,510])
-        self.issue=caption("");outer.addWidget(self.issue)
+        self.issue=caption("");self.issue.hide();outer.addWidget(self.issue)
         row=QHBoxLayout();row.addStretch();row.addWidget(button("Cancel",self.reject));self.save_button=button("Save template",self.apply,True);row.addWidget(self.save_button);outer.addLayout(row)
         for field in (self.name,self.folder,self.description):field.textChanged.connect(self.refresh)
         self.target.currentIndexChanged.connect(self.refresh);self.paths.textChanged.connect(self.refresh)
@@ -537,29 +539,32 @@ class SoftwareDialog(QDialog):
         self.templates=load_library();self.entries=normalize_selections(selected);self.resize(1180,720)
         self.setWindowTitle(tr("Project Software"))
         outer=QVBoxLayout(self);outer.addWidget(caption("Project Software",True))
-        outer.addWidget(caption("Tick the software and team destination required by the customer. Enter the version; folder names never include it."))
+        outer.addWidget(caption("Tick the required software. Versions are optional and can be recorded later in the project."))
         self.sections=SoftwareSections(self,selection_mode=True);outer.addWidget(self.sections)
         self.search=self.sections.search
         split=QSplitter();outer.addWidget(split,1)
-        self.table=QTableWidget(0,3);table_setup(self.table,("Use","Software","Version"))
+        self.table=QTableWidget(0,2);table_setup(self.table,("Use","Software"))
         self.table.horizontalHeader().setSectionResizeMode(0,QHeaderView.ResizeMode.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
-        self.table.horizontalHeader().setSectionResizeMode(2,QHeaderView.ResizeMode.Interactive)
-        self.table.setColumnWidth(2,145)
         list_panel=QWidget();list_layout=QVBoxLayout(list_panel);list_layout.setContentsMargins(0,0,0,0)
         list_layout.addWidget(self.table,1);self.filter_status=caption("");self.filter_status.hide();list_layout.addWidget(self.filter_status)
         split.addWidget(list_panel)
-        self.preview=QTreeWidget();self.preview.setHeaderLabels([tr("Selected folder preview"),tr("Version")])
-        self.preview.setColumnWidth(0,310);self.preview.header().setStretchLastSection(True)
+        self.preview=QTreeWidget();self.preview.setHeaderLabels([tr("Selected folder preview")])
+        self.preview.header().setStretchLastSection(True)
         split.addWidget(self.preview);split.setSizes([690,480])
         self.existing=QTreeWidget()
         if self.project is not None:
-            outer.addWidget(caption("Existing software folders — read only"))
+            existing_header=QHBoxLayout()
+            existing_header.addWidget(caption("Existing software folders"),1)
+            self.version_button=button("Update version (optional)",self.edit_version)
+            self.version_button.setEnabled(False);existing_header.addWidget(self.version_button)
+            outer.addLayout(existing_header)
             self.existing.setHeaderLabels([tr("Software"),tr("Version"),tr("Folder")])
             self.existing.setColumnWidth(0,250);self.existing.setColumnWidth(1,120)
             self.existing.setMaximumHeight(180);outer.addWidget(self.existing)
             self.existing.itemDoubleClicked.connect(self.open_existing)
-        self.issue=caption("");outer.addWidget(self.issue)
+            self.existing.currentItemChanged.connect(self.update_version_button)
+        self.issue=caption("");self.issue.hide();outer.addWidget(self.issue)
         row=QHBoxLayout();self.count=caption("");row.addWidget(self.count,1)
         row.addWidget(button("Cancel" if self.project is None else "Close",self.reject))
         self.apply_button=button("Use selected software" if self.project is None else "Create selected software folders",self.apply,True)
@@ -570,6 +575,7 @@ class SoftwareDialog(QDialog):
 
     def populate(self):
         chosen={s.template.key:s for s in self.entries}
+        self.versions={key:s.version for key,s in chosen.items()}
         # Keep selected snapshots even if another library edit removed an entry.
         self.templates=[chosen[t.key].template if t.key in chosen else t for t in self.templates]
         known={t.key for t in self.templates}
@@ -581,8 +587,6 @@ class SoftwareDialog(QDialog):
             check=QTableWidgetItem();check.setFlags(READ_ONLY|Qt.ItemFlag.ItemIsUserCheckable)
             check.setCheckState(CHECKED if t.key in chosen else UNCHECKED);self.table.setItem(i,0,check)
             item=QTableWidgetItem(t.software);item.setFlags(READ_ONLY);item.setToolTip(tr(tool_kind(t))+"\n"+tr(t.description));self.table.setItem(i,1,item)
-            item=QTableWidgetItem(chosen[t.key].version if t.key in chosen else "")
-            self.table.setItem(i,2,item)
         self.table.blockSignals(False);self.update_preview();self.filter()
 
     def filter(self,*_):
@@ -595,22 +599,15 @@ class SoftwareDialog(QDialog):
         self.filter_status.setVisible(not visible)
 
     def on_change(self,item):
-        if item.column()==2:
-            t=self.templates[item.row()]
-            self.table.blockSignals(True)
-            for i,other in enumerate(self.templates):
-                if i!=item.row() and (other.team,other.software.casefold())==(t.team,t.software.casefold()):
-                    self.table.item(i,2).setText(item.text())
-            self.table.blockSignals(False)
         self.update_preview()
 
     def selection(self):
-        return normalize_selections([Selection(t,self.table.item(i,2).text().strip())
+        return normalize_selections([Selection(t,self.versions.get(t.key,""))
             for i,t in enumerate(self.templates) if self.table.item(i,0).checkState()==CHECKED])
 
     def update_preview(self):
-        self.issue.clear()
-        raw=[(t,self.table.item(i,2).text().strip()) for i,t in enumerate(self.templates)
+        self.issue.clear();self.issue.hide()
+        raw=[(t,self.versions.get(t.key,"")) for i,t in enumerate(self.templates)
             if self.table.item(i,0).checkState()==CHECKED]
         self.sections.update_counts(self.templates,[t.key for t,_ in raw])
         self.count.setText(tr("{count} software templates selected",count=len(raw)))
@@ -624,13 +621,12 @@ class SoftwareDialog(QDialog):
                 rows=[(s.template,s.version,s.template.relative) for s in selections]
             self.apply_button.setEnabled(bool(selections) or self.project is None)
         except (OSError,ValueError) as exc:
-            self.issue.setText(tr(str(exc)));self.apply_button.setEnabled(False)
-            # Keep the grouped selection visible while the user enters versions;
-            # actual creation remains disabled until the full plan is valid.
+            self.issue.setText(tr(str(exc)));self.issue.show();self.apply_button.setEnabled(False)
+            # Keep selections visible if a real path or metadata conflict occurs.
             for t,version in raw:
                 try:
                     path=t.relative if self.project is None else checked_root(self.project,t.target).relative_to(self.project)/t.root_name
-                    rows.append((t,version or tr("Version required"),path))
+                    rows.append((t,version,path))
                 except (OSError,ValueError):continue
         grouped_preview(self.preview,rows)
 
@@ -643,8 +639,31 @@ class SoftwareDialog(QDialog):
             if t.team not in teams:teams[t.team]=section_node(self.existing,team_label(t.team))
             if t.target not in areas:
                 areas[t.target]=teams[t.team] if t.target=="SIM" else section_node(teams[t.team],area_label(t.target),1)
-            item=QTreeWidgetItem(areas[t.target],[t.software,s.version,str(path.relative_to(self.project))]);item.setData(0,ROLE,str(path))
+            item=QTreeWidgetItem(areas[t.target],[t.software,s.version or tr("Unspecified version"),str(path.relative_to(self.project))]);item.setData(0,ROLE,str(path))
+            if not s.version:item.setForeground(1,QBrush(QColor("#9fb1c7")))
         self.existing.expandAll()
+
+    def update_version_button(self,item,*_):
+        self.version_button.setEnabled(bool(item and item.data(0,ROLE)))
+
+    def edit_version(self):
+        item=self.existing.currentItem()
+        if item is None or not item.data(0,ROLE):return
+        path=Path(item.data(0,ROLE))
+        try:
+            group=version_group(self.project,path)
+            selected=next(s for s,p in group if p==path)
+            known={s.version.casefold():s.version for s,_ in group if s.version}
+            initial=selected.version or (next(iter(known.values())) if len(known)==1 else "")
+            value,ok=QInputDialog.getText(self,tr("Update version (optional)"),
+                tr("Enter the known version for {name}. Leave blank if unknown. This changes only software information for {count} folder(s) in this team.",name=selected.template.software,count=len(group)),
+                QLineEdit.EchoMode.Normal,initial)
+            if not ok:return
+            update_environment_version(self.project,path,value,expected=group)
+            self.refresh_existing();self.update_preview()
+            QMessageBox.information(self,"eMS",tr("Version information saved. Project folders and native files are unchanged."))
+        except (OSError,ValueError) as exc:
+            self.refresh_existing();self.update_preview();QMessageBox.warning(self,"eMS",tr(str(exc)))
 
     def open_existing(self,item,*_):
         value=item.data(0,ROLE)

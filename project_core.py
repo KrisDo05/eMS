@@ -4,7 +4,7 @@ from folder_standard import GUIDE_TREE, GUIDE_PROFILE, LEGACY_PROFILE, GUIDE_INF
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 
-VERSION = "2.5.5"
+VERSION = "2.5.6"
 CONFIG = Path.home() / ".ems-settings.json"
 TREE = {
 "00. COM":["Project Info","Planning","Meeting Records","Risk and Change","Reports"],
@@ -134,7 +134,7 @@ def create_project(root, data, profile=LEGACY_PROFILE, include_templates=True, s
     if software_environments and profile!=GUIDE_PROFILE:
         raise ValueError("Software environments require the eMS guide project standard.")
     if software_environments:
-        data={**data,"Software Environments":"; ".join(f"{s.template.software} {s.version} ({s.template.target})" for s in software_environments)}
+        data={**data,"Software Environments":"; ".join(f"{s.template.software} ({s.template.target})" + (f" — {s.version}" if s.version else "") for s in software_environments)}
     simulations=normalize(simulations)
     cad_environments=normalize_cad(cad_environments)
     fluid_systems=normalize_fluid_systems(fluid_systems)
