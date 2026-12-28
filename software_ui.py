@@ -1,12 +1,13 @@
 """Software library, editable nested folder templates, and project selector."""
 from pathlib import Path
 import json
-from PySide6.QtCore import Qt,QUrl,Signal
-from PySide6.QtGui import QDesktopServices,QBrush,QColor
+from PySide6.QtCore import Qt,QUrl,Signal,QSize,QRectF
+from PySide6.QtGui import QDesktopServices,QBrush,QColor,QPainter,QPen,QFont
 from PySide6.QtWidgets import (
     QWidget,QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QLineEdit,QPlainTextEdit,
     QPushButton,QComboBox,QTreeWidget,QTreeWidgetItem,QTableWidget,QTableWidgetItem,
-    QHeaderView,QAbstractItemView,QSplitter,QMessageBox,QFileDialog,QTabBar
+    QHeaderView,QAbstractItemView,QSplitter,QMessageBox,QFileDialog,QTabBar,
+    QListWidget,QListWidgetItem,QListView,QStyledItemDelegate,QStyle,QFrame
 )
 from i18n import tr
 from software_core import (TARGETS,TEAMS,INFO,Template,Selection,normalize_templates,
@@ -71,20 +72,20 @@ class SoftwareSections(QWidget):
         self.setStyleSheet(SECTION_STYLE)
         layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0);layout.setSpacing(8)
         self.team_tabs=QTabBar();self.team_tabs.setObjectName("softwareTeamTabs")
-        self.team_tabs.setAccessibleName(tr("Engineering team"));self.team_tabs.setExpanding(False)
+        self.team_tabs.setAccessibleName(tr("Engineering team"));self.team_tabs.setExpanding(False);self.team_tabs.setDrawBase(False)
         self.team_tabs.setUsesScrollButtons(True);self.team_tabs.setElideMode(Qt.TextElideMode.ElideNone)
         for team in TEAMS:
             i=self.team_tabs.addTab(team_label(team));self.team_tabs.setTabData(i,team)
         layout.addWidget(self.team_tabs)
         row=QHBoxLayout();row.setSpacing(8)
         self.area_tabs=QTabBar();self.area_tabs.setObjectName("softwareAreaTabs")
-        self.area_tabs.setAccessibleName(tr("Software area"));self.area_tabs.setExpanding(False)
+        self.area_tabs.setAccessibleName(tr("Software area"));self.area_tabs.setExpanding(False);self.area_tabs.setDrawBase(False)
         self.area_tabs.setUsesScrollButtons(True);self.area_tabs.setElideMode(Qt.TextElideMode.ElideNone)
         row.addWidget(self.area_tabs,1)
         self.search=QLineEdit();self.search.setClearButtonEnabled(True)
         self.search.setPlaceholderText(tr("Search this software area..."))
         self.search.setAccessibleName(tr("Search this software area..."))
-        self.search.setMinimumWidth(170);self.search.setMaximumWidth(270);row.addWidget(self.search)
+        self.search.setMinimumWidth(210);self.search.setMaximumWidth(270);row.addWidget(self.search)
         layout.addLayout(row)
         self.team_tabs.currentChanged.connect(self._team_changed)
         self.area_tabs.currentChanged.connect(self._area_changed)
@@ -239,94 +240,198 @@ class TemplateEditor(QDialog):
         try:self.result=self.template();self.accept()
         except ValueError as exc:self.issue.setText(tr(str(exc)))
 
+LIBRARY_STYLE = """
+QWidget#softwareLibrary {background:#f4f7fb;}
+QListWidget#softwareCards {background:transparent;border:0;outline:0;}
+QListWidget#softwareCards::item {background:transparent;border:0;}
+QFrame#softwareDetail {background:white;border:1px solid #dce4ef;border-radius:14px;}
+QFrame#softwareDetail QLabel {background:transparent;}
+QLabel#softwareAreaCaption {color:#2563eb;font-size:12px;font-weight:700;}
+QLabel#softwareName {font-size:23px;font-weight:700;color:#142a46;}
+QLabel#softwarePath {color:#53657d;background:#f3f6fa;border:1px solid #e0e7ef;border-radius:7px;padding:9px;font-size:12px;}
+QTreeWidget#softwareTree {border:0;background:white;outline:0;}
+QTreeWidget#softwareTree::item {padding:3px 0px;}
+QTreeWidget#softwareTree::item:selected {background:#e9f1ff;color:#173c64;}
+QPushButton#softwareDelete {background:transparent;border:0;color:#b54b4b;padding:7px;}
+QPushButton#softwareDelete:hover {background:#fff0ef;}
+QPushButton:disabled {background:#e9eef5;color:#8a97a8;border-color:#e0e6ef;}
+QPushButton#primary:disabled {background:#dbe4f1;color:#8a97a8;}
+QPushButton#softwareDelete:disabled {background:transparent;color:#a8b0bd;}
+QSplitter::handle {background:transparent;}
+QScrollBar:vertical {background:transparent;width:9px;margin:0;}
+QScrollBar::handle:vertical {background:#cbd5e1;border-radius:4px;min-height:30px;}
+QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {height:0;}
+QScrollBar::add-page:vertical,QScrollBar::sub-page:vertical {background:transparent;}
+"""
+BADGE_COLORS = {"SIM":("#e7f0ff","#315da7"),"LAYOUT":("#e5f4f6","#227887"),
+    "MEC":("#eeeafb","#7052a7"),"ELE":("#e5f4eb","#28754f"),"PROG":("#e9edff","#495ab1")}
+
+def monogram(name):
+    words=name.split()
+    if len(words)==1:return name[:3].upper()
+    if len(words[0])<=3:return words[0].upper()
+    return "".join(w[0] for w in words[:2]).upper()
+
+class SoftwareTileDelegate(QStyledItemDelegate):
+    """Paint compact cards; native list view retains keyboard and accessibility."""
+    def sizeHint(self,option,index):
+        cell=self.parent().gridSize()
+        return QSize(cell.width(),cell.height())
+
+    def paint(self,painter,option,index):
+        painter.save();painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        rect=QRectF(option.rect).adjusted(4,4,-5,-5)
+        selected=bool(option.state & QStyle.StateFlag.State_Selected)
+        hover=bool(option.state & QStyle.StateFlag.State_MouseOver)
+        focus=bool(option.state & QStyle.StateFlag.State_HasFocus)
+        panel="#eaf2ff" if selected else ("#f5faff" if hover else "#ffffff")
+        border="#3976df" if selected else ("#9dbdec" if hover else "#dfe6ef")
+        painter.setPen(QPen(QColor(border),1.6 if selected else 1))
+        painter.setBrush(QColor(panel));painter.drawRoundedRect(rect,12,12)
+        name=index.data(Qt.ItemDataRole.DisplayRole)
+        team=index.data(ROLE+1);background,foreground=BADGE_COLORS.get(team,("#e9edf4","#475569"))
+        badge=QRectF(rect.left()+13,rect.top()+10,40,30)
+        painter.setPen(Qt.PenStyle.NoPen);painter.setBrush(QColor(background));painter.drawRoundedRect(badge,8,8)
+        f=QFont(option.font);f.setPixelSize(12);f.setBold(True);painter.setFont(f)
+        painter.setPen(QColor(foreground))
+        painter.drawText(badge,Qt.AlignmentFlag.AlignCenter,monogram(name))
+        if selected:
+            dot=QRectF(rect.right()-22,rect.top()+15,9,9)
+            painter.setPen(Qt.PenStyle.NoPen);painter.setBrush(QColor("#3976df"));painter.drawEllipse(dot)
+        name_rect=QRectF(rect.left()+13,rect.top()+47,rect.width()-26,rect.height()-51)
+        f.setPixelSize(13);f.setBold(True);painter.setFont(f);painter.setPen(QColor("#18314e"))
+        painter.drawText(name_rect,Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignTop|Qt.TextFlag.TextWordWrap,name)
+        if focus:
+            painter.setBrush(Qt.BrushStyle.NoBrush);painter.setPen(QPen(QColor("#3976df"),1,Qt.PenStyle.DotLine))
+            painter.drawRoundedRect(rect.adjusted(3,3,-3,-3),9,9)
+        painter.restore()
+
+class SoftwareCards(QListWidget):
+    def __init__(self):
+        super().__init__();self.setObjectName("softwareCards")
+        self.setAccessibleName(tr("Software Library"))
+        self.setViewMode(QListView.ViewMode.IconMode)
+        self.setFlow(QListView.Flow.LeftToRight);self.setWrapping(True)
+        self.setMovement(QListView.Movement.Static);self.setResizeMode(QListView.ResizeMode.Adjust)
+        self.setUniformItemSizes(True);self.setSpacing(0);self.setMouseTracking(True)
+        self.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
+        self.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.setItemDelegate(SoftwareTileDelegate(self))
+        self.setGridSize(QSize(166,100));self.setMinimumWidth(200)
+
+    def resizeEvent(self,event):
+        super().resizeEvent(event)
+        width=max(1,self.viewport().width())
+        columns=max(1,min(5,width//155))
+        size=QSize(width//columns,100)
+        if size!=self.gridSize():self.setGridSize(size)
+
 class SoftwareLibraryPage(QWidget):
     def __init__(self,parent=None):
         super().__init__(parent);self.templates=[];self.load_ok=False
-        outer=QVBoxLayout(self);outer.setContentsMargins(26,24,26,24);outer.setSpacing(12)
-        outer.addWidget(caption("Software Library",True))
-        outer.addWidget(caption("Manage reusable software folder templates for every engineering team. Changes apply to future selections only."))
+        self.setObjectName("softwareLibrary");self.setStyleSheet(LIBRARY_STYLE)
+        outer=QVBoxLayout(self);outer.setContentsMargins(26,24,26,20);outer.setSpacing(12)
+        head=QHBoxLayout();head.setSpacing(12)
+        title_col=QVBoxLayout();title_col.setSpacing(3)
+        title_col.addWidget(caption("Software Library",True))
+        title_col.addWidget(caption("Manage reusable software folder templates for every engineering team. Changes apply to future selections only."))
+        head.addLayout(title_col,1)
+        self.add_button=button("+ Add software",self.add,True);head.addWidget(self.add_button,0,Qt.AlignmentFlag.AlignTop)
+        outer.addLayout(head)
         self.sections=SoftwareSections(self);outer.addWidget(self.sections)
         self.search=self.sections.search
-        split=QSplitter();outer.addWidget(split,1)
-        left=QWidget();layout=QVBoxLayout(left);layout.setContentsMargins(0,0,0,0)
-        self.table=QTableWidget(0,2);table_setup(self.table,("Software","Folder name"))
-        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.table.horizontalHeader().setSectionResizeMode(0,QHeaderView.ResizeMode.Stretch)
-        self.table.horizontalHeader().setSectionResizeMode(1,QHeaderView.ResizeMode.ResizeToContents)
-        layout.addWidget(self.table,1)
-        self.count=caption("");layout.addWidget(self.count);split.addWidget(left)
-        right=QWidget();r=QVBoxLayout(right);r.setContentsMargins(9,0,0,0);r.setSpacing(10)
-        self.selected=caption("",True);r.addWidget(self.selected)
-        self.destination=caption("");r.addWidget(self.destination)
+        split=QSplitter();split.setHandleWidth(9);split.setChildrenCollapsible(False);outer.addWidget(split,1)
+        left=QWidget();layout=QVBoxLayout(left);layout.setContentsMargins(0,0,0,0);layout.setSpacing(4)
+        self.count=caption("");layout.addWidget(self.count)
+        self.cards=SoftwareCards();layout.addWidget(self.cards,1)
+        self.empty=caption("No matching software in this area.");self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self.empty,1);self.empty.hide()
+        split.addWidget(left)
+        right=QFrame();right.setObjectName("softwareDetail");right.setMinimumWidth(280)
+        r=QVBoxLayout(right);r.setContentsMargins(18,17,18,14);r.setSpacing(10)
+        self.area=caption("");self.area.setObjectName("softwareAreaCaption");r.addWidget(self.area)
+        self.selected=caption("",True);self.selected.setObjectName("softwareName");r.addWidget(self.selected)
         self.description=caption("");r.addWidget(self.description)
-        self.tree=QTreeWidget();self.tree.setHeaderLabels([tr("Folder structure")]);r.addWidget(self.tree,1)
-        row=QHBoxLayout();self.edit_button=button("Edit template",self.edit,True);self.delete_button=button("Remove template",self.remove)
-        row.addWidget(self.edit_button);row.addWidget(self.delete_button);r.addLayout(row)
-        split.addWidget(right);split.setSizes([510,560])
-        actions=QHBoxLayout();self.add_button=button("+ Add software",self.add,True);actions.addWidget(self.add_button)
+        self.destination=caption("");self.destination.setObjectName("softwarePath");self.destination.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse);r.addWidget(self.destination)
+        tree_title=caption("Folder structure");tree_title.setStyleSheet("font-weight:700;color:#263d57;");r.addWidget(tree_title)
+        self.tree=QTreeWidget();self.tree.setObjectName("softwareTree");self.tree.setHeaderHidden(True)
+        self.tree.setIndentation(16);self.tree.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
+        self.tree.header().setSectionResizeMode(0,QHeaderView.ResizeMode.ResizeToContents)
+        self.tree.header().setStretchLastSection(False);r.addWidget(self.tree,1)
+        self.edit_button=button("Edit template",self.edit,True);r.addWidget(self.edit_button)
+        self.delete_button=button("Remove template",self.remove);self.delete_button.setObjectName("softwareDelete");r.addWidget(self.delete_button)
+        split.addWidget(right);split.setStretchFactor(0,2);split.setStretchFactor(1,1);split.setSizes([660,340])
+        actions=QHBoxLayout();actions.setSpacing(8)
         self.import_button=button("Import library",self.import_library);actions.addWidget(self.import_button)
         self.export_button=button("Export library",self.export_library);actions.addWidget(self.export_button)
-        self.reload_button=button("Refresh",self.reload);actions.addWidget(self.reload_button);actions.addStretch()
+        self.reload_button=button("Refresh",self.reload);actions.addWidget(self.reload_button)
+        self.status=caption("");actions.addWidget(self.status,1)
         outer.addLayout(actions)
-        self.status=caption("");outer.addWidget(self.status)
         self.sections.changed.connect(self.filter);self.search.textChanged.connect(self.filter)
-        self.table.itemSelectionChanged.connect(self.show_selected);self.table.cellDoubleClicked.connect(lambda *_:self.edit())
+        self.cards.currentItemChanged.connect(self.show_selected);self.cards.itemDoubleClicked.connect(lambda *_:self.edit())
         self.reload()
 
     def reload(self,*_):
+        selected=self.current();key=selected.key if selected else None
         try:self.templates=load_library();self.load_ok=True;self.status.clear()
         except (OSError,ValueError) as exc:
             self.templates=[];self.load_ok=False;self.status.setText(tr("Library could not be read; existing data was not changed.")+" "+tr(str(exc)))
-        self.populate()
+        self.populate(key,restore_area=False)
 
-    def populate(self,key=None):
-        self.table.blockSignals(True);self.table.setRowCount(0)
-        self.table.setSortingEnabled(False)
+    def populate(self,key=None,restore_area=True):
         self.templates.sort(key=template_order)
-        for i,t in enumerate(self.templates):
-            self.table.insertRow(i)
-            for col,value in enumerate((t.software,t.folder)):
-                item=QTableWidgetItem(value);item.setData(ROLE,i);self.table.setItem(i,col,item)
-        self.table.blockSignals(False)
         self.sections.update_counts(self.templates)
         for b in (self.add_button,self.import_button,self.export_button):b.setEnabled(self.load_ok)
-        if key:
+        if key and restore_area:
             chosen=next((t for t in self.templates if t.key==key),None)
             if chosen:
                 self.search.clear();self.sections.choose(chosen.target)
-        self.filter()
-        if key:
-            for i,t in enumerate(self.templates):
-                if t.key==key and not self.table.isRowHidden(i):self.table.selectRow(i);break
+        self.filter(key=key)
 
-    def filter(self,*_):
+    def visible_templates(self):
         target=self.sections.target();q=self.search.text().strip().casefold()
-        visible=[]
-        for i,t in enumerate(self.templates):
-            show=target==t.target and q in " ".join((t.software,t.folder,t.description)).casefold()
-            self.table.setRowHidden(i,not show)
-            if show:visible.append(i)
+        return [t for t in self.templates if target==t.target and q in " ".join((t.software,t.folder,t.description)).casefold()]
+
+    def filter(self,*_,key=None):
+        old=self.current()
+        if key is None and old:key=old.key
+        visible=self.visible_templates()
+        self.cards.blockSignals(True);self.cards.clear()
+        selected=0
+        for i,t in enumerate(visible):
+            item=QListWidgetItem(t.software);item.setData(ROLE,t);item.setData(ROLE+1,t.team)
+            item.setToolTip(t.software+"\n"+str(t.relative).replace("\\","/"));self.cards.addItem(item)
+            if t.key==key:selected=i
+        if visible:self.cards.setCurrentRow(selected)
+        self.cards.blockSignals(False)
+        self.cards.setVisible(bool(visible));self.empty.setVisible(not visible)
         self.count.setText(tr("{shown} in this area · {total} in library",shown=len(visible),total=len(self.templates)))
-        if self.table.currentRow() not in visible or not self.table.selectedItems():
-            self.table.clearSelection()
-            if visible:self.table.selectRow(visible[0])
         self.show_selected()
 
     def current(self):
-        row=self.table.currentRow()
-        if row>=0 and not self.table.isRowHidden(row) and self.table.selectedItems():
-            return self.templates[row]
-        return None
+        item=self.cards.currentItem()
+        return item.data(ROLE) if item else None
 
-    def show_selected(self):
+    def show_selected(self,*_):
         self.tree.clear();t=self.current()
+        target=self.sections.target()
+        self.area.setText((team_label(target_team(target)) if target=="SIM" else team_label(target_team(target))+"  /  "+area_label(target)) if target else "")
         for b in (self.edit_button,self.delete_button):b.setEnabled(bool(t and self.load_ok))
+        self.destination.setVisible(bool(t))
         if not t:
             self.selected.setText(tr("Select a software template"));self.destination.clear();self.description.clear();return
         self.selected.setText(t.software)
         self.destination.setText(str(t.relative).replace("\\","/"))
         self.description.setText(tr(t.description) if t.description else "")
-        preview_node(self.tree,t)
+        root=preview_node(self.tree,t,short=True)
+        folder_icon=self.style().standardIcon(QStyle.StandardPixmap.SP_DirIcon)
+        file_icon=self.style().standardIcon(QStyle.StandardPixmap.SP_FileIcon)
+        def decorate(node):
+            node.setIcon(0,file_icon if node.text(0)==INFO else folder_icon)
+            for i in range(node.childCount()):decorate(node.child(i))
+        decorate(root);font=root.font(0);font.setBold(True);root.setFont(0,font)
 
     def commit(self,new,key=None):
         try:

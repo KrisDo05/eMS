@@ -26,6 +26,7 @@ class SoftwareAreasTest(unittest.TestCase):
     def make(self,cls,*args,**kwargs):
         w=cls(*args,**kwargs);self.windows.append(w);return w
     def visible(self,w):
+        if isinstance(w,SoftwareLibraryPage):return w.visible_templates()
         return [t for i,t in enumerate(w.templates) if not w.table.isRowHidden(i)]
     def row(self,w,target,name):
         return next(i for i,t in enumerate(w.templates) if t.target==target and t.software==name)
@@ -54,6 +55,23 @@ class SoftwareAreasTest(unittest.TestCase):
         w.search.setText("nonexistent-123")
         self.assertIsNone(w.current());self.assertFalse(w.edit_button.isEnabled())
         w.search.clear();self.assertTrue(w.edit_button.isEnabled())
+
+    def test_cards_reflow_and_keep_selected_template(self):
+        w=self.make(SoftwareLibraryPage)
+        w.resize(1180,710);w.show();self.app.processEvents()
+        self.assertEqual(w.cards.count(),len(self.visible(w)))
+        i=next(i for i in range(w.cards.count()) if w.cards.item(i).text()=="KUKA OfficeLite")
+        w.cards.setCurrentRow(i)
+        self.assertEqual(w.current().software,"KUKA OfficeLite")
+        self.assertEqual(w.tree.topLevelItem(0).text(0),w.current().relative.name)
+        self.assertTrue(w.edit_button.isEnabled())
+        w.resize(820,710);self.app.processEvents()
+        self.assertEqual(w.current().software,"KUKA OfficeLite")
+        w.reload()
+        self.assertEqual(w.current().software,"KUKA OfficeLite")
+        w.search.setText("office")
+        self.assertEqual(w.cards.count(),1)
+        self.assertEqual(w.current().software,"KUKA OfficeLite")
 
     def test_library_new_template_picks_its_area(self):
         w=self.make(SoftwareLibraryPage)

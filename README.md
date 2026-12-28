@@ -1,6 +1,6 @@
 # eMS — Engineering Master System
 
-**2.5.2** — Windows desktop application.
+**2.5.3** — Windows desktop application.
 
 ## Run locally
 
@@ -144,3 +144,8 @@ With optional Master Templates, four new blank registers (Power_Load_List, Netwo
 ## v2.5.2 — Clear software areas
 
 Both Software Library and Project Software use two levels of visible tabs: SIM, LAYOUT, MEC, ELE, PROG; then the relevant software areas. PROG has dedicated PLC, HMI, Robot, SCADA, Vision and AGV/AMR tabs. LAYOUT separates 2D/3D; MEC separates 3D/2D/Fluid Power. Search is scoped to the active area. The selected/total counts in the project picker include hidden selections; switching tabs does not clear checked software or entered versions. The right preview groups all selected entries by team/area with a separate version column, and individual folder trees can be expanded when needed. Existing project software is grouped likewise. Custom templates, software target identifiers, saved metadata and actual project folder paths remain unchanged.
+
+
+## v2.5.3 — Software Library cards
+
+The Software Library now displays responsive software cards with team-colored monograms, keyboard navigation, scoped search, and a dedicated detail panel showing the folder path, description and expandable folder tree. Add, edit, remove, import, export and refresh are retained. The project software selector keeps its checkbox and version table for efficient multi-selection. Existing catalog entries, template formats, software paths and project data are unchanged.
