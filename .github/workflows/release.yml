@@ -32,14 +32,14 @@ jobs:
         run: |
           $process = Start-Process -FilePath dist/eMS.exe -ArgumentList "--smoke-test" -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Packaged smoke test failed: $($process.ExitCode)" }
-      - name: Download stable v2.4.9 baseline
-        if: github.ref == 'refs/heads/release/v2.5.0' || inputs.publish_release == true
+      - name: Download stable v2.5.0 baseline
+        if: github.ref == 'refs/heads/release/v2.5.1' || inputs.publish_release == true
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download v2.4.9 --repo KrisDo05/eMS --pattern eMS.exe --pattern eMS.exe.sha256 --dir previous
+        run: gh release download v2.5.0 --repo KrisDo05/eMS --pattern eMS.exe --pattern eMS.exe.sha256 --dir previous
       - name: Test previous stable update, new installer and rollback
-        if: github.ref == 'refs/heads/release/v2.5.0' || inputs.publish_release == true
+        if: github.ref == 'refs/heads/release/v2.5.1' || inputs.publish_release == true
         shell: pwsh
         run: |
           $expected = (Get-Content previous/eMS.exe.sha256).Trim().ToLower()
@@ -72,7 +72,7 @@ jobs:
 
   publish:
     needs: build
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/release/v2.5.0') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/release/v2.5.1') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
     runs-on: windows-latest
     permissions:
       contents: write
@@ -99,7 +99,7 @@ jobs:
           if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists; refusing to overwrite." }
           $portableExpected = (Get-Content dist/eMS-portable.zip.sha256).Trim().ToLower()
           if ((Get-FileHash dist/eMS-portable.zip -Algorithm SHA256).Hash.ToLower() -ne $portableExpected) { throw "Portable checksum mismatch" }
-          gh release create $tag dist/eMS.exe dist/eMS.exe.sha256 dist/eMS-portable.zip dist/eMS-portable.zip.sha256 --repo KrisDo05/eMS --target "${{ github.sha }}" --title "eMS $tag" --notes "Software Library: 93 editable software templates across SIM, LAYOUT, MEC, ELE and PROG. Configure nested folder trees, import/export JSON and select required software when creating a project; version stored in Software_Info.json, never a version directory. Add new software to existing guide projects without rewriting existing folders. Prior CAD and simulation managers remain under Legacy tools. Verified update from v2.4.9; portable updates remain manual." --draft
+          gh release create $tag dist/eMS.exe dist/eMS.exe.sha256 dist/eMS-portable.zip dist/eMS-portable.zip.sha256 --repo KrisDo05/eMS --target "${{ github.sha }}" --title "eMS $tag" --notes "Compact 08_ELE structure: Input, Concept, Calculation, Design, IO_Network, Safety, Cable, BOM and Release. Bilingual guidance, four additional optional blank registers, existing BOM and I/O templates relocated for new projects, and the same five release stages. Software Library ELE / Design points to 08.03_Design while recognizing prior electrical paths. Existing projects and user library entries are unchanged. Verified update from v2.5.0; portable updates remain manual." --draft
           if ($LASTEXITCODE -ne 0) { throw "Release creation failed; no stable release published." }
           gh release edit $tag --repo KrisDo05/eMS --draft=false --latest
           if ($LASTEXITCODE -ne 0) { throw "Release remains draft; no stable release published." }

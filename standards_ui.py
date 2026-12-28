@@ -98,7 +98,7 @@ GUIDE_DETAILS = {
     "05_SIM": ("Simulation", "Mô phỏng & chu kỳ", "Input models, software environments and cycle-time validation.", "Model đầu vào, môi trường phần mềm và đánh giá cycle time."),
     "06_LAYOUT": ("Layout", "Bố trí tổng thể", "Inputs, 2D/3D layout and issued packages.", "Đầu vào, layout 2D/3D và hồ sơ phát hành."),
     "07_MEC": ("Mechanical design", "Thiết kế cơ khí", "Design inputs, concept, calculations, 3D/2D, fluid power, BOM and release.", "Đầu vào, concept, tính toán, 3D/2D, truyền động lưu chất, BOM và phát hành."),
-    "08_ELE": ("Electrical design", "Thiết kế điện", "Architecture, schematics, I/O, safety, wiring, BOM and release.", "Kiến trúc, sơ đồ điện, I/O, an toàn, cáp, BOM và phát hành."),
+    "08_ELE": ("Electrical design", "Thiết kế điện", "Inputs, concept, calculation, design, I/O, network, safety, cables, BOM and release.", "Đầu vào, concept, tính toán, thiết kế, I/O–network, safety, cable, BOM và phát hành."),
     "09_PROG": ("Programming", "Lập trình", "PLC, HMI, robot, SCADA, vision, AGV/AMR, integration and release.", "PLC, HMI, robot, SCADA, vision, AGV/AMR, tích hợp và phát hành."),
     "10_WKS": ("Workshop", "Xưởng & kiểm tra", "Fabrication, panel build, FAT, punch list and shipment.", "Chế tạo, lắp tủ, FAT, punch list và xuất hàng."),
     "11_SITE": ("Site & commissioning", "Lắp đặt & chạy thử", "Installation, I/O, commissioning, SAT, trial and daily reports.", "Lắp đặt, kiểm tra I/O, chạy thử, SAT, trial và báo cáo ngày."),
@@ -334,7 +334,31 @@ def folder_nodes(profile=GUIDE_PROFILE):
                     "BOM": "Danh mục vật tư cơ khí.",
                     "Release": "Hồ sơ cơ khí đã phát hành và as-built.",
                 }[key])
-            elif section in ("08_ELE","09_PROG") and key=="Release":
+            elif section == "08_ELE":
+                guide = guidance_for(("PROJECT_ROOT", section, child), language())
+                human = guide.title
+                desc = bi({
+                    "Input": "Requirements, supply data and design references.",
+                    "Concept": "Power and control architecture.",
+                    "Calculation": "Load, power supply, cable, protection and panel sizing.",
+                    "Design": "Native electrical schematics and 2D/3D panel layout.",
+                    "IO_Network": "Physical I/O, device tags, network topology and addresses.",
+                    "Safety": "Safety functions, zones and design assessment records.",
+                    "Cable": "Cable list, from-to, terminal and wiring schedules.",
+                    "BOM": "Electrical bill of materials.",
+                    "Release": "Issued and as-built electrical packages.",
+                }[key], {
+                    "Input": "Yêu cầu, nguồn cấp và dữ liệu tham chiếu.",
+                    "Concept": "Kiến trúc cấp nguồn và điều khiển.",
+                    "Calculation": "Tính toán tải, nguồn, cáp, bảo vệ và tủ.",
+                    "Design": "Sơ đồ điện gốc, bố trí tủ 2D/3D.",
+                    "IO_Network": "I/O vật lý, tag thiết bị, topology và địa chỉ mạng.",
+                    "Safety": "Chức năng, vùng an toàn và hồ sơ đánh giá thiết kế.",
+                    "Cable": "Cable list, from-to, terminal và bảng đấu nối.",
+                    "BOM": "Danh mục vật tư điện.",
+                    "Release": "Hồ sơ điện phát hành và hoàn công.",
+                }[key])
+            elif section == "09_PROG" and key=="Release":
                 guide=guidance_for(("PROJECT_ROOT",section,child),language())
                 human=guide.title
                 desc=bi("Issued packages by purpose, from preliminary to as-built.","Hồ sơ phát hành theo mục đích từ sơ bộ đến hoàn công.")

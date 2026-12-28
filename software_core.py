@@ -19,7 +19,7 @@ TARGETS = {
     "MEC / 3D": ("07_MEC", "07.03_3D"),
     "MEC / 2D": ("07_MEC", "07.04_2D"),
     "MEC / Fluid Power": ("07_MEC", "07.05_Fluid_Power"),
-    "ELE / Design": ("08_ELE", "08.01_Electrical_Schematics_And_Panel"),
+    "ELE / Design": ("08_ELE", "08.03_Design"),
     "PROG / PLC": ("09_PROG", "09.01_PLC"),
     "PROG / HMI": ("09_PROG", "09.02_HMI"),
     "PROG / Robot": ("09_PROG", "09.03_Robot"),
@@ -30,6 +30,7 @@ TARGETS = {
 TEAMS = ("SIM", "LAYOUT", "MEC", "ELE", "PROG")
 OLD_MEC = {"MEC / 3D": ("07_MEC", "07.01_3D_Design"),
            "MEC / 2D": ("07_MEC", "07.03_Manufacturing_And_Assembly_Drawings")}
+OLD_ELE = {"ELE / Design": ("08_ELE", "08.01_Electrical_Schematics_And_Panel")}
 # Optional destination on older projects can be absent; never recreate/rename it.
 def component(value):
     if (not isinstance(value, str) or not 1 <= len(value) <= 48
@@ -220,6 +221,7 @@ def checked_root(project,target):
         raise ValueError("Software environments require the eMS guide project standard.")
     options=[TARGETS[target]]
     if target in OLD_MEC:options.append(OLD_MEC[target])
+    if target in OLD_ELE:options.append(OLD_ELE[target])
     roots=[]
     for parts in options:
         p=project

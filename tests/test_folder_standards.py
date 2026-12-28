@@ -156,6 +156,26 @@ class StandardBrowserTests(unittest.TestCase):
             self.assertIn("07.02_Calculation", page.guide_values["outcome"].text())
             self.assertIn("07.02_Calculation", guidance_for(path,"en").outcome)
 
+    def test_compact_electrical_guidance_and_preview(self):
+        from test_electrical import ELE,FORMS
+        page=self.page
+        group=("PROJECT_ROOT","08_ELE")
+        page.tree.setCurrentItem(page._items[group])
+        self.assertEqual([page.table.item(row,0).text() for row in range(page.table.rowCount())],ELE)
+        for i,name in enumerate(ELE):
+            for form in FORMS.get(name,()):
+                self.assertIn(form,page.table.item(i,1).text())
+        for name in ELE:
+            page.tree.setCurrentItem(page._items[group+(name,)])
+            self.assertTrue(page.guide_values["documents"].text())
+            self.assertEqual(page.guide_tabs.isTabVisible(1),name=="08.08_Release")
+        for lang in ("vi","en"):
+            self.assertIn("08.08_Release",guidance_for(group+("08.03_Design",),lang).outcome)
+            self.assertIn("Software_Info.json",guidance_for(group+("08.03_Design",),lang).outcome)
+            self.assertIn("08.02_Calculation",guidance_for(group+("08.06_Cable",),lang).outcome)
+            self.assertIn("08.04_IO_Network",guidance_for(("PROJECT_ROOT","09_PROG","09.00_System_Sequence_And_Interface"),lang).outcome)
+        self.assertNotIn("08.04_IO_Network",guidance_for(("PROJECT_ROOT","07. SW","07.00. Input"),"en").outcome)
+
     def test_shared_release_stages(self):
         from folder_standard import RELEASE_FOLDERS, RELEASE_STAGES
         page=self.page

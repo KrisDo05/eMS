@@ -1,6 +1,6 @@
 # eMS — Engineering Master System
 
-**2.5.0** — Windows desktop application.
+**2.5.1** — Windows desktop application.
 
 ## Run locally
 
@@ -131,3 +131,11 @@ New guide projects use `07.05_Fluid_Power` instead of `07.05_Pneumatic`. Tick Pn
 - Export/import reusable JSON to share with colleagues. Imported matching entries are kept unchanged. The library is saved locally next to eMS preferences; it is not a live multi-user sync.
 - At new-project creation, **Select project software** opens a single checkbox selector with per-team destination and user-entered version. Selected templates alone are created, without version folders, with a snapshot in `Software_Info.json`. Native file references must be preserved; no software installs or compatibility checks.
 - In existing guide projects, select **Project Software** to add new non-conflicting folders. Previous CAD and Simulation managers remain available under **Legacy tools** for older project structures; no automatic migration or renaming. Editing a library template never changes an existing project's folders or metadata.
+
+
+## v2.5.1 — Compact electrical engineering standard
+
+New guide projects use nine short, consecutively numbered folders under `08_ELE`:
+`08.00_Input`, `08.01_Concept`, `08.02_Calculation`, `08.03_Design`, `08.04_IO_Network`, `08.05_Safety`, `08.06_Cable`, `08.07_BOM`, `08.08_Release`.
+The Design folder keeps native schematics and panel models together through the existing ELE / Design Software Library target. Its key stays unchanged: old project paths and user-edited library templates remain valid. Physical I/O and network lists are separate from logical mapping in PROG. Safety requirements and assessment records are separate from native circuits and actual test evidence. Issued PDFs, BOM snapshots and native deliverables go in Release, with the existing five issue purposes.
+With optional Master Templates, four new blank registers (Power_Load_List, Network_List, Safety_Function_List and Cable_List) are generated in the appropriate folders, alongside the existing Physical_IO_List and Electrical_BOM in their new positions. They are records, not engineering calculation or safety certification tools. No new fixed subfolders except the existing release stages; no changes to legacy v1.3 or existing projects.

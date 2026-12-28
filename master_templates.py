@@ -16,8 +16,12 @@ SPECS = [
     ("Robot_Cycle_Time", "05_SIM/05.02_Cycle_Time_Validation", "04. SIM/04.02. Simulation", ["Robot / Cell","Operation","Target (s)","Measured (s)","Delta (s)","Notes"], "cycle"),
     ("Station_Cycle_Time", "03_SOL/03.02_Capacity_And_Cycle_Time", "03. SOL/03.02. Capacity", ["Station","Operation","Target (s)","Measured (s)","Delta (s)","Notes"], "cycle"),
     ("Mechanical_BOM", "07_MEC/07.06_BOM", "05. MECH/05.03. BOM", ["Item","Part Number","Description","Manufacturer","Quantity","Unit","Revision","Notes"], ""),
-    ("Electrical_BOM", "08_ELE/08.05_Electrical_BOM", "06. ELEC/06.03. BOM", ["Item","Part Number","Description","Manufacturer","Quantity","Unit","Revision","Notes"], ""),
-    ("Physical_IO_List", "08_ELE/08.02_IO_Devices_And_Network", "06. ELEC/06.02. IO List", ["Signal ID","Station","Device Tag","Description","Type","Address","Terminal","Drawing Ref","Notes"], ""),
+    ("Electrical_BOM", "08_ELE/08.07_BOM", "06. ELEC/06.03. BOM", ["Item","Part Number","Description","Manufacturer","Quantity","Unit","Revision","Notes"], ""),
+    ("Physical_IO_List", "08_ELE/08.04_IO_Network", "06. ELEC/06.02. IO List", ["Signal ID","Station","Device Tag","Description","Type","Address","Terminal","Drawing Ref","Notes"], ""),
+    ("Power_Load_List", "08_ELE/08.02_Calculation", None, ["Equipment Tag","Description","Supply","Rated Power (kW)","Rated Current (A)","Duty / Load Factor","Data Source","Calculation Ref","Review Status","Notes"], ""),
+    ("Network_List", "08_ELE/08.04_IO_Network", None, ["Device Tag","Station","Device","Protocol","Network / VLAN","IP Address / Node","Subnet","Device Name","Interface / Port","Drawing Ref","Notes"], ""),
+    ("Safety_Function_List", "08_ELE/08.05_Safety", None, ["Function ID","Zone","Hazard / Risk Ref","Protective Device","Required Function","Requirement Ref","Validation Ref","Reviewer","Status","Notes"], ""),
+    ("Cable_List", "08_ELE/08.06_Cable", None, ["Cable Tag","From Device","From Terminal","To Device","To Terminal","Cable Type","Cores / Size","Length (m)","Route","Drawing Ref","Revision","Notes"], ""),
     ("IO_Mapping", "09_PROG/09.00_System_Sequence_And_Interface", "07. SW/07.00. Input", ["Signal ID","Source","Destination","PLC Tag","Robot Tag","Data Type","Description","Notes"], ""),
     ("IO_Test", "11_SITE/11.02_Wiring_And_IO_Check", "10. SITE/10.01. IO Check", ["Signal ID","Expected","Actual","Result","Tested By","Date","Evidence"], "test"),
     ("Function_Test", "11_SITE/11.03_Commissioning", "10. SITE/10.02. Function Test", ["Test ID","Station","Precondition","Expected","Actual","Result","Tested By","Evidence"], "test"),
@@ -84,7 +88,9 @@ def meeting_minutes(path, code):
 def populate_templates(project, profile, code):
     created=[]
     for name, guide, legacy, headers, kind in SPECS:
-        path=Path(project)/(guide if profile==GUIDE_PROFILE else legacy)/f"{name}.xlsx"
+        destination=guide if profile==GUIDE_PROFILE else legacy
+        if destination is None: continue
+        path=Path(project)/destination/f"{name}.xlsx"
         if not path.exists():
             chosen=headers
             if name=="Document_Register" and profile!=GUIDE_PROFILE:

@@ -55,13 +55,15 @@ GUIDE_TREE = {
         "07.07_Release"
     ],
     "08_ELE": [
-        "08.00_Electrical_Architecture_And_Calculation",
-        "08.01_Electrical_Schematics_And_Panel",
-        "08.02_IO_Devices_And_Network",
-        "08.03_Machine_Safety",
-        "08.04_Cable_And_Wiring",
-        "08.05_Electrical_BOM",
-        "08.06_Release"
+        "08.00_Input",
+        "08.01_Concept",
+        "08.02_Calculation",
+        "08.03_Design",
+        "08.04_IO_Network",
+        "08.05_Safety",
+        "08.06_Cable",
+        "08.07_BOM",
+        "08.08_Release"
     ],
     "09_PROG": [
         "09.00_System_Sequence_And_Interface",
@@ -114,7 +116,7 @@ LEGACY_SITE = "10. SITE/10.06. Site Management"
 # folders are generated; revision and format folders are created when needed.
 RELEASE_FOLDERS = {
     "06_LAYOUT": "06.03_Release", "07_MEC": "07.07_Release",
-    "08_ELE": "08.06_Release", "09_PROG": "09.08_Release",
+    "08_ELE": "08.08_Release", "09_PROG": "09.08_Release",
 }
 RELEASE_STAGES = ("01_Preliminary", "02_Review", "03_Approval", "04_Build", "05_AsBuilt")
 def release_subfolders(profile, section, child):
