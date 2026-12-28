@@ -191,56 +191,57 @@ def template_names(profile, path):
 
 ROLE = Qt.ItemDataRole.UserRole
 PAGE_STYLE = """
-QWidget#standardsPage { background: #f1f5f9; }
+QWidget#standardsPage { background: #0f1724; }
 QWidget#standardsPage QLabel { background: transparent; }
-QLabel#standardTitle { font-size: 26px; font-weight: 700; color: #142b46; }
-QLabel#standardSubtitle { color: #62748a; font-size: 13px; }
-QComboBox#standardProfile { background: white; border: 1px solid #cbdcf0; border-radius: 7px; padding: 8px 12px; color: #19569c; }
-QLabel#standardTag { background: #e1edfd; border: 1px solid #c5d9f4;
-    border-radius: 8px; color: #19569c; padding: 7px 12px; font-weight: 600; }
-QFrame#standardCard { background: white; border: 1px solid #dbe4ee; border-radius: 12px; }
-QFrame#standardBar { background: #11365d; border-top-left-radius: 11px; border-top-right-radius: 11px; }
+QLabel#standardTitle { font-size: 26px; font-weight: 700; color: #f0f5fc; }
+QLabel#standardSubtitle { color: #9aacc2; font-size: 13px; }
+QComboBox#standardProfile { background: #162233; border: 1px solid #34455e; border-radius: 7px; padding: 8px 12px; color: #a7c7ff; }
+QLabel#standardTag { background: #203b61; border: 1px solid #3a5377;
+    border-radius: 8px; color: #a7c7ff; padding: 7px 12px; font-weight: 600; }
+QFrame#standardCard { background: #162233; border: 1px solid #2c3b50; border-radius: 12px; }
+QFrame#standardBar { background: #1b304d; border-top-left-radius: 11px; border-top-right-radius: 11px; }
 QFrame#standardBar QLabel { color: white; font-size: 15px; font-weight: 600; }
-QFrame#standardBar QPushButton { background: #244b73; border: 1px solid #527495;
+QFrame#standardBar QPushButton { background: #274772; border: 1px solid #42648d;
     color: white; padding: 6px 10px; border-radius: 6px; font-size: 12px; }
-QFrame#standardBar QPushButton:hover { background: #34618a; }
-QLabel#standardSection { font-weight: 700; font-size: 15px; color: #193c61; }
-QLabel#folderName { font-size: 19px; font-weight: 700; color: #142b46; }
-QLabel#folderPurpose { font-size: 14px; color: #243c54; }
-QLabel#standardPath { font-size: 12px; color: #52667e; }
-QLabel#standardHint { font-size: 12px; color: #64748b; }
-QLabel#standardRule { font-size: 13px; color: #28445e; }
-QFrame#standardNotes { background: #edf5fd; border: 1px solid #d4e5fa; border-radius: 10px; }
-QPushButton#standardAction { color: #245c9b; background: #f5f9ff; border: 1px solid #cbdcf0;
+QFrame#standardBar QPushButton:hover { background: #345b8e; }
+QLabel#standardSection { font-weight: 700; font-size: 15px; color: #d7e6f9; }
+QLabel#folderName { font-size: 19px; font-weight: 700; color: #f0f5fc; }
+QLabel#folderPurpose { font-size: 14px; color: #d9e5f4; }
+QLabel#standardPath { font-size: 12px; color: #a2b5ce; }
+QLabel#standardHint { font-size: 12px; color: #98adc8; }
+QLabel#standardRule { font-size: 13px; color: #b0c5df; }
+QFrame#standardNotes { background: #182a40; border: 1px solid #2d4564; border-radius: 10px; }
+QPushButton#standardAction { color: #a1c2ff; background: #1d304a; border: 1px solid #34455e;
     border-radius: 6px; padding: 7px 10px; font-size: 12px; }
-QPushButton#standardAction:hover { background: #e5efff; }
-QLineEdit#standardSearch { border: 1px solid #cdd9e8; border-radius: 7px; padding: 8px 10px;
-    background: #f9fbfe; }
-QLineEdit#standardSearch:focus { border: 1px solid #3679ba; background: white; }
-QTreeWidget#standardTree { border: 0; background: white; alternate-background-color: #f5f8fc;
+QPushButton#standardAction:hover { background: #29486c; }
+QLineEdit#standardSearch { border: 1px solid #34455e; border-radius: 7px; padding: 8px 10px;
+    background: #172437; }
+QLineEdit#standardSearch:focus { border: 1px solid #6399ff; background: #162233; }
+QTreeWidget#standardTree { border: 0; background: #162233; alternate-background-color: #19283b;
     outline: 0; font-size: 14px; }
 QTreeWidget#standardTree::item { height: 26px; padding: 2px 4px; border-radius: 4px; }
-QTreeWidget#standardTree::item:hover { background: #eaf2fd; }
-QTreeWidget#standardTree::item:selected { background: #d7e9ff; color: #163c68; }
-QTableWidget#standardTable { background: white; alternate-background-color: #f5f8fc;
-    border: 1px solid #dce5ef; gridline-color: #e7edf5; font-size: 13px; }
-QTableWidget#standardTable QHeaderView::section { background: #e6f0fc; color: #244766;
-    border: 0; border-bottom: 1px solid #d5e3f2; padding: 9px 8px; font-weight: 600; }
+QTreeWidget#standardTree::item:hover { background: #213a5a; }
+QTreeWidget#standardTree::item:selected { background: #254675; color: #f1f6ff; }
+QTableWidget#standardTable { background: #162233; alternate-background-color: #19283b;
+    border: 1px solid #2c3b50; gridline-color: #2b3a50; font-size: 13px; }
+QTableWidget#standardTable QHeaderView::section { background: #1c2c42; color: #b3c6de;
+    border: 0; border-bottom: 1px solid #32435b; padding: 9px 8px; font-weight: 600; }
 QTableWidget#standardTable::item { padding: 0; }
-QLabel#tableText { font-size: 13px; color: #243c54; }
-QTabWidget#guideTabs::pane { border: 0; border-top: 1px solid #dbe4ee; background: white; }
-QTabWidget#guideTabs QTabBar::tab { background: #f0f4f9; color: #536b85;
-    padding: 10px 16px; margin-right: 4px; border: 1px solid #dbe4ee;
+QLabel#tableText { font-size: 13px; color: #d9e5f4; }
+QTabWidget#guideTabs::pane { border: 0; border-top: 1px solid #2c3b50; background: #162233; }
+QTabWidget#guideTabs QTabBar::tab { background: #1a293d; color: #a7bdd6;
+    padding: 10px 16px; margin-right: 4px; border: 1px solid #2c3b50;
     border-top-left-radius: 7px; border-top-right-radius: 7px; font-weight: 600; }
-QTabWidget#guideTabs QTabBar::tab:selected { background: #e4effd; color: #155492;
-    border-bottom: 2px solid #3478b8; }
-QScrollArea#guideScroll { border: 0; background: white; }
-QWidget#guideBody { background: white; }
-QLabel#guideHeading { color: #19578d; font-size: 14px; font-weight: 700; }
-QLabel#guideText { color: #243c54; font-size: 14px; }
-QLabel#guideExample { background: #f1f6fc; border: 1px solid #dce8f5;
-    border-radius: 6px; padding: 9px; color: #214b77; font-family: Consolas, monospace; font-size: 13px; }
-QFrame#guideDivider { background: #e4ebf3; max-height: 1px; }
+QTabWidget#guideTabs QTabBar::tab:selected { background: #244575; color: #f0f6ff;
+    border-bottom: 2px solid #6399ff; }
+QScrollArea#guideScroll { border: 0; background: #162233; }
+QWidget#guideBody { background: #162233; }
+QWidget#guideBody > QWidget { background: transparent; }
+QLabel#guideHeading { color: #9dbdff; font-size: 14px; font-weight: 700; }
+QLabel#guideText { color: #d9e5f4; font-size: 14px; }
+QWidget#guideBody QLabel#guideExample { background: #1b2b41; border: 1px solid #34455e;
+    border-radius: 6px; padding: 9px; color: #b4cded; font-family: Consolas, monospace; font-size: 13px; }
+QFrame#guideDivider { background: #2c3b50; max-height: 1px; }
 QSplitter::handle { background: transparent; }
 """
 
@@ -712,7 +713,7 @@ class FolderStandardsPage(QWidget):
 
     def table_cell(self, text, with_icon, row):
         cell = QWidget()
-        cell.setStyleSheet(f"background: {'#f5f8fc' if row % 2 else '#ffffff'};")
+        cell.setStyleSheet(f"background: {'#19283b' if row % 2 else '#162233'};")
         cell.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         layout = QHBoxLayout(cell)
         layout.setContentsMargins(8, 7, 8, 7)

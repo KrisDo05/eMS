@@ -49,17 +49,17 @@ def template_order(template):
 
 SECTION_STYLE = """
 QTabBar#softwareTeamTabs::tab {
-    background: #e6edf5; color: #354c65; border: 1px solid #d3dfe9;
+    background: #1a293d; color: #b5c5da; border: 1px solid #34455e;
     border-radius: 7px; padding: 10px 14px; margin-right: 5px; font-weight: 600;
 }
-QTabBar#softwareTeamTabs::tab:selected {background:#153a63;color:white;border-color:#153a63;}
-QTabBar#softwareTeamTabs::tab:!selected:hover {background:#d5e4f5;}
+QTabBar#softwareTeamTabs::tab:selected {background:#244575;color:white;border-color:#244575;}
+QTabBar#softwareTeamTabs::tab:!selected:hover {background:#25405e;}
 QTabBar#softwareAreaTabs::tab {
-    background: white; color:#274766; border:1px solid #ccdbe8;
+    background:#162233; color:#b5c5da; border:1px solid #34455e;
     border-radius: 6px; padding: 8px 12px; margin-right:5px;
 }
-QTabBar#softwareAreaTabs::tab:selected {background:#e2eeff;color:#1857ab;border-color:#70a8ea;font-weight:600;}
-QTabBar#softwareAreaTabs::tab:!selected:hover {background:#eef5fc;}
+QTabBar#softwareAreaTabs::tab:selected {background:#244575;color:#e3efff;border-color:#5275a0;font-weight:600;}
+QTabBar#softwareAreaTabs::tab:!selected:hover {background:#263951;}
 """
 
 class SoftwareSections(QWidget):
@@ -157,8 +157,8 @@ def preview_node(parent,template,version=None,path=None,short=False):
 def section_node(parent,label,level=0):
     node=QTreeWidgetItem(parent,[label])
     font=node.font(0);font.setBold(True);node.setFont(0,font)
-    node.setForeground(0,QBrush(QColor("#173c64" if level==0 else "#355f89")))
-    node.setBackground(0,QBrush(QColor("#dfeaf6" if level==0 else "#f0f5fb")))
+    node.setForeground(0,QBrush(QColor("#c6dcff" if level==0 else "#abd0ff")))
+    node.setBackground(0,QBrush(QColor("#243d60" if level==0 else "#20324b")))
     node.setExpanded(True)
     return node
 
@@ -241,30 +241,30 @@ class TemplateEditor(QDialog):
         except ValueError as exc:self.issue.setText(tr(str(exc)))
 
 LIBRARY_STYLE = """
-QWidget#softwareLibrary {background:#f4f7fb;}
+QWidget#softwareLibrary {background:#0f1724;}
 QListWidget#softwareCards {background:transparent;border:0;outline:0;}
 QListWidget#softwareCards::item {background:transparent;border:0;}
-QFrame#softwareDetail {background:white;border:1px solid #dce4ef;border-radius:14px;}
+QFrame#softwareDetail {background:#162233;border:1px solid #2c3b50;border-radius:14px;}
 QFrame#softwareDetail QLabel {background:transparent;}
-QLabel#softwareAreaCaption {color:#2563eb;font-size:12px;font-weight:700;}
-QLabel#softwareName {font-size:23px;font-weight:700;color:#142a46;}
-QLabel#softwarePath {color:#53657d;background:#f3f6fa;border:1px solid #e0e7ef;border-radius:7px;padding:9px;font-size:12px;}
-QTreeWidget#softwareTree {border:0;background:white;outline:0;}
+QLabel#softwareAreaCaption {color:#8bb2ff;font-size:12px;font-weight:700;}
+QLabel#softwareName {font-size:23px;font-weight:700;color:#f1f6ff;}
+QLabel#softwarePath {color:#a2b5ce;background:#1b2b41;border:1px solid #34455e;border-radius:7px;padding:9px;font-size:12px;}
+QTreeWidget#softwareTree {border:0;background:#162233;outline:0;}
 QTreeWidget#softwareTree::item {padding:3px 0px;}
-QTreeWidget#softwareTree::item:selected {background:#e9f1ff;color:#173c64;}
-QPushButton#softwareDelete {background:transparent;border:0;color:#b54b4b;padding:7px;}
-QPushButton#softwareDelete:hover {background:#fff0ef;}
-QPushButton:disabled {background:#e9eef5;color:#8a97a8;border-color:#e0e6ef;}
-QPushButton#primary:disabled {background:#dbe4f1;color:#8a97a8;}
-QPushButton#softwareDelete:disabled {background:transparent;color:#a8b0bd;}
+QTreeWidget#softwareTree::item:selected {background:#254675;color:#c6dcff;}
+QPushButton#softwareDelete {background:transparent;border:0;color:#f18489;padding:7px;}
+QPushButton#softwareDelete:hover {background:#432b3a;}
+QPushButton:disabled {background:#162131;color:#71849b;border-color:#27364b;}
+QPushButton#primary:disabled {background:#213653;color:#71849b;}
+QPushButton#softwareDelete:disabled {background:transparent;color:#60738d;}
 QSplitter::handle {background:transparent;}
 QScrollBar:vertical {background:transparent;width:9px;margin:0;}
-QScrollBar::handle:vertical {background:#cbd5e1;border-radius:4px;min-height:30px;}
+QScrollBar::handle:vertical {background:#425875;border-radius:4px;min-height:30px;}
 QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {height:0;}
 QScrollBar::add-page:vertical,QScrollBar::sub-page:vertical {background:transparent;}
 """
-BADGE_COLORS = {"SIM":("#e7f0ff","#315da7"),"LAYOUT":("#e5f4f6","#227887"),
-    "MEC":("#eeeafb","#7052a7"),"ELE":("#e5f4eb","#28754f"),"PROG":("#e9edff","#495ab1")}
+BADGE_COLORS = {"SIM":("#233d64","#a5c7ff"),"LAYOUT":("#1a3d46","#89d7e5"),
+    "MEC":("#38305a","#c4b0f8"),"ELE":("#1d4038","#83dfba"),"PROG":("#2e365c","#b0c3ff")}
 
 def monogram(name):
     words=name.split()
@@ -284,12 +284,12 @@ class SoftwareTileDelegate(QStyledItemDelegate):
         selected=bool(option.state & QStyle.StateFlag.State_Selected)
         hover=bool(option.state & QStyle.StateFlag.State_MouseOver)
         focus=bool(option.state & QStyle.StateFlag.State_HasFocus)
-        panel="#eaf2ff" if selected else ("#f5faff" if hover else "#ffffff")
-        border="#3976df" if selected else ("#9dbdec" if hover else "#dfe6ef")
+        panel="#24416b" if selected else ("#1c304a" if hover else "#162233")
+        border="#6399ff" if selected else ("#5275a0" if hover else "#2c3b50")
         painter.setPen(QPen(QColor(border),1.6 if selected else 1))
         painter.setBrush(QColor(panel));painter.drawRoundedRect(rect,12,12)
         name=index.data(Qt.ItemDataRole.DisplayRole)
-        team=index.data(ROLE+1);background,foreground=BADGE_COLORS.get(team,("#e9edf4","#475569"))
+        team=index.data(ROLE+1);background,foreground=BADGE_COLORS.get(team,("#24364c","#b6c7dd"))
         badge=QRectF(rect.left()+13,rect.top()+10,40,30)
         painter.setPen(Qt.PenStyle.NoPen);painter.setBrush(QColor(background));painter.drawRoundedRect(badge,8,8)
         f=QFont(option.font);f.setPixelSize(12);f.setBold(True);painter.setFont(f)
@@ -297,12 +297,12 @@ class SoftwareTileDelegate(QStyledItemDelegate):
         painter.drawText(badge,Qt.AlignmentFlag.AlignCenter,monogram(name))
         if selected:
             dot=QRectF(rect.right()-22,rect.top()+15,9,9)
-            painter.setPen(Qt.PenStyle.NoPen);painter.setBrush(QColor("#3976df"));painter.drawEllipse(dot)
+            painter.setPen(Qt.PenStyle.NoPen);painter.setBrush(QColor("#6399ff"));painter.drawEllipse(dot)
         name_rect=QRectF(rect.left()+13,rect.top()+47,rect.width()-26,rect.height()-51)
-        f.setPixelSize(13);f.setBold(True);painter.setFont(f);painter.setPen(QColor("#18314e"))
+        f.setPixelSize(13);f.setBold(True);painter.setFont(f);painter.setPen(QColor("#e7eef8"))
         painter.drawText(name_rect,Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignTop|Qt.TextFlag.TextWordWrap,name)
         if focus:
-            painter.setBrush(Qt.BrushStyle.NoBrush);painter.setPen(QPen(QColor("#3976df"),1,Qt.PenStyle.DotLine))
+            painter.setBrush(Qt.BrushStyle.NoBrush);painter.setPen(QPen(QColor("#6399ff"),1,Qt.PenStyle.DotLine))
             painter.drawRoundedRect(rect.adjusted(3,3,-3,-3),9,9)
         painter.restore()
 
@@ -355,7 +355,7 @@ class SoftwareLibraryPage(QWidget):
         self.selected=caption("",True);self.selected.setObjectName("softwareName");r.addWidget(self.selected)
         self.description=caption("");r.addWidget(self.description)
         self.destination=caption("");self.destination.setObjectName("softwarePath");self.destination.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse);r.addWidget(self.destination)
-        tree_title=caption("Folder structure");tree_title.setStyleSheet("font-weight:700;color:#263d57;");r.addWidget(tree_title)
+        tree_title=caption("Folder structure");tree_title.setStyleSheet("font-weight:700;color:#d7e6f9;");r.addWidget(tree_title)
         self.tree=QTreeWidget();self.tree.setObjectName("softwareTree");self.tree.setHeaderHidden(True)
         self.tree.setIndentation(16);self.tree.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.tree.header().setSectionResizeMode(0,QHeaderView.ResizeMode.ResizeToContents)

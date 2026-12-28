@@ -1,6 +1,6 @@
 # eMS — Engineering Master System
 
-**2.5.3** — Windows desktop application.
+**2.5.4** — Windows desktop application.
 
 ## Run locally
 
@@ -149,3 +149,11 @@ Both Software Library and Project Software use two levels of visible tabs: SIM, 
 ## v2.5.3 — Software Library cards
 
 The Software Library now displays responsive software cards with team-colored monograms, keyboard navigation, scoped search, and a dedicated detail panel showing the folder path, description and expandable folder tree. Add, edit, remove, import, export and refresh are retained. The project software selector keeps its checkbox and version table for efficient multi-selection. Existing catalog entries, template formats, software paths and project data are unchanged.
+
+
+## v2.5.4 — Dark engineering workspace
+
+- A unified navy dark theme and monochrome navigation icons across the main workspace, folder guidance, software library and dialogs. Overview and Projects are separate pages; Storage and Update are together in one settings page.
+- Overview reads real eMS projects: total, confirmed in-progress, upcoming deadlines within 14 days (including today), waiting for handover and overdue open projects. Unknown statuses are not counted as active; completed projects do not appear in open-stage/deadline totals. Stage bars represent the proportion of known open-stage projects.
+- The Projects page has searchable project metadata, a status filter, selected-project actions, and an optional tracking editor (stage, status, deadline). The editor writes a separate `eMS_Tracking.json` in the existing Project Info folder only on Save, rejects malformed/stale tracking data, and preserves original project.json, Excel, existing folders and software templates. Existing projects remain untracked until configured.
+- Dates shown in the dashboard use the local computer date; deadlines and statuses are manually maintained, not inferred from folders. No demo projects are installed.

@@ -457,3 +457,37 @@ VI.update({
 })
 
 VI.update({"No matching software in this area.":"Không tìm thấy phần mềm trong khu này."})
+
+
+# Dashboard labels and persisted tracking choices are translated only for display.
+VI.update({
+    "Engineering Master System": "Engineering Master System",
+    "WORKSPACE": "LÀM VIỆC", "SYSTEM": "HỆ THỐNG",
+    "Overview": "Tổng quan", "Projects": "Dự án", "Engineering project portfolio": "Theo dõi danh mục dự án kỹ thuật",
+    "Storage & updates": "Lưu trữ & cập nhật", "Total projects": "Tổng dự án", "In progress": "Đang chạy",
+    "Due soon": "Sắp đến hạn", "Waiting handover": "Chờ bàn giao", "Overdue": "Trễ hạn",
+    "In selected storage": "Trong nơi lưu trữ", "Status confirmed": "Đã xác nhận trạng thái",
+    "Next 14 days": "Trong 14 ngày tới", "Past due date": "Đã quá hạn",
+    "Open projects by stage": "Dự án mở theo giai đoạn", "Upcoming deadlines": "Hạn gần nhất",
+    "Project tracking": "Theo dõi tiến độ", "View projects": "Xem dự án",
+    "Solution": "Giải pháp", "Design": "Thiết kế", "Programming": "Lập trình",
+    "FAT": "FAT", "On Site": "On Site", "Handover": "Bàn giao",
+    "On hold": "Tạm dừng", "Completed": "Hoàn thành", "Stage": "Giai đoạn",
+    "Project status": "Trạng thái", "Deadline": "Hạn hoàn thành", "All statuses": "Mọi trạng thái",
+    "Edit tracking": "Cập nhật tiến độ", "Set due date": "Có deadline", "Save tracking": "Lưu tiến độ",
+    "No confirmed deadlines. Set project tracking to show dates here.": "Chưa có deadline xác nhận. Cập nhật tiến độ dự án để hiển thị tại đây.",
+    "{tracked}/{total} projects have a confirmed status. {missing} open projects have no due date.": "{tracked}/{total} dự án đã xác nhận trạng thái. {missing} dự án đang mở chưa có deadline.",
+    "Storage: {path}": "Lưu trữ: {path}", "Due {date}": "Hạn {date}",
+    "{count} projects in selected storage": "{count} dự án trong nơi lưu trữ",
+    "Tracking is stored separately from the original project information and folder structure.": "Tiến độ được lưu riêng, không thay đổi thông tin dự án gốc hay cây thư mục.",
+    "Manage project storage and application updates.": "Quản lý nơi lưu dự án và cập nhật ứng dụng.",
+    "Project storage": "Nơi lưu dự án", "Choose a local folder or OneDrive folder containing eMS projects.": "Chọn thư mục cục bộ hoặc OneDrive chứa dự án eMS.",
+    "Check for a verified stable release and install it.": "Kiểm tra và cài đặt bản phát hành ổn định đã kiểm thử.",
+    "Check for updates": "Kiểm tra cập nhật",
+    "Invalid project tracking stage or status.": "Giai đoạn hoặc trạng thái dự án không hợp lệ.",
+    "Invalid project tracking date.": "Ngày theo dõi dự án không hợp lệ.",
+    "Invalid project tracking file; existing data was not changed.": "Tệp theo dõi không hợp lệ; dữ liệu hiện có không bị thay đổi.",
+    "Project tracking was changed elsewhere. Reopen and try again.": "Thông tin theo dõi đã được sửa ở nơi khác. Mở lại và thử lần nữa.",
+})
+
+VI.update({"Customers":"Khách hàng"})

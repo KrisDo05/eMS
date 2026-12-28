@@ -1,7 +1,7 @@
 import sys, os, json, re
 from pathlib import Path
 from PySide6.QtWidgets import *
-from PySide6.QtCore import Qt, QTimer, QUrl
+from PySide6.QtCore import Qt, QTimer, QUrl, QSize
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QFileSystemModel
 from updater import check
@@ -22,27 +22,12 @@ from customer_master import MasterDB
 from guide_ui import open_guide
 from standards_ui import FolderStandardsPage
 
-STYLE = """
-QWidget {font-family: 'Segoe UI'; font-size: 14px; color:#172b45; background:#f4f7fb;}
-QLabel#title {font-size:28px;font-weight:700;}
-QLabel#muted {color:#64748b;}
-QFrame#sidebar {background:#101e35;}
-QFrame#sidebar QLabel {background:transparent;color:white;}
-QFrame#card {background:white;border:1px solid #dce4ef;border-radius:12px;}
-QFrame#card QLabel {background:transparent;}
-QPushButton {background:white;border:1px solid #cbd5e1;border-radius:7px;padding:10px 16px;font-weight:600;}
-QPushButton:hover {background:#e6efff;}
-QPushButton#primary {background:#2563eb;color:white;border:0;}
-QPushButton#primary:hover {background:#1d4ed8;}
-QFrame#sidebar QPushButton {background:transparent;color:#cbd5e1;border:0;text-align:left;padding:14px;}
-QFrame#sidebar QPushButton:hover {background:#263b59;color:white;}
-QFrame#sidebar QPushButton:checked {background:#244b73;color:white;border-radius:7px;}
-QLineEdit {background:white;border:1px solid #cbd5e1;border-radius:7px;padding:10px;}
-QLineEdit:focus {border:2px solid #2563eb;}
-QPlainTextEdit {background:white;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-family:Consolas;}
-QTableWidget,QTreeWidget {background:white;border:1px solid #dce4ef;border-radius:8px;gridline-color:#e8edf4;alternate-background-color:#f8fafc;}
-QHeaderView::section {background:#eaf0f8;border:0;padding:12px;font-weight:600;}
-"""
+from theme import STYLE,apply_theme,nav_icon,ACCENT,SUCCESS,WARNING,DANGER,MUTED
+from dashboard_ui import Dashboard,TrackingDialog
+from tracking_core import Tracking,read_tracking,STATUSES
+from datetime import date
+from PySide6.QtGui import QColor,QBrush
+
 def label(text, name=None):
     x=QLabel(tr(text))
     if name: x.setObjectName(name)
@@ -316,49 +301,87 @@ class App(QMainWindow):
 
     def build_ui(self):
         self.setWindowTitle(tr("eMS | Engineering Master System {version}",version=VERSION))
-        base=QWidget(); self.setCentralWidget(base); row=QHBoxLayout(base); row.setContentsMargins(0,0,0,0)
-        side=QFrame(); side.setObjectName("sidebar"); side.setFixedWidth(230); nav=QVBoxLayout(side); nav.setContentsMargins(18,24,18,24)
-        brand=label("eMS"); brand.setStyleSheet("font-size:36px;font-weight:800;"); nav.addWidget(brand)
-        nav.addWidget(label("ENGINEERING MASTER SYSTEM")); nav.addSpacing(32)
-        self.projects_nav=button("Overview / Projects",lambda:self.pages.setCurrentIndex(0)); self.projects_nav.setCheckable(True); nav.addWidget(self.projects_nav)
-        nav.addWidget(button("Customer Database",self.open_customers))
-        self.guide_button=button("User Guide",lambda:open_guide(self)); nav.addWidget(self.guide_button)
-        self.standards_nav=button("Folder Standards",lambda:self.pages.setCurrentIndex(1)); self.standards_nav.setCheckable(True); nav.addWidget(self.standards_nav)
-        self.software_nav=button("Software Library",lambda:self.pages.setCurrentIndex(2));self.software_nav.setCheckable(True);nav.addWidget(self.software_nav)
-        group=QButtonGroup(side); group.setExclusive(True); group.addButton(self.projects_nav); group.addButton(self.standards_nav); group.addButton(self.software_nav); self.projects_nav.setChecked(True)
-        nav.addWidget(button("System Update",lambda:check(self))); nav.addWidget(button("Storage Settings",self.storage))
+        base=QWidget();self.setCentralWidget(base)
+        row=QHBoxLayout(base);row.setContentsMargins(0,0,0,0);row.setSpacing(0)
+        side=QFrame();side.setObjectName("sidebar");side.setFixedWidth(232)
+        nav=QVBoxLayout(side);nav.setContentsMargins(16,22,16,20);nav.setSpacing(5)
+        brand=label("eMS");brand.setStyleSheet("font-size:36px;font-weight:800;color:#f1f6ff;");nav.addWidget(brand)
+        brand_sub=label("Engineering Master System");brand_sub.setStyleSheet("font-size:11px;color:#9db1cc;");nav.addWidget(brand_sub);nav.addSpacing(26)
+        self.pages=QStackedWidget()
+        group=QButtonGroup(side);group.setExclusive(True)
+        def nav_section(title):
+            heading=label(title,"eyebrow");heading.setContentsMargins(10,0,0,2);nav.addWidget(heading)
+        def nav_button(title,icon,fn,page=None):
+            b=button(title,fn);b.setText(tr(title).replace("&","&&"));b.setIcon(nav_icon(icon));b.setIconSize(QSize(18,18))
+            if page is not None:b.setCheckable(True);group.addButton(b,page)
+            nav.addWidget(b);return b
+        nav_section("WORKSPACE")
+        self.overview_nav=nav_button("Overview","overview",lambda:self.pages.setCurrentIndex(3),3)
+        self.projects_nav=nav_button("Projects","projects",lambda:self.pages.setCurrentIndex(0),0)
+        nav_button("Customers","customers",self.open_customers)
+        nav.addSpacing(20);nav_section("SYSTEM")
+        self.standards_nav=nav_button("Folder Standards","standards",lambda:self.pages.setCurrentIndex(1),1)
+        self.software_nav=nav_button("Software Library","library",lambda:self.pages.setCurrentIndex(2),2)
+        self.settings_nav=nav_button("Storage & updates","settings",lambda:self.pages.setCurrentIndex(4),4)
+        self.guide_button=nav_button("User Guide","guide",lambda:open_guide(self))
         nav.addStretch()
-        nav.addWidget(label("Language"))
-        self.language_choice=QComboBox()
-        self.language_choice.addItem("English (EN)","en")
-        self.language_choice.addItem("Tiếng Việt (VI)","vi")
+        nav.addWidget(label("Language","eyebrow"))
+        self.language_choice=QComboBox();self.language_choice.addItem("English (EN)","en");self.language_choice.addItem("Tiếng Việt (VI)","vi")
         self.language_choice.setCurrentIndex(self.language_choice.findData(language()))
-        self.language_choice.currentIndexChanged.connect(self.change_language)
-        nav.addWidget(self.language_choice)
-        nav.addWidget(label(tr("VERSION {version}",version=VERSION))); row.addWidget(side)
-        self.pages=QStackedWidget(); row.addWidget(self.pages,1)
-        self.pages.currentChanged.connect(lambda index: (self.projects_nav,self.standards_nav,self.software_nav)[index].setChecked(True))
-        page=QWidget(); main=QVBoxLayout(page); main.setContentsMargins(32,28,32,28); main.setSpacing(18)
-        top=QHBoxLayout(); top.addWidget(label("Project workspace","title")); top.addStretch(); top.addWidget(button("+ Create project",self.new,True)); main.addLayout(top)
-        main.addWidget(label("Manage engineering projects, standards and project information in one workspace.","muted"))
-        cards=QHBoxLayout(); self.metrics=[]
-        for title in ["TOTAL PROJECTS","CUSTOMERS","FOLDER STANDARD"]:
-            card=QFrame(); card.setObjectName("card"); lay=QVBoxLayout(card); lay.setContentsMargins(20,16,20,16); lay.addWidget(label(title,"muted"))
-            value=label("0","title"); lay.addWidget(value); self.metrics.append(value); cards.addWidget(card)
-        main.addLayout(cards)
-        tools=QHBoxLayout(); tools.addWidget(label("All projects","title")); tools.addStretch()
-        self.search=QLineEdit(); self.search.setPlaceholderText(tr("Search projects...")); self.search.textChanged.connect(self.refresh); tools.addWidget(self.search); main.addLayout(tools)
-        actions=QHBoxLayout()
-        actions.addWidget(button("Open folder",self.open_project)); actions.addWidget(button("Browse project",self.browse_project)); actions.addWidget(button("Site Management",self.open_site)); actions.addWidget(button("Project Software",self.open_software)); legacy=QPushButton(tr("Legacy tools")); menu=QMenu(legacy);menu.addAction(tr("Simulation"),self.open_simulation);menu.addAction(tr("CAD"),self.open_cad);legacy.setMenu(menu);actions.addWidget(legacy); actions.addWidget(button("Refresh",self.refresh)); actions.addStretch(); main.addLayout(actions)
-        self.table=QTableWidget(0,5); self.table.setHorizontalHeaderLabels([tr(x) for x in ["Project code","Project name","Customer","Factory","Plant"]])
-        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows); self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.table.setAlternatingRowColors(True); self.table.verticalHeader().hide(); self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        self.table.cellDoubleClicked.connect(lambda *_:self.open_project()); main.addWidget(self.table,1)
-        self.status=label("","muted"); main.addWidget(self.status); self.pages.addWidget(page)
-        standards=FolderStandardsPage(); self.standard_picker=standards.profile_picker; self.pages.addWidget(standards)
+        self.language_choice.currentIndexChanged.connect(self.change_language);nav.addWidget(self.language_choice)
+        version=label("eMS  v"+VERSION,"muted");version.setStyleSheet("font-size:12px;color:#91a7c2;");nav.addWidget(version)
+        row.addWidget(side);row.addWidget(self.pages,1)
+        self.pages.currentChanged.connect(lambda index:group.button(index).setChecked(True) if group.button(index) else None)
+        page=QWidget();main=QVBoxLayout(page);main.setContentsMargins(28,24,28,22);main.setSpacing(14)
+        top=QHBoxLayout();heading=QVBoxLayout();heading.setSpacing(3);heading.addWidget(label("Projects","title"))
+        self.project_count=label("","muted");heading.addWidget(self.project_count)
+        top.addLayout(heading,1);top.addWidget(button("Refresh",self.refresh));top.addWidget(button("+ Create project",self.new,True));main.addLayout(top)
+        tools=QHBoxLayout();self.search=QLineEdit();self.search.setClearButtonEnabled(True);self.search.setPlaceholderText(tr("Search projects..."));self.search.textChanged.connect(self.render_projects);tools.addWidget(self.search,1)
+        self.status_filter=QComboBox();self.status_filter.addItem(tr("All statuses"),None);self.status_filter.addItem(tr("Not configured"),"")
+        for status in STATUSES:self.status_filter.addItem(tr(status),status)
+        self.status_filter.currentIndexChanged.connect(self.render_projects);tools.addWidget(self.status_filter)
+        main.addLayout(tools)
+        self.table=QTableWidget(0,6);self.table.setObjectName("projectTable")
+        self.table.setHorizontalHeaderLabels([tr(x) for x in ["Project code","Project name","Customer","Stage","Project status","Deadline"]])
+        self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows);self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers);self.table.setAlternatingRowColors(True);self.table.verticalHeader().hide()
+        self.table.verticalHeader().setDefaultSectionSize(43);self.table.setShowGrid(False)
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.table.horizontalHeader().setSectionResizeMode(0,QHeaderView.ResizeMode.Interactive);self.table.setColumnWidth(0,125)
+        self.table.horizontalHeader().setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
+        for col,width in ((2,155),(3,133),(4,145),(5,120)):
+            self.table.horizontalHeader().setSectionResizeMode(col,QHeaderView.ResizeMode.Interactive);self.table.setColumnWidth(col,width)
+        self.table.cellDoubleClicked.connect(lambda *_:self.open_project());main.addWidget(self.table,1)
+        detail=QFrame();detail.setObjectName("card");d=QVBoxLayout(detail);d.setContentsMargins(16,12,16,12);d.setSpacing(10)
+        info=QHBoxLayout();self.project_detail=label("Select a project first.","section");info.addWidget(self.project_detail,1)
+        self.tracking_button=button("Edit tracking",self.edit_tracking,True);info.addWidget(self.tracking_button);d.addLayout(info)
+        self.project_location=label("","muted");self.project_location.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse);d.addWidget(self.project_location)
+        actions=QHBoxLayout();self.project_actions=[]
+        for title,fn in (("Open folder",self.open_project),("Browse project",self.browse_project),("Site Management",self.open_site),("Project Software",self.open_software)):
+            b=button(title,fn);actions.addWidget(b);self.project_actions.append(b)
+        legacy=QPushButton(tr("Legacy tools"));menu=QMenu(legacy);menu.addAction(tr("Simulation"),self.open_simulation);menu.addAction(tr("CAD"),self.open_cad);legacy.setMenu(menu);actions.addWidget(legacy);self.project_actions.append(legacy)
+        actions.addStretch();d.addLayout(actions);main.addWidget(detail)
+        self.status=label("","muted");main.addWidget(self.status);self.pages.addWidget(page)
+        self.table.itemSelectionChanged.connect(self.show_project_detail)
+        standards=FolderStandardsPage();self.standard_picker=standards.profile_picker;self.pages.addWidget(standards)
         self.software_page=SoftwareLibraryPage();self.pages.addWidget(self.software_page)
-        self.pages.currentChanged.connect(lambda index:self.software_page.reload() if index==2 else None)
-        self.refresh()
+        self.dashboard=Dashboard(self.new,self.refresh,lambda:self.pages.setCurrentIndex(0),self.reveal_project);self.pages.addWidget(self.dashboard)
+        settings=QWidget();settings_layout=QVBoxLayout(settings);settings_layout.setContentsMargins(28,24,28,24);settings_layout.setSpacing(16)
+        settings_layout.addWidget(label("Storage & updates","title"))
+        settings_layout.addWidget(label("Manage project storage and application updates.","muted"))
+        for title,description,btn,fn in (
+            ("Project storage","Choose a local folder or OneDrive folder containing eMS projects.","Change storage location",self.storage),
+            ("System Update","Check for a verified stable release and install it.","Check for updates",lambda:check(self)),
+        ):
+            shell=QFrame();shell.setObjectName("card");box=QVBoxLayout(shell);box.setContentsMargins(20,18,20,18)
+            box.addWidget(label(title,"section"));box.addWidget(label(description,"muted"))
+            if title=="Project storage":
+                self.storage_path=label("","muted");self.storage_path.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse);box.addWidget(self.storage_path)
+            else:box.addWidget(label(tr("VERSION {version}",version=VERSION),"muted"))
+            line=QHBoxLayout();line.addWidget(button(btn,fn,True));line.addStretch();box.addLayout(line);settings_layout.addWidget(shell)
+        settings_layout.addStretch();self.pages.addWidget(settings)
+        self.pages.currentChanged.connect(lambda index:self.software_page.reload() if index==2 else self.refresh() if index==3 else None)
+        self.project_rows=[];self.project_warnings=[];self.refresh();self.pages.setCurrentIndex(3)
 
     def change_language(self):
         selected=self.language_choice.currentData()
@@ -374,6 +397,7 @@ class App(QMainWindow):
         # Rebuild only the UI; keep the live window, storage and selected project.
         page=self.pages.currentIndex()
         search=self.search.text()
+        status_filter=self.status_filter.currentData()
         project=self.table.item(self.table.currentRow(),0) if self.table.currentRow()>=0 else None
         selected_path=project.data(Qt.ItemDataRole.UserRole) if project else None
         profile=self.standard_picker.currentData()
@@ -381,6 +405,7 @@ class App(QMainWindow):
         self.build_ui()
         self.pages.setCurrentIndex(page)
         self.search.setText(search)
+        self.status_filter.setCurrentIndex(self.status_filter.findData(status_filter))
         self.standard_picker.setCurrentIndex(self.standard_picker.findData(profile))
         for i in range(self.table.rowCount()):
             if self.table.item(i,0).data(Qt.ItemDataRole.UserRole)==selected_path:
@@ -394,20 +419,84 @@ class App(QMainWindow):
                 save_settings(p); self.root=Path(p); self.refresh()
             except (OSError,ValueError) as exc: QMessageBox.warning(self,tr("Storage settings"),tr(str(exc)))
     def refresh(self):
-        if not hasattr(self,"table"): return
-        projects=[]; warnings=[]
+        if not hasattr(self,"table"):return
+        projects=[];warnings=[]
         if self.root and self.root.is_dir():
-            try: projects,warnings=scan_projects(self.root)
-            except OSError as exc: warnings=[str(exc)]
-        self.metrics[0].setText(str(len(projects))); self.metrics[1].setText(str(len({d.get("Customer Code","") for _,d in projects}))); self.metrics[2].setText(tr("{count} sections",count=len(profile_tree(GUIDE_PROFILE))))
-        self.table.setRowCount(0)
-        for p,d in projects:
-            vals=[str(d.get(k,"")) for k in ("Project Code","Project Name","Customer Name","Factory","Plant")]
-            if self.search.text().lower() not in " ".join(vals).lower(): continue
-            i=self.table.rowCount(); self.table.insertRow(i)
+            try:projects,warnings=scan_projects(self.root)
+            except OSError as exc:warnings=[str(exc)]
+        self.project_rows=[]
+        for path,data in projects:
+            try:tracking,_=read_tracking(path)
+            except (OSError,ValueError) as exc:
+                tracking=Tracking();warnings.append(f"{path.name}: {tr(str(exc))}")
+            self.project_rows.append((path,data,tracking))
+        self.project_warnings=warnings
+        self.dashboard.refresh(self.project_rows,self.root,warnings)
+        self.storage_path.setText(str(self.root or tr("Not configured")))
+        self.render_projects()
+
+    def current_project(self):
+        i=self.table.currentRow()
+        if i<0 or not self.table.selectedItems():return None
+        item=self.table.item(i,0)
+        return item.data(Qt.ItemDataRole.UserRole) if item else None
+
+    def render_projects(self,*_):
+        if not hasattr(self,"project_rows") or not hasattr(self,"table"):return
+        selected=self.current_project();query=self.search.text().strip().casefold();status_filter=self.status_filter.currentData()
+        self.table.blockSignals(True);self.table.setRowCount(0)
+        selected_row=-1
+        for path,data,tracking in self.project_rows:
+            raw=[str(data.get(k,"")) for k in ("Project Code","Project Name","Customer Name","Factory","Plant","Line","Customer Code")]
+            if status_filter is not None and tracking.status!=status_filter:continue
+            vals=[*raw[:3],tr(tracking.stage) if tracking.stage else "—",
+                  tr(tracking.status) if tracking.status else tr("Not configured"),
+                  tracking.deadline.strftime("%d/%m/%Y") if tracking.deadline else "—"]
+            if query not in " ".join(raw+vals).casefold():continue
+            i=self.table.rowCount();self.table.insertRow(i)
             for j,v in enumerate(vals):
-                item=QTableWidgetItem(v); item.setData(Qt.ItemDataRole.UserRole,str(p)); self.table.setItem(i,j,item)
-        self.status.setText(tr("Storage: {path}   |   {count} visible projects",path=str(self.root or tr("Not configured")),count=self.table.rowCount())+(" | "+ "; ".join(warnings) if warnings else ""))
+                item=QTableWidgetItem(v);item.setData(Qt.ItemDataRole.UserRole,str(path));item.setToolTip(v)
+                if j==0:
+                    f=item.font();f.setBold(True);item.setFont(f);item.setForeground(QBrush(QColor(ACCENT)))
+                elif j==4:
+                    color={"In progress":SUCCESS,"On hold":WARNING,"Waiting handover":ACCENT,"Completed":SUCCESS}.get(tracking.status,MUTED)
+                    item.setForeground(QBrush(QColor(color)))
+                elif j==5 and tracking.deadline and tracking.status and tracking.status!="Completed":
+                    if tracking.deadline<date.today():item.setForeground(QBrush(QColor(DANGER)))
+                self.table.setItem(i,j,item)
+            if str(path)==selected:selected_row=i
+        if selected_row>=0:self.table.selectRow(selected_row)
+        elif self.table.rowCount():self.table.selectRow(0)
+        self.table.blockSignals(False)
+        self.project_count.setText(tr("{count} projects in selected storage",count=len(self.project_rows)))
+        self.status.setText(tr("Storage: {path}   |   {count} visible projects",path=str(self.root or tr("Not configured")),count=self.table.rowCount())+(" | "+"; ".join(self.project_warnings) if self.project_warnings else ""))
+        self.show_project_detail()
+
+    def show_project_detail(self,*_):
+        selected=self.current_project()
+        entry=next((x for x in self.project_rows if str(x[0])==selected),None)
+        for b in (*self.project_actions,self.tracking_button):b.setEnabled(entry is not None)
+        if not entry:
+            self.project_detail.setText(tr("Select a project first."));self.project_location.clear();return
+        path,data,tracking=entry
+        self.project_detail.setText(str(data.get("Project Code",""))+"  ·  "+str(data.get("Project Name","")))
+        values=[str(data.get(k,"")) for k in ("Customer Name","Factory","Plant","Line") if data.get(k)]
+        self.project_location.setText("  /  ".join(values)+"   |   "+str(path));self.project_location.setToolTip(str(path))
+
+    def reveal_project(self,path):
+        self.search.clear();self.status_filter.setCurrentIndex(0);self.pages.setCurrentIndex(0)
+        for i in range(self.table.rowCount()):
+            if self.table.item(i,0).data(Qt.ItemDataRole.UserRole)==str(path):
+                self.table.selectRow(i);self.table.scrollToItem(self.table.item(i,0));break
+
+    def edit_tracking(self):
+        selected=self.current_project()
+        entry=next((x for x in self.project_rows if str(x[0])==selected),None)
+        if entry:
+            try:
+                if TrackingDialog(self,entry[0],entry[1]).exec():self.refresh()
+            except (OSError,ValueError) as exc:QMessageBox.warning(self,"eMS",tr(str(exc)))
+
     def open_project(self):
         i=self.table.currentRow()
         if i>=0:
@@ -464,7 +553,7 @@ class App(QMainWindow):
             self.root=w.root
             try: save_settings(self.root)
             except (OSError,ValueError) as exc: QMessageBox.warning(self,tr("Storage settings"),tr(str(exc)))
-            self.refresh()
+            self.refresh();self.reveal_project(w.result_path)
             QMessageBox.information(self,tr("Project created"),str(w.result_path))
 def smoke_test():
     """Exercise language switching and dialogs on the packaged Windows app.
@@ -639,9 +728,9 @@ if __name__=="__main__":
         sys.exit(0)
     if "--smoke-test" in sys.argv:
         os.environ.setdefault("QT_QPA_PLATFORM","offscreen")
-        app=QApplication([sys.argv[0]])
+        app=QApplication([sys.argv[0]]);apply_theme(app)
         smoke_test()
         sys.exit(0)
-    app=QApplication(sys.argv); app.setStyle("Fusion"); app.setStyleSheet(STYLE)
+    app=QApplication(sys.argv);apply_theme(app)
     window=App(); window.show(); sys.exit(app.exec())
 
