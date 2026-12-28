@@ -1,8 +1,9 @@
 """Software library, editable nested folder templates, and project selector."""
 from pathlib import Path
 import json
+import unicodedata
 from PySide6.QtCore import Qt,QUrl,Signal,QSize,QRectF
-from PySide6.QtGui import QDesktopServices,QBrush,QColor,QPainter,QPen,QFont
+from PySide6.QtGui import QDesktopServices,QBrush,QColor,QPainter,QPen,QFont,QFontMetrics,QTextLayout,QTextOption
 from PySide6.QtWidgets import (
     QWidget,QDialog,QVBoxLayout,QHBoxLayout,QFormLayout,QLabel,QLineEdit,QPlainTextEdit,
     QPushButton,QComboBox,QTreeWidget,QTreeWidgetItem,QTableWidget,QTableWidgetItem,
@@ -10,6 +11,7 @@ from PySide6.QtWidgets import (
     QListWidget,QListWidgetItem,QListView,QStyledItemDelegate,QStyle,QFrame
 )
 from i18n import tr
+from software_catalog import tool_kind
 from software_core import (TARGETS,TEAMS,INFO,Template,Selection,normalize_templates,
     normalize_selections,load_library,save_library,serialize,decode,default_templates,
     list_environments,add_environments,plan,checked_root)
@@ -47,6 +49,17 @@ def target_team(target):
 def template_order(template):
     return (TARGET_ORDER[template.target],template.software.casefold())
 
+def search_text(value):
+    value=unicodedata.normalize("NFKD",value.casefold())
+    return "".join(c for c in value if not unicodedata.combining(c)).replace("đ","d")
+
+def template_matches(template,query):
+    kind=tool_kind(template)
+    haystack=search_text(" ".join((template.software,template.folder,template.description,
+        tr(template.description),kind,tr(kind))))
+    return all(token in haystack for token in search_text(query).split())
+
+
 SECTION_STYLE = """
 QTabBar#softwareTeamTabs::tab {
     background: #1a293d; color: #b5c5da; border: 1px solid #34455e;
@@ -68,7 +81,7 @@ class SoftwareSections(QWidget):
     changed=Signal()
     def __init__(self,parent=None,selection_mode=False):
         super().__init__(parent);self.selection_mode=selection_mode
-        self._counts={};self._chosen={};self._last={}
+        self._counts={};self._chosen={};self._last={};self._kinds={};self._last_kind={}
         self.setStyleSheet(SECTION_STYLE)
         layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0);layout.setSpacing(8)
         self.team_tabs=QTabBar();self.team_tabs.setObjectName("softwareTeamTabs")
@@ -77,24 +90,48 @@ class SoftwareSections(QWidget):
         for team in TEAMS:
             i=self.team_tabs.addTab(team_label(team));self.team_tabs.setTabData(i,team)
         layout.addWidget(self.team_tabs)
-        row=QHBoxLayout();row.setSpacing(8)
         self.area_tabs=QTabBar();self.area_tabs.setObjectName("softwareAreaTabs")
         self.area_tabs.setAccessibleName(tr("Software area"));self.area_tabs.setExpanding(False);self.area_tabs.setDrawBase(False)
         self.area_tabs.setUsesScrollButtons(True);self.area_tabs.setElideMode(Qt.TextElideMode.ElideNone)
-        row.addWidget(self.area_tabs,1)
+        layout.addWidget(self.area_tabs)
+        row=QHBoxLayout();row.setSpacing(8)
+        self.kind_combo=QComboBox();self.kind_combo.setAccessibleName(tr("Tool type"))
+        self.kind_combo.setMinimumWidth(215);self.kind_combo.setMaximumWidth(335)
+        row.addWidget(self.kind_combo)
         self.search=QLineEdit();self.search.setClearButtonEnabled(True)
-        self.search.setPlaceholderText(tr("Search this software area..."))
-        self.search.setAccessibleName(tr("Search this software area..."))
-        self.search.setMinimumWidth(210);self.search.setMaximumWidth(270);row.addWidget(self.search)
+        self.search.setPlaceholderText(tr("Search software, vendor or tool type..."))
+        self.search.setAccessibleName(tr("Search software, vendor or tool type..."))
+        row.addWidget(self.search,1)
         layout.addLayout(row)
         self.team_tabs.currentChanged.connect(self._team_changed)
         self.area_tabs.currentChanged.connect(self._area_changed)
+        self.kind_combo.currentIndexChanged.connect(self._kind_changed)
         self._team_changed()
 
     def team(self):
         return self.team_tabs.tabData(self.team_tabs.currentIndex())
     def target(self):
         return self.area_tabs.tabData(self.area_tabs.currentIndex())
+    def kind(self):
+        return self.kind_combo.currentData()
+    def reset_kind(self):
+        self.kind_combo.setCurrentIndex(0)
+    def matches(self,template):
+        return (self.target()==template.target and
+                (not self.kind() or self.kind()==tool_kind(template)) and
+                template_matches(template,self.search.text()))
+    def _sync_kinds(self):
+        target=self.target()
+        kinds=self._kinds.get(target,{})
+        self.kind_combo.blockSignals(True);self.kind_combo.clear()
+        self.kind_combo.addItem(tr("All tool types"),None)
+        for kind,count in sorted(kinds.items(),key=lambda kv:tr(kv[0]).casefold()):
+            self.kind_combo.addItem(f"{tr(kind)} ({count})",kind)
+        index=self.kind_combo.findData(self._last_kind.get(target))
+        self.kind_combo.setCurrentIndex(max(0,index));self.kind_combo.blockSignals(False)
+    def _kind_changed(self,*_):
+        if self.target():self._last_kind[self.target()]=self.kind()
+        self.changed.emit()
     def _team_changed(self,*_):
         team=self.team();self.area_tabs.blockSignals(True)
         while self.area_tabs.count():self.area_tabs.removeTab(0)
@@ -104,11 +141,12 @@ class SoftwareSections(QWidget):
         current=self._last.get(team)
         index=next((i for i in range(self.area_tabs.count()) if self.area_tabs.tabData(i)==current),0)
         self.area_tabs.setCurrentIndex(index);self.area_tabs.blockSignals(False)
+        self.area_tabs.setVisible(self.area_tabs.count()>1)
         if self.target():self._last[team]=self.target()
-        self._labels();self.changed.emit()
+        self._labels();self._sync_kinds();self.changed.emit()
     def _area_changed(self,*_):
         if self.target():self._last[self.team()]=self.target()
-        self.changed.emit()
+        self._sync_kinds();self.changed.emit()
     def choose(self,target):
         """Select a stable target, even if the library contains no templates."""
         team=target_team(target)
@@ -117,11 +155,12 @@ class SoftwareSections(QWidget):
         for i in range(self.area_tabs.count()):
             if self.area_tabs.tabData(i)==target:self.area_tabs.setCurrentIndex(i);break
     def update_counts(self,templates,selected_keys=()):
-        chosen=set(selected_keys);self._counts={target:0 for target in TARGETS};self._chosen={target:0 for target in TARGETS}
+        chosen=set(selected_keys);self._counts={target:0 for target in TARGETS};self._chosen={target:0 for target in TARGETS};self._kinds={target:{} for target in TARGETS}
         for t in templates:
             self._counts[t.target]+=1
+            kind=tool_kind(t);counts=self._kinds[t.target];counts[kind]=counts.get(kind,0)+1
             if t.key in chosen:self._chosen[t.target]+=1
-        self._labels()
+        self._labels();self._sync_kinds()
     def _labels(self):
         for i in range(self.team_tabs.count()):
             team=self.team_tabs.tabData(i)
@@ -300,7 +339,23 @@ class SoftwareTileDelegate(QStyledItemDelegate):
             painter.setPen(Qt.PenStyle.NoPen);painter.setBrush(QColor("#6399ff"));painter.drawEllipse(dot)
         name_rect=QRectF(rect.left()+13,rect.top()+47,rect.width()-26,rect.height()-51)
         f.setPixelSize(13);f.setBold(True);painter.setFont(f);painter.setPen(QColor("#e7eef8"))
-        painter.drawText(name_rect,Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignTop|Qt.TextFlag.TextWordWrap,name)
+        layout=QTextLayout(name,f)
+        opt=QTextOption();opt.setWrapMode(QTextOption.WrapMode.WrapAtWordBoundaryOrAnywhere);layout.setTextOption(opt)
+        layout.beginLayout();lines=[];height=0.
+        while True:
+            line=layout.createLine()
+            if not line.isValid():break
+            line.setLineWidth(name_rect.width())
+            if height+line.height()>name_rect.height():break
+            lines.append((line.textStart(),line.textLength(),height,line.height()))
+            height+=line.height()
+        layout.endLayout()
+        for i,(start,length,y,h) in enumerate(lines):
+            value=name[start:start+length].strip()
+            if i==len(lines)-1 and start+length<len(name):
+                value=QFontMetrics(f).elidedText(name[start:],Qt.TextElideMode.ElideRight,int(name_rect.width()))
+            painter.drawText(QRectF(name_rect.left(),name_rect.top()+y,name_rect.width(),h),
+                             Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter,value)
         if focus:
             painter.setBrush(Qt.BrushStyle.NoBrush);painter.setPen(QPen(QColor("#6399ff"),1,Qt.PenStyle.DotLine))
             painter.drawRoundedRect(rect.adjusted(3,3,-3,-3),9,9)
@@ -319,13 +374,13 @@ class SoftwareCards(QListWidget):
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
         self.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.setItemDelegate(SoftwareTileDelegate(self))
-        self.setGridSize(QSize(166,100));self.setMinimumWidth(200)
+        self.setGridSize(QSize(166,116));self.setMinimumWidth(200)
 
     def resizeEvent(self,event):
         super().resizeEvent(event)
         width=max(1,self.viewport().width())
         columns=max(1,min(5,width//155))
-        size=QSize(width//columns,100)
+        size=QSize(width//columns,116)
         if size!=self.gridSize():self.setGridSize(size)
 
 class SoftwareLibraryPage(QWidget):
@@ -387,12 +442,11 @@ class SoftwareLibraryPage(QWidget):
         if key and restore_area:
             chosen=next((t for t in self.templates if t.key==key),None)
             if chosen:
-                self.search.clear();self.sections.choose(chosen.target)
+                self.search.clear();self.sections.choose(chosen.target);self.sections.reset_kind()
         self.filter(key=key)
 
     def visible_templates(self):
-        target=self.sections.target();q=self.search.text().strip().casefold()
-        return [t for t in self.templates if target==t.target and q in " ".join((t.software,t.folder,t.description)).casefold()]
+        return [t for t in self.templates if self.sections.matches(t)]
 
     def filter(self,*_,key=None):
         old=self.current()
@@ -402,7 +456,7 @@ class SoftwareLibraryPage(QWidget):
         selected=0
         for i,t in enumerate(visible):
             item=QListWidgetItem(t.software);item.setData(ROLE,t);item.setData(ROLE+1,t.team)
-            item.setToolTip(t.software+"\n"+str(t.relative).replace("\\","/"));self.cards.addItem(item)
+            item.setToolTip(t.software+"\n"+tr(tool_kind(t))+"\n"+str(t.relative).replace("\\","/"));self.cards.addItem(item)
             if t.key==key:selected=i
         if visible:self.cards.setCurrentRow(selected)
         self.cards.blockSignals(False)
@@ -423,6 +477,7 @@ class SoftwareLibraryPage(QWidget):
         if not t:
             self.selected.setText(tr("Select a software template"));self.destination.clear();self.description.clear();return
         self.selected.setText(t.software)
+        self.area.setText(self.area.text()+"  ·  "+tr(tool_kind(t)))
         self.destination.setText(str(t.relative).replace("\\","/"))
         self.description.setText(tr(t.description) if t.description else "")
         root=preview_node(self.tree,t,short=True)
@@ -525,16 +580,15 @@ class SoftwareDialog(QDialog):
             self.table.insertRow(i)
             check=QTableWidgetItem();check.setFlags(READ_ONLY|Qt.ItemFlag.ItemIsUserCheckable)
             check.setCheckState(CHECKED if t.key in chosen else UNCHECKED);self.table.setItem(i,0,check)
-            item=QTableWidgetItem(t.software);item.setFlags(READ_ONLY);self.table.setItem(i,1,item)
+            item=QTableWidgetItem(t.software);item.setFlags(READ_ONLY);item.setToolTip(tr(tool_kind(t))+"\n"+tr(t.description));self.table.setItem(i,1,item)
             item=QTableWidgetItem(chosen[t.key].version if t.key in chosen else "")
             self.table.setItem(i,2,item)
-        self.table.blockSignals(False);self.filter();self.update_preview()
+        self.table.blockSignals(False);self.update_preview();self.filter()
 
     def filter(self,*_):
-        target=self.sections.target();q=self.search.text().strip().casefold()
         visible=0
         for i,t in enumerate(self.templates):
-            show=target==t.target and q in " ".join((t.software,t.folder)).casefold()
+            show=self.sections.matches(t)
             self.table.setRowHidden(i,not show)
             visible+=int(show)
         self.filter_status.setText(tr("No matching software in this area."))

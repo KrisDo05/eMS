@@ -9,6 +9,7 @@ from PySide6.QtCore import Qt
 from i18n import set_language
 from software_core import TARGETS,TEAMS,Template,Selection,default_templates
 from software_ui import SoftwareDialog,SoftwareLibraryPage,ROLE
+from software_catalog import tool_kind
 from project_core import create_project,GUIDE_PROFILE
 from test_project_v2 import DATA
 
@@ -49,12 +50,39 @@ class SoftwareAreasTest(unittest.TestCase):
                 self.assertEqual(w.current().target,target)
         w.sections.choose("PROG / Robot")
         self.assertEqual(w.sections.area_tabs.count(),6)
-        self.assertEqual(len(self.visible(w)),6)
+        self.assertEqual(len(self.visible(w)),sum(t.target=="PROG / Robot" for t in self.catalog))
         w.search.setText("ABB")
         self.assertEqual([t.software for t in self.visible(w)],["ABB RobotStudio"])
         w.search.setText("nonexistent-123")
         self.assertIsNone(w.current());self.assertFalse(w.edit_button.isEnabled())
         w.search.clear();self.assertTrue(w.edit_button.isEnabled())
+
+    def test_tool_types_and_accent_insensitive_search(self):
+        w=self.make(SoftwareLibraryPage)
+        w.sections.choose("PROG / PLC")
+        index=w.sections.kind_combo.findData("Motion / drive")
+        self.assertGreater(index,0);w.sections.kind_combo.setCurrentIndex(index)
+        self.assertTrue(self.visible(w))
+        self.assertEqual({tool_kind(t) for t in self.visible(w)},{"Motion / drive"})
+        w.search.setText("bien tan")
+        self.assertTrue(self.visible(w))
+        w.search.setText("Mitsubishi MR")
+        self.assertTrue(any(t.software=="Mitsubishi MR Configurator2" for t in self.visible(w)))
+        w.search.clear();w.sections.choose("PROG / Vision")
+        self.assertIsNone(w.sections.kind())
+        w.sections.choose("PROG / PLC");self.assertEqual(w.sections.kind(),"Motion / drive")
+
+    def test_picker_type_filter_keeps_hidden_checked_software(self):
+        w=self.make(SoftwareDialog,None)
+        w.sections.choose("PROG / PLC")
+        kind=w.sections.kind_combo.findData("Motion / drive")
+        w.sections.kind_combo.setCurrentIndex(kind)
+        t=self.choose(w,"PROG / PLC","Siemens SINAMICS Startdrive","V19")
+        w.sections.kind_combo.setCurrentIndex(w.sections.kind_combo.findData("Safety configuration"))
+        self.assertNotIn(t,self.visible(w))
+        other=self.choose(w,"PROG / PLC","SICK Safety Designer","V3")
+        self.assertEqual(set(w.selection()),{Selection(t,"V19"),Selection(other,"V3")})
+        self.assertTrue(w.apply_button.isEnabled())
 
     def test_cards_reflow_and_keep_selected_template(self):
         w=self.make(SoftwareLibraryPage)
@@ -101,8 +129,8 @@ class SoftwareAreasTest(unittest.TestCase):
         self.assertEqual(len(w.selection()),3)
         w.sections.choose("PROG / HMI")
         self.assertEqual(w.table.item(self.row(w,b.target,b.software),2).text(),"V19")
-        self.assertIn("(1/5)",w.sections.area_tabs.tabText(w.sections.area_tabs.currentIndex()))
-        self.assertIn("(3/32)",w.sections.team_tabs.tabText(w.sections.team_tabs.currentIndex()))
+        self.assertIn(f"(1/{sum(t.target=='PROG / HMI' for t in self.catalog)})",w.sections.area_tabs.tabText(w.sections.area_tabs.currentIndex()))
+        self.assertIn(f"(3/{sum(t.team=='PROG' for t in self.catalog)})",w.sections.team_tabs.tabText(w.sections.team_tabs.currentIndex()))
         team=w.preview.topLevelItem(0)
         self.assertTrue(team.text(0).startswith("PROG"))
         self.assertEqual(team.childCount(),3)

@@ -3,7 +3,7 @@ from pathlib import Path
 from unittest.mock import patch
 from project_core import create_project, GUIDE_PROFILE, LEGACY_PROFILE, profile_tree
 from software_core import (Template,Selection,TARGETS,INFO,default_templates,normalize_templates,
-    normalize_selections,load_library,save_library,serialize,decode,add_environments,list_environments)
+    normalize_selections,load_library,save_library,serialize,decode,add_environments,list_environments,base_templates,expanded_templates,CATALOG_REVISION)
 from test_project_v2 import DATA
 from openpyxl import load_workbook
 
@@ -16,7 +16,9 @@ class SoftwareTest(unittest.TestCase):
         return create_project(self.root,DATA,profile,False,software_environments=selections)
     def test_catalog_all_teams_and_targets(self):
         templates=default_templates()
-        self.assertEqual(len(templates),93)
+        self.assertEqual(len(base_templates()),93)
+        self.assertGreaterEqual(len(templates),600)
+        self.assertEqual(len(templates),len(base_templates())+len(expanded_templates()))
         self.assertEqual({t.target for t in templates},set(TARGETS))
         self.assertEqual(len({t.key for t in templates}),len(templates))
         self.assertEqual(decode(serialize(templates)),templates)
@@ -27,6 +29,48 @@ class SoftwareTest(unittest.TestCase):
         save_library([item],self.lib)
         self.assertEqual(load_library(self.lib),[item.validate()])
         save_library([],self.lib);self.assertEqual(load_library(self.lib),[])
+    def test_upgrade_adds_only_new_catalog_without_overwriting_or_reviving_deleted_entry(self):
+        old=base_templates()
+        user=Template(old[0].software,old[0].target,old[0].folder,("My_Folder",),"User description").validate()
+        removed=old[1]
+        additions=expanded_templates()
+        # One conflicting new name with a user-defined folder, and one conflicting path.
+        conflict_name=Template(additions[0].software,additions[0].target,"User_Folder",("Mine",)).validate()
+        conflict_path=Template("User alternative",additions[1].target,additions[1].folder,("Mine",)).validate()
+        original=[user,*old[2:],conflict_name,conflict_path]
+        raw=serialize(original);raw.pop("catalog_revision")
+        self.lib.write_text(json.dumps(raw),encoding="utf-8")
+        before=self.lib.read_bytes()
+        merged=load_library(self.lib)
+        self.assertEqual(self.lib.read_bytes(),before)
+        self.assertEqual(merged[:len(original)],original)
+        self.assertNotIn(removed,merged);self.assertNotIn(additions[0],merged);self.assertNotIn(additions[1],merged)
+        self.assertEqual(len(merged),len(original)+len(additions)-2)
+        deleted_new=additions[2]
+        save_library([t for t in merged if t.key!=deleted_new.key],self.lib)
+        self.assertEqual(json.loads(self.lib.read_text())["catalog_revision"],CATALOG_REVISION)
+        self.assertNotIn(deleted_new,load_library(self.lib))
+
+    def test_future_catalog_not_overwritten(self):
+        data=serialize([]);data["catalog_revision"]=CATALOG_REVISION+1
+        self.lib.write_text(json.dumps(data),encoding="utf-8");before=self.lib.read_bytes()
+        with self.assertRaises(ValueError):load_library(self.lib)
+        with self.assertRaises(ValueError):save_library([],self.lib)
+        self.assertEqual(self.lib.read_bytes(),before)
+
+    def test_expanded_catalog_templates_create_real_project(self):
+        by_name={t.software:t for t in expanded_templates()}
+        names=("Siemens SINAMICS Startdrive","Pilz PNOZmulti Configurator","Cognex In-Sight Vision Suite",
+               "OMRON FLOW Core","Siemens SIMATIC PCS 7","Siemens PRONETA","ANSYS Fluent","KiCad")
+        selections=[Selection(by_name[name],"Customer version") for name in names]
+        project=self.make(selections)
+        self.assertEqual(len(list_environments(project)),len(names))
+        for sel in selections:
+            dest=project/sel.template.relative
+            self.assertTrue((dest/INFO).is_file())
+            self.assertEqual(json.loads((dest/INFO).read_text())["version"],sel.version)
+            for rel in sel.template.folders:self.assertTrue((dest/rel).is_dir())
+
     def test_corrupt_library_not_overwritten(self):
         self.lib.write_text("broken",encoding="utf-8")
         with self.assertRaises(ValueError):load_library(self.lib)

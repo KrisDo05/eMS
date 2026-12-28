@@ -1,6 +1,6 @@
 # eMS — Engineering Master System
 
-**2.5.4** — Windows desktop application.
+**2.5.5** — Windows desktop application.
 
 ## Run locally
 
@@ -157,3 +157,11 @@ The Software Library now displays responsive software cards with team-colored mo
 - Overview reads real eMS projects: total, confirmed in-progress, upcoming deadlines within 14 days (including today), waiting for handover and overdue open projects. Unknown statuses are not counted as active; completed projects do not appear in open-stage/deadline totals. Stage bars represent the proportion of known open-stage projects.
 - The Projects page has searchable project metadata, a status filter, selected-project actions, and an optional tracking editor (stage, status, deadline). The editor writes a separate `eMS_Tracking.json` in the existing Project Info folder only on Save, rejects malformed/stale tracking data, and preserves original project.json, Excel, existing folders and software templates. Existing projects remain untracked until configured.
 - Dates shown in the dashboard use the local computer date; deadlines and statuses are manually maintained, not inferred from folders. No demo projects are installed.
+
+## v2.5.5 — Expanded automation software library
+
+- 611 software folder templates (540 distinct tool names), including the original 93 presets and 518 additions across all engineering teams.
+- 30 tool types, with a type filter in both the library and project creation picker. Search includes Vietnamese descriptions, folder names, and tool types.
+- Broader PLC/PAC, HMI, SCADA, robot, vision, AGV/AMR, motion/drive, safety, network/OPC/IIoT, DCS, MES, simulation, layout, mechanical design, and electrical design catalogs.
+- Existing custom libraries receive only new presets, with user definitions taking priority. Once saved, deleted presets stay deleted. Existing project folders are not migrated or changed.
+- These are storage templates, including legacy products, suite modules and SDKs, not bundled engineering applications or guaranteed native project formats. Versions remain project-specific metadata in Software_Info.json.

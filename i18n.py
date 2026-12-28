@@ -491,3 +491,16 @@ VI.update({
 })
 
 VI.update({"Customers":"Khách hàng"})
+
+
+# Catalog descriptions and presentation-only software tool types.
+from software_catalog import DESCRIPTIONS_VI, KIND_LABELS
+VI.update(DESCRIPTIONS_VI)
+VI.update(KIND_LABELS)
+VI.update({
+    "All tool types": "Tất cả loại công cụ",
+    "Tool type": "Loại công cụ",
+    "Search software, vendor or tool type...": "Tìm phần mềm, hãng hoặc loại công cụ...",
+    "Unsupported software library catalog revision.": "Phiên bản danh mục thư viện không được hỗ trợ.",
+    "Library templates only; software is not installed or compatibility-checked.": "Chỉ là mẫu thư mục; eMS không cài đặt hay kiểm tra tương thích phần mềm.",
+})

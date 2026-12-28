@@ -12,6 +12,7 @@ import tempfile
 
 INFO = "Software_Info.json"
 SCHEMA = "eMS-Software-Library-1"
+CATALOG_REVISION = 2
 TARGETS = {
     "SIM": ("05_SIM",),
     "LAYOUT / 2D": ("06_LAYOUT", "06.01_2D"),
@@ -134,7 +135,8 @@ def normalize_selections(selections):
         versions[key]=s.version.casefold()
     return result
 
-def default_templates():
+def base_templates():
+    """The original 93 entries shipped in v2.5.0–v2.5.4; keep IDs unchanged."""
     from cad_core import CATALOG as cad
     from simulation_core import CATALOG as simulation
     presets=[]
@@ -166,12 +168,33 @@ def default_templates():
             add(target,name,folder,scopes,"Native engineering project, configuration and supporting files.")
     return normalize_templates(presets)
 
+def expanded_templates():
+    from software_catalog import rows
+    return normalize_templates([Template(name,target,folder,paths,desc)
+                                for target,name,folder,paths,desc in rows()])
+
+def default_templates():
+    return normalize_templates(base_templates()+expanded_templates())
+
+def merge_catalog_expansion(templates):
+    """Add only newly shipped presets. User choices always win; never revive
+    deleted v2.5.4 entries or replace an edited name, path, or description."""
+    known_keys={t.key for t in templates}
+    known_names={(t.target,t.software.casefold()) for t in templates}
+    result=list(templates)
+    for t in expanded_templates():
+        name=(t.target,t.software.casefold())
+        if t.key in known_keys or name in known_names:
+            continue
+        known_keys.add(t.key);known_names.add(name);result.append(t)
+    return normalize_templates(result)
+
 def library_path():
     import project_core
     return project_core.CONFIG.parent / ".ems-software-library.json"
 
 def serialize(templates):
-    return {"schema":SCHEMA,"templates":[asdict(t) for t in normalize_templates(templates)]}
+    return {"schema":SCHEMA,"catalog_revision":CATALOG_REVISION,"templates":[asdict(t) for t in normalize_templates(templates)]}
 
 def decode(data):
     if not isinstance(data,dict) or data.get("schema")!=SCHEMA or not isinstance(data.get("templates"),list):
@@ -184,7 +207,12 @@ def decode(data):
 def load_library(path=None):
     path=Path(path) if path is not None else library_path()
     try:
-        return decode(json.loads(path.read_text(encoding="utf-8")))
+        data=json.loads(path.read_text(encoding="utf-8"))
+        templates=decode(data)
+        revision=data.get("catalog_revision",1)
+        if type(revision) is not int or not 1<=revision<=CATALOG_REVISION:
+            raise ValueError("Unsupported software library catalog revision.")
+        return merge_catalog_expansion(templates) if revision==1 else templates
     except FileNotFoundError:
         return default_templates()
     except (TypeError,KeyError,AttributeError) as e:
