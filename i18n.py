@@ -439,3 +439,21 @@ VI.update({
 })
 
 VI.update({"This software folder uses the Software Library. Use Project Software instead.":"Thư mục này dùng Thư viện phần mềm. Hãy sử dụng Phần mềm dự án."})
+
+
+VI.update({
+    "Layout": "Bố trí",
+    "Mechanical": "Cơ khí",
+    "Electrical": "Thiết kế điện",
+    "Programming": "Lập trình",
+    "Fluid Power": "Khí / thủy lực",
+    "Design": "Thiết kế",
+    "Engineering team": "Bộ môn kỹ thuật",
+    "Software area": "Khu phần mềm",
+    "Search this software area...": "Tìm trong khu này...",
+    "{count} software templates": "{count} mẫu phần mềm",
+    "{shown} in this area · {total} in library": "{shown} mẫu trong khu này · {total} trong thư viện",
+    "Version required": "Chưa nhập phiên bản",
+})
+
+VI.update({"No matching software in this area.":"Không tìm thấy phần mềm trong khu này."})

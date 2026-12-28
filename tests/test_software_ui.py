@@ -1,0 +1,136 @@
+import os
+os.environ.setdefault("QT_QPA_PLATFORM","offscreen")
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import Qt
+from i18n import set_language
+from software_core import TARGETS,TEAMS,Template,Selection,default_templates
+from software_ui import SoftwareDialog,SoftwareLibraryPage,ROLE
+from project_core import create_project,GUIDE_PROFILE
+from test_project_v2 import DATA
+
+class SoftwareAreasTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):cls.app=QApplication.instance() or QApplication([])
+    def setUp(self):
+        set_language("vi")
+        self.catalog=default_templates()
+        self.mock=patch("software_ui.load_library",side_effect=lambda:list(self.catalog))
+        self.mock.start();self.windows=[]
+    def tearDown(self):
+        for w in self.windows:w.close();w.deleteLater()
+        self.app.processEvents();self.mock.stop();set_language("en")
+    def make(self,cls,*args,**kwargs):
+        w=cls(*args,**kwargs);self.windows.append(w);return w
+    def visible(self,w):
+        return [t for i,t in enumerate(w.templates) if not w.table.isRowHidden(i)]
+    def row(self,w,target,name):
+        return next(i for i,t in enumerate(w.templates) if t.target==target and t.software==name)
+    def choose(self,w,target,name,version):
+        w.sections.choose(target)
+        i=self.row(w,target,name)
+        w.table.item(i,0).setCheckState(Qt.CheckState.Checked)
+        w.table.item(i,2).setText(version)
+        return w.templates[i]
+
+    def test_catalog_shows_only_active_area(self):
+        w=self.make(SoftwareLibraryPage)
+        self.assertEqual(w.sections.team_tabs.count(),len(TEAMS))
+        self.assertEqual(w.sections.target(),"SIM")
+        for target in TARGETS:
+            with self.subTest(target=target):
+                w.sections.choose(target)
+                self.assertEqual(w.sections.target(),target)
+                self.assertEqual({t.target for t in self.visible(w)},{target})
+                self.assertEqual(w.current().target,target)
+        w.sections.choose("PROG / Robot")
+        self.assertEqual(w.sections.area_tabs.count(),6)
+        self.assertEqual(len(self.visible(w)),6)
+        w.search.setText("ABB")
+        self.assertEqual([t.software for t in self.visible(w)],["ABB RobotStudio"])
+        w.search.setText("nonexistent-123")
+        self.assertIsNone(w.current());self.assertFalse(w.edit_button.isEnabled())
+        w.search.clear();self.assertTrue(w.edit_button.isEnabled())
+
+    def test_library_new_template_picks_its_area(self):
+        w=self.make(SoftwareLibraryPage)
+        new=Template("Custom HMI","PROG / HMI","Custom_HMI",("Project",))
+        w.sections.choose("MEC / 3D")
+        w.search.setText("Inventor")
+        with patch("software_ui.save_library") as save:
+            w.commit(w.templates+[new],new.key)
+            save.assert_called_once()
+        self.assertEqual(w.sections.target(),new.target)
+        self.assertEqual(w.current(),new.validate())
+        self.assertEqual(w.search.text(),"")
+
+    def test_picker_keeps_checks_versions_and_grouped_preview(self):
+        w=self.make(SoftwareDialog,None)
+        a=self.choose(w,"PROG / PLC","Siemens TIA Portal","V19")
+        b=self.choose(w,"PROG / HMI","Siemens WinCC","V19")
+        c=self.choose(w,"PROG / Robot","ABB RobotStudio","2025")
+        self.assertEqual(w.sections.area_tabs.count(),6)
+        self.assertEqual({t.target for t in self.visible(w)},{"PROG / Robot"})
+        self.assertEqual(w.selection(),[Selection(a,"V19"),Selection(b,"V19"),Selection(c,"2025")])
+        w.search.setText("missing")
+        self.assertEqual(self.visible(w),[])
+        self.assertTrue(w.apply_button.isEnabled())
+        w.search.clear()
+        w.sections.choose("ELE / Design")
+        self.assertEqual(len(w.selection()),3)
+        w.sections.choose("PROG / HMI")
+        self.assertEqual(w.table.item(self.row(w,b.target,b.software),2).text(),"V19")
+        self.assertIn("(1/5)",w.sections.area_tabs.tabText(w.sections.area_tabs.currentIndex()))
+        self.assertIn("(3/32)",w.sections.team_tabs.tabText(w.sections.team_tabs.currentIndex()))
+        team=w.preview.topLevelItem(0)
+        self.assertTrue(team.text(0).startswith("PROG"))
+        self.assertEqual(team.childCount(),3)
+        self.assertEqual([team.child(i).text(0).split(" · ")[0] for i in range(3)],["PLC","HMI","Robot"])
+        leaf=team.child(1).child(0)
+        self.assertEqual(leaf.text(1),"V19")
+        self.assertFalse(leaf.isExpanded())
+        leaf.setExpanded(True)
+        w.update_preview()
+        self.assertTrue(w.preview.topLevelItem(0).child(1).child(0).isExpanded())
+
+    def test_incomplete_version_still_shows_selection_but_cannot_apply(self):
+        w=self.make(SoftwareDialog,None)
+        w.sections.choose("PROG / PLC")
+        i=self.row(w,"PROG / PLC","Siemens TIA Portal")
+        w.table.item(i,0).setCheckState(Qt.CheckState.Checked)
+        self.assertFalse(w.apply_button.isEnabled())
+        self.assertEqual(w.preview.topLevelItemCount(),1)
+        leaf=w.preview.topLevelItem(0).child(0).child(0)
+        self.assertEqual(leaf.text(1),"Chưa nhập phiên bản")
+        w.table.item(i,2).setText("V20")
+        self.assertTrue(w.apply_button.isEnabled())
+        self.assertEqual(w.preview.topLevelItem(0).child(0).child(0).text(1),"V20")
+
+    def test_shared_software_version_across_areas(self):
+        w=self.make(SoftwareDialog,None)
+        self.choose(w,"PROG / HMI","Siemens WinCC","V19")
+        idx=self.row(w,"PROG / SCADA","Siemens WinCC")
+        self.assertEqual(w.table.item(idx,2).text(),"V19")
+        w.sections.choose("PROG / SCADA")
+        w.table.item(idx,0).setCheckState(Qt.CheckState.Checked)
+        w.table.item(idx,2).setText("V20")
+        self.assertTrue(w.apply_button.isEnabled())
+        self.assertEqual([s.version for s in w.selection()],["V20","V20"])
+
+    def test_existing_project_grouping_uses_real_paths(self):
+        with tempfile.TemporaryDirectory() as d:
+            choices=[Selection(next(t for t in self.catalog if t.target==target),"2025")
+                     for target in ("PROG / PLC","PROG / HMI","ELE / Design")]
+            p=create_project(Path(d),DATA,GUIDE_PROFILE,False,software_environments=choices)
+            w=self.make(SoftwareDialog,None,project=p)
+            self.assertEqual(w.existing.topLevelItemCount(),2)
+            prog=w.existing.topLevelItem(1)
+            self.assertEqual(prog.childCount(),2)
+            leaf=prog.child(0).child(0)
+            self.assertTrue(Path(leaf.data(0,ROLE)).is_dir())
+            self.assertIsNone(prog.data(0,ROLE))
+            w.open_existing(prog) # heading is not a filesystem link
+            w.close()

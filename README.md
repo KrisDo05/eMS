@@ -1,6 +1,6 @@
 # eMS — Engineering Master System
 
-**2.5.1** — Windows desktop application.
+**2.5.2** — Windows desktop application.
 
 ## Run locally
 
@@ -139,3 +139,8 @@ New guide projects use nine short, consecutively numbered folders under `08_ELE`
 `08.00_Input`, `08.01_Concept`, `08.02_Calculation`, `08.03_Design`, `08.04_IO_Network`, `08.05_Safety`, `08.06_Cable`, `08.07_BOM`, `08.08_Release`.
 The Design folder keeps native schematics and panel models together through the existing ELE / Design Software Library target. Its key stays unchanged: old project paths and user-edited library templates remain valid. Physical I/O and network lists are separate from logical mapping in PROG. Safety requirements and assessment records are separate from native circuits and actual test evidence. Issued PDFs, BOM snapshots and native deliverables go in Release, with the existing five issue purposes.
 With optional Master Templates, four new blank registers (Power_Load_List, Network_List, Safety_Function_List and Cable_List) are generated in the appropriate folders, alongside the existing Physical_IO_List and Electrical_BOM in their new positions. They are records, not engineering calculation or safety certification tools. No new fixed subfolders except the existing release stages; no changes to legacy v1.3 or existing projects.
+
+
+## v2.5.2 — Clear software areas
+
+Both Software Library and Project Software use two levels of visible tabs: SIM, LAYOUT, MEC, ELE, PROG; then the relevant software areas. PROG has dedicated PLC, HMI, Robot, SCADA, Vision and AGV/AMR tabs. LAYOUT separates 2D/3D; MEC separates 3D/2D/Fluid Power. Search is scoped to the active area. The selected/total counts in the project picker include hidden selections; switching tabs does not clear checked software or entered versions. The right preview groups all selected entries by team/area with a separate version column, and individual folder trees can be expanded when needed. Existing project software is grouped likewise. Custom templates, software target identifiers, saved metadata and actual project folder paths remain unchanged.
