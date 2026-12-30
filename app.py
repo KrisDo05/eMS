@@ -7,6 +7,8 @@ from PySide6.QtWidgets import QFileSystemModel
 from updater import check
 from project_core import VERSION, CONFIG, TREE, FIELDS, safe, create_project, profile_tree, project_code, validate_destination, scan_projects, save_settings, GUIDE_PROFILE, LEGACY_PROFILE, GUIDE_INFO, LEGACY_INFO, GUIDE_SITE, LEGACY_SITE
 from site_ui import SiteManagementDialog, DailyReportDialog
+from site_collaboration_ui import SiteCollaborationDialog
+from project_core import project_profile
 from project_core import site_subfolders, SITE_FEEDBACK, FEEDBACK_SUBFOLDERS
 from i18n import tr, language, set_language
 from project_core import load_language, save_language
@@ -582,7 +584,7 @@ class App(QMainWindow):
             return
         try:
             project=Path(self.table.item(i,0).data(Qt.ItemDataRole.UserRole))
-            SiteManagementDialog(self,project).exec()
+            (SiteCollaborationDialog(self,project) if project_profile(project)==GUIDE_PROFILE else SiteManagementDialog(self,project)).exec()
         except Exception as e: QMessageBox.warning(self,tr("Site Management"),tr(str(e)))
     def new(self):
         if not self.root or not self.root.is_dir(): self.storage()
@@ -734,6 +736,11 @@ def smoke_test():
             site=SiteManagementDialog(window,project)
             assert site.windowTitle()=="eMS | Quản lý hiện trường"
             site.close()
+            collaboration=SiteCollaborationDialog(window,project)
+            assert collaboration.tabs.count()==3
+            assert collaboration.metric_values["PL","total"].text()=="0"
+            assert collaboration.tabs.tabText(2)==tr("Site Feedback")
+            collaboration.close()
             daily=DailyReportDialog(window,project,"2026-12-26")
             assert daily.windowTitle()=="eMS | Báo cáo ngày hiện trường"
             assert "Site Manager" in daily.entries

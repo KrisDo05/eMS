@@ -549,6 +549,10 @@ def guidance_for(path, lang="en"):
     if len(path)==3 and path[1]=="11_SITE" and key=="Site_Management":
         extra = " Site Feedback & Technical Study: phản hồi liên bộ môn và bài học kinh nghiệm." if lang=="vi" else " Site Feedback & Technical Study: cross-team technical review and lessons learned."
         record=replace(record, documents=record.documents+extra)
+    if len(path)>=3 and path[1]=="11_SITE" and key in ("Site_Management","Punch_List","Site_Feedback_&_Technical_Study"):
+        note = (" Dùng Site Management trong eMS để tạo PL/SF, liên kết hồ sơ, giao việc và kiểm chứng. Sổ dữ liệu chính là eMS_Site_Collaboration.json tại 11.09; Excel xuất ra là bản chụp, file Excel cũ giữ nguyên." if lang=="vi" else
+                " Use the eMS Site Management workspace to create linked PL/SF records, assign and verify. eMS_Site_Collaboration.json at 11.09 is authoritative; exported Excel is a snapshot and older Excel files remain unchanged.")
+        record=replace(record, documents=record.documents+note)
     if len(path) == 1:
         record = replace(record, documents=(
             "Các nhóm được đánh số trong tiêu chuẩn đang chọn, metadata dự án và biểu mẫu ở nhóm tương ứng."

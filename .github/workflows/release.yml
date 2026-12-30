@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt pyinstaller
-      - run: python -m compileall -q app.py project_core.py site_reports.py site_feedback.py site_ui.py updater.py folder_standard.py master_templates.py update_core.py i18n.py simulation_core.py simulation_ui.py customer_core.py customer_ui.py customer_master.py guide_core.py guide_ui.py factory_core.py factory_ui.py hierarchy_core.py standards_ui.py folder_guidance.py cad_core.py cad_ui.py software_core.py software_catalog.py software_ui.py theme.py dashboard_ui.py tracking_core.py
+      - run: python -m compileall -q app.py project_core.py site_reports.py site_feedback.py site_collaboration.py site_collaboration_ui.py site_ui.py updater.py folder_standard.py master_templates.py update_core.py i18n.py simulation_core.py simulation_ui.py customer_core.py customer_ui.py customer_master.py guide_core.py guide_ui.py factory_core.py factory_ui.py hierarchy_core.py standards_ui.py folder_guidance.py cad_core.py cad_ui.py software_core.py software_catalog.py software_ui.py theme.py dashboard_ui.py tracking_core.py
       - run: python -m unittest discover -s tests -v
       - run: python app.py --smoke-test
       - run: pyinstaller --noconfirm --onefile --windowed --name eMS --add-data "docs/eMS_Global_Customer_Master_Huong_dan_R04.pdf:docs" app.py
@@ -32,14 +32,14 @@ jobs:
         run: |
           $process = Start-Process -FilePath dist/eMS.exe -ArgumentList "--smoke-test" -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Packaged smoke test failed: $($process.ExitCode)" }
-      - name: Download stable v2.6.0 baseline
-        if: github.ref == 'refs/heads/release/v2.6.1' || inputs.publish_release == true
+      - name: Download stable v2.6.1 baseline
+        if: github.ref == 'refs/heads/release/v2.7.0' || inputs.publish_release == true
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download v2.6.0 --repo KrisDo05/eMS --pattern eMS.exe --pattern eMS.exe.sha256 --dir previous
+        run: gh release download v2.6.1 --repo KrisDo05/eMS --pattern eMS.exe --pattern eMS.exe.sha256 --dir previous
       - name: Test previous stable update, new installer and rollback
-        if: github.ref == 'refs/heads/release/v2.6.1' || inputs.publish_release == true
+        if: github.ref == 'refs/heads/release/v2.7.0' || inputs.publish_release == true
         shell: pwsh
         run: |
           $expected = (Get-Content previous/eMS.exe.sha256).Trim().ToLower()
@@ -72,7 +72,7 @@ jobs:
 
   publish:
     needs: build
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/release/v2.6.1') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/release/v2.7.0') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
     runs-on: windows-latest
     permissions:
       contents: write
@@ -99,7 +99,7 @@ jobs:
           if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists; refusing to overwrite." }
           $portableExpected = (Get-Content dist/eMS-portable.zip.sha256).Trim().ToLower()
           if ((Get-FileHash dist/eMS-portable.zip -Algorithm SHA256).Hash.ToLower() -ne $portableExpected) { throw "Portable checksum mismatch" }
-          gh release create $tag dist/eMS.exe dist/eMS.exe.sha256 dist/eMS-portable.zip dist/eMS-portable.zip.sha256 --repo KrisDo05/eMS --target "${{ github.sha }}" --title "eMS $tag" --notes "Site Feedback & Technical Study: adds cross-team feedback register, Evidence, Technical Study and Lessons Learned under 11.09 Site Management. Existing guide projects add missing folders on opening Site Management; register creation is explicit, and existing workbooks are preserved. Legacy folder names unchanged. Updated bilingual folder guidance. Verified update from v2.6.0; portable ZIP updates remain manual." --draft
+          gh release create $tag dist/eMS.exe dist/eMS.exe.sha256 dist/eMS-portable.zip dist/eMS-portable.zip.sha256 --repo KrisDo05/eMS --target "${{ github.sha }}" --title "eMS $tag" --notes "Site Collaboration: project-local Punch List and Site Feedback workspace, linked IDs, independent verification and closure, assignment, deadlines, evidence attachments, overview metrics, filters and Excel snapshots. Existing Excel registers and project folders remain unchanged. Shared storage requires coordinated edits; no server-based concurrent editing or automatic import. Verified update from v2.6.1; portable ZIP updates remain manual." --draft
           if ($LASTEXITCODE -ne 0) { throw "Release creation failed; no stable release published." }
           gh release edit $tag --repo KrisDo05/eMS --draft=false --latest
           if ($LASTEXITCODE -ne 0) { throw "Release remains draft; no stable release published." }

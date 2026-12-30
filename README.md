@@ -1,6 +1,6 @@
 # eMS — Engineering Master System
 
-**2.6.1** — Windows desktop application.
+**2.7.0** — Windows desktop application.
 
 ## Run locally
 
@@ -187,3 +187,12 @@ Under the current team-guide profile, eMS adds `11_SITE/11.09_Site_Management/Si
 - Existing guide projects: select the project → **Site Management** to add missing folders without moving or deleting originals; click **Create / open feedback register** to create the workbook once or open the existing file in Excel. No project is modified merely by installing the update.
 - Onsite logs one unique Feedback ID (e.g. SF-001), date, station, observation, evidence path and any Punch ID. Site Lead/PM assigns discipline, owner and deadline. The engineering team records cause, correction and prevention; verifier records result and closure. Keep evidence/studies in the named folders, link them by ID, and file approved revised designs in their owning discipline folder.
 - Statuses: Open, Studying, Action, Verified, Closed. Do not close until verified; record the preventive action or standard update. Use one register on the shared project storage. Excel/OneDrive handles sharing; eMS does not provide real-time collaborative editing, automated notification or approval enforcement.
+
+## v2.7.0 — Site Collaboration
+
+Select a current-standard project → Site Management. Overview reports active, overdue and closed records separately for Punch List and Site Feedback. Use the respective tab to create/edit records, filter by team/status and search IDs, titles, station or owner. New records get project-local PL-001 / SF-001 IDs on save. Select a punch and Create linked feedback to prefill its observation and link its ID; if linked feedback already exists the action opens it. Standalone feedback is also supported.
+
+- Punch: Open → In progress / Blocked → Ready for retest → Closed. Close only with corrective action, verification result and verifier. Site feedback: Open → Studying → Action → Verified → Closed; also requires root cause, prevention and lesson learned at closure. Progress beyond Open requires team, owner and deadline. Reopening a record clears its closure date.
+- Attach files from the editor; eMS copies them into the project Evidence area with unique names. Existing attachments remain intact. The linked punch retains its evidence. Use relative references for existing documents or technical studies and record lessons learned in feedback; approved engineering originals stay in their owning discipline.
+- The authoritative register is `11_SITE/11.09_Site_Management/eMS_Site_Collaboration.json`, created only after saving a record. Copy it with the project and retain the Evidence folders and _collaboration_history backups. Excel export creates a new two-sheet snapshot, never replaces an existing file. Existing external punch/feedback spreadsheets are preserved, not automatically imported; record existing IDs in Reference or manually transfer them once before the team starts using the workspace.
+- Use the same shared project folder; reload before editing. The app detects changed files and serializes writes on a single filesystem, but does not provide a central database, live notifications, permissions, or distributed conflict resolution for separate offline OneDrive copies. Coordinate edits and avoid simultaneous offline edits. The old legacy profile keeps its old Site Management dialog unchanged.
