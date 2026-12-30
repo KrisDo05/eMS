@@ -24,7 +24,7 @@ class FactoryWorkspace(QDialog):
         split.addWidget(self.tree)
         from PySide6.QtWidgets import QWidget
         panel=QWidget(); right=QVBoxLayout(panel); self.context=QLabel(); self.context.setWordWrap(True); right.addWidget(self.context)
-        self.level_info=QLabel(); self.level_info.setWordWrap(True); self.level_info.setStyleSheet("font-weight:600;color:#9dbdff;"); right.addWidget(self.level_info)
+        self.level_info=QLabel(); self.level_info.setWordWrap(True); self.level_info.setStyleSheet("font-weight:600;color:#9edfd7;"); right.addWidget(self.level_info)
         self.table=QTableWidget(0,len(KEYS)); self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         self.table.horizontalHeader().setStretchLastSection(False)
         for i,w in enumerate((150,245,135,150,180,135)): self.table.setColumnWidth(i,w)
