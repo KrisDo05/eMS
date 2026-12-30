@@ -31,7 +31,7 @@ def card():
 class Dashboard(QWidget):
     def __init__(self,create,refresh,projects,open_project):
         super().__init__();self.open_project=open_project
-        layout=QVBoxLayout(self);layout.setContentsMargins(28,24,28,22);layout.setSpacing(18)
+        layout=QVBoxLayout(self);layout.setContentsMargins(24,22,24,18);layout.setSpacing(16)
         header=QHBoxLayout();heading=QVBoxLayout();heading.setSpacing(3)
         heading.addWidget(text("Overview","title"))
         heading.addWidget(text("Engineering project portfolio","muted"))
@@ -49,14 +49,13 @@ class Dashboard(QWidget):
             ("handover","Waiting handover","Status confirmed",ACCENT),
             ("overdue","Overdue","Past due date",DANGER),
         ):
-            shell,box=card();shell.setMinimumHeight(119)
-            title_row=QHBoxLayout();dot=text("●");dot.setStyleSheet("color:"+color+";font-size:12px;")
-            title_row.addWidget(dot);title_row.addWidget(text(title,"metricLabel",True),1);box.addLayout(title_row)
-            value=text("0","metricValue");box.addWidget(value)
+            shell,box=card();shell.setMinimumHeight(120)
+            box.addWidget(text(title,"metricLabel",True))
+            value=text("0","metricValue");value.setStyleSheet("color:"+color+";");box.addWidget(value)
             box.addWidget(text(note,"metricNote",True))
             self.metrics[key]=value;self.metric_cards.append(shell)
         self.columns=0;self.arrange_metrics(5)
-        middle=QHBoxLayout();middle.setSpacing(14);body_layout.addLayout(middle)
+        middle=QGridLayout();middle.setSpacing(14);body_layout.addLayout(middle)
         pipeline,p=card();p.addWidget(text("Open projects by stage","section"));p.setSpacing(18)
         self.bars={};self.stage_counts={}
         for stage in STAGES:
@@ -65,11 +64,12 @@ class Dashboard(QWidget):
             bar=QProgressBar();bar.setTextVisible(False);bar.setRange(0,1);bar.setValue(0);row.addWidget(bar,1)
             counter=text("0");counter.setAlignment(Qt.AlignmentFlag.AlignRight);counter.setMinimumWidth(25);row.addWidget(counter)
             p.addLayout(row);self.bars[stage]=bar;self.stage_counts[stage]=counter
-        p.addStretch();middle.addWidget(pipeline,1)
+        p.addStretch();middle.addWidget(pipeline,0,0)
         deadlines,d=card();d.addWidget(text("Upcoming deadlines","section"))
         self.deadline_body=QWidget();self.deadline_body.setObjectName("cardBody")
         self.deadline_rows=QVBoxLayout(self.deadline_body);self.deadline_rows.setContentsMargins(0,0,0,0);self.deadline_rows.setSpacing(9)
-        d.addWidget(self.deadline_body,1);middle.addWidget(deadlines,1)
+        d.addWidget(self.deadline_body,1);middle.addWidget(deadlines,0,1);middle.setColumnStretch(0,5);middle.setColumnStretch(1,4)
+        self.middle=middle;self.pipeline=pipeline;self.deadlines=deadlines;self.stacked_middle=False
         overview,o=card()
         title=QHBoxLayout();title.addWidget(text("Project tracking","section"),1)
         title.addWidget(action("View projects",projects));o.addLayout(title)
@@ -87,7 +87,14 @@ class Dashboard(QWidget):
     def resizeEvent(self,event):
         super().resizeEvent(event)
         if hasattr(self,"metric_cards"):
-            self.arrange_metrics(5 if self.width()>=875 else 3 if self.width()>=560 else 2)
+            self.arrange_metrics(5 if self.width()>=940 else 3 if self.width()>=600 else 2)
+        if hasattr(self,"middle"):
+            stack=self.width()<850
+            if stack!=self.stacked_middle:
+                self.stacked_middle=stack
+                self.middle.removeWidget(self.deadlines)
+                self.middle.addWidget(self.deadlines,1 if stack else 0,0 if stack else 1)
+                self.middle.setColumnStretch(1,0 if stack else 4)
 
     def refresh(self,rows,storage,warnings=()):
         counts,stages,deadlines=dashboard_summary(rows)
@@ -102,7 +109,7 @@ class Dashboard(QWidget):
         if not deadlines:
             self.deadline_rows.addWidget(text("No confirmed deadlines. Set project tracking to show dates here.","muted",True))
         for due,path,data,tracking in deadlines[:4]:
-            shell=QFrame();shell.setStyleSheet("QFrame {background:#1a2a3e;border:1px solid #2d415c;border-radius:8px;} QLabel {border:0;background:transparent;}")
+            shell=QFrame();shell.setStyleSheet("QFrame {background:#203338;border:1px solid #354e53;border-radius:8px;} QLabel {border:0;background:transparent;}")
             box=QVBoxLayout(shell);box.setContentsMargins(11,6,11,8);box.setSpacing(3)
             full=str(data.get("Project Code",""))+"  ·  "+str(data.get("Project Name",""))
             name=full if len(full)<=46 else full[:43]+"…"
