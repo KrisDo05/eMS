@@ -1,6 +1,6 @@
 # eMS — Engineering Master System
 
-**2.7.0** — Windows desktop application.
+**3.0.0** — Windows desktop application.
 
 ## Run locally
 
@@ -42,7 +42,7 @@ See RELEASE_CHECKLIST.md for coverage and remaining approval gates.
 
 ## Interface language / Ngôn ngữ giao diện
 
-Use the English (EN) / Tiếng Việt (VI) selector in the sidebar. It switches the application interface immediately and saves the preference in the existing settings file. Project table selection, search, storage, and standard choice are retained. The project wizard, site reports and updater dialogs use the selected language. Folder names, file names, Excel/Word template fields and underlying project/report keys remain canonical English to preserve compatibility; OS error text and native Windows dialogs may use the system language.
+Use the English (EN) / Tiếng Việt (VI) selector in the top header. It switches the application interface immediately and saves the preference in the existing settings file. Project table selection, search, storage, and standard choice are retained. The project wizard, site reports and updater dialogs use the selected language. Folder names, file names, Excel/Word template fields and underlying project/report keys remain canonical English to preserve compatibility; OS error text and native Windows dialogs may use the system language.
 
 ## Stable release v2.0.1 and automatic updates
 
@@ -196,3 +196,7 @@ Select a current-standard project → Site Management. Overview reports active, 
 - Attach files from the editor; eMS copies them into the project Evidence area with unique names. Existing attachments remain intact. The linked punch retains its evidence. Use relative references for existing documents or technical studies and record lessons learned in feedback; approved engineering originals stay in their owning discipline.
 - The authoritative register is `11_SITE/11.09_Site_Management/eMS_Site_Collaboration.json`, created only after saving a record. Copy it with the project and retain the Evidence folders and _collaboration_history backups. Excel export creates a new two-sheet snapshot, never replaces an existing file. Existing external punch/feedback spreadsheets are preserved, not automatically imported; record existing IDs in Reference or manually transfer them once before the team starts using the workspace.
 - Use the same shared project folder; reload before editing. The app detects changed files and serializes writes on a single filesystem, but does not provide a central database, live notifications, permissions, or distributed conflict resolution for separate offline OneDrive copies. Coordinate edits and avoid simultaneous offline edits. The old legacy profile keeps its old Site Management dialog unchanged.
+
+## v3.0.0 — Industrial Orange redesign
+
+Graphite header, industrial orange accents and warm light workspace. The horizontal module navigation replaces the sidebar; all modules, project data, settings and folder profiles are preserved. Site Collaboration remains unchanged in behavior.

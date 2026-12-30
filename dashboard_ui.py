@@ -109,7 +109,7 @@ class Dashboard(QWidget):
         if not deadlines:
             self.deadline_rows.addWidget(text("No confirmed deadlines. Set project tracking to show dates here.","muted",True))
         for due,path,data,tracking in deadlines[:4]:
-            shell=QFrame();shell.setStyleSheet("QFrame {background:#203338;border:1px solid #354e53;border-radius:8px;} QLabel {border:0;background:transparent;}")
+            shell=QFrame();shell.setStyleSheet("QFrame {background:#F8F7F5;border:1px solid #D5D1CC;border-radius:8px;} QLabel {border:0;background:transparent;}")
             box=QVBoxLayout(shell);box.setContentsMargins(11,6,11,8);box.setSpacing(3)
             full=str(data.get("Project Code",""))+"  ·  "+str(data.get("Project Name",""))
             name=full if len(full)<=46 else full[:43]+"…"
@@ -153,3 +153,4 @@ class TrackingDialog(QDialog):
         due=self.due.date().toString("yyyy-MM-dd") if self.has_due.isChecked() else ""
         try:save_tracking(self.path,Tracking(self.stage.currentData(),self.status.currentData(),due),self.revision);self.accept()
         except (OSError,ValueError) as exc:QMessageBox.warning(self,"eMS",tr(str(exc)))
+

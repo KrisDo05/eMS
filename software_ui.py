@@ -62,17 +62,17 @@ def template_matches(template,query):
 
 SECTION_STYLE = """
 QTabBar#softwareTeamTabs::tab {
-    background: #203238; color: #c0d1d3; border: 1px solid #3a5056;
+    background: #F2F0ED; color: #666B70; border: 1px solid #D5D1CC;
     border-radius: 7px; padding: 10px 14px; margin-right: 5px; font-weight: 600;
 }
-QTabBar#softwareTeamTabs::tab:selected {background:#194b47;color:white;border-color:#194b47;}
-QTabBar#softwareTeamTabs::tab:!selected:hover {background:#284b4b;}
+QTabBar#softwareTeamTabs::tab:selected {background:#FAE6D6;color:#292D31;border-color:#FAE6D6;}
+QTabBar#softwareTeamTabs::tab:!selected:hover {background:#FAE6D6;}
 QTabBar#softwareAreaTabs::tab {
-    background:#19272c; color:#c0d1d3; border:1px solid #3a5056;
+    background:#FFFFFF; color:#666B70; border:1px solid #D5D1CC;
     border-radius: 6px; padding: 8px 12px; margin-right:5px;
 }
-QTabBar#softwareAreaTabs::tab:selected {background:#194b47;color:#e3f3f0;border-color:#518b83;font-weight:600;}
-QTabBar#softwareAreaTabs::tab:!selected:hover {background:#2b4448;}
+QTabBar#softwareAreaTabs::tab:selected {background:#FAE6D6;color:#292D31;border-color:#D6A479;font-weight:600;}
+QTabBar#softwareAreaTabs::tab:!selected:hover {background:#FAE6D6;}
 """
 
 class SoftwareSections(QWidget):
@@ -198,8 +198,8 @@ def preview_node(parent,template,version=None,path=None,short=False):
 def section_node(parent,label,level=0):
     node=QTreeWidgetItem(parent,[label])
     font=node.font(0);font.setBold(True);node.setFont(0,font)
-    node.setForeground(0,QBrush(QColor("#c5f0ea" if level==0 else "#abeae2")))
-    node.setBackground(0,QBrush(QColor("#254949" if level==0 else "#253c42")))
+    node.setForeground(0,QBrush(QColor("#A64B0A" if level==0 else "#A64B0A")))
+    node.setBackground(0,QBrush(QColor("#FAE6D6" if level==0 else "#F8F7F5")))
     node.setExpanded(True)
     return node
 
@@ -282,30 +282,30 @@ class TemplateEditor(QDialog):
         except ValueError as exc:self.issue.setText(tr(str(exc)))
 
 LIBRARY_STYLE = """
-QWidget#softwareLibrary {background:#10191d;}
+QWidget#softwareLibrary {background:#F2F0ED;}
 QListWidget#softwareCards {background:transparent;border:0;outline:0;}
 QListWidget#softwareCards::item {background:transparent;border:0;}
-QFrame#softwareDetail {background:#19272c;border:1px solid #31444a;border-radius:14px;}
+QFrame#softwareDetail {background:#FFFFFF;border:1px solid #D5D1CC;border-radius:14px;}
 QFrame#softwareDetail QLabel {background:transparent;}
-QLabel#softwareAreaCaption {color:#8fe2d6;font-size:12px;font-weight:700;}
-QLabel#softwareName {font-size:23px;font-weight:700;color:#f0faf8;}
-QLabel#softwarePath {color:#a7bdc0;background:#20363a;border:1px solid #3a5056;border-radius:7px;padding:9px;font-size:12px;}
-QTreeWidget#softwareTree {border:0;background:#19272c;outline:0;}
+QLabel#softwareAreaCaption {color:#A64B0A;font-size:12px;font-weight:700;}
+QLabel#softwareName {font-size:23px;font-weight:700;color:#292D31;}
+QLabel#softwarePath {color:#666B70;background:#F8F7F5;border:1px solid #D5D1CC;border-radius:7px;padding:9px;font-size:12px;}
+QTreeWidget#softwareTree {border:0;background:#FFFFFF;outline:0;}
 QTreeWidget#softwareTree::item {padding:3px 0px;}
-QTreeWidget#softwareTree::item:selected {background:#20534e;color:#c5f0ea;}
-QPushButton#softwareDelete {background:transparent;border:0;color:#f3979b;padding:7px;}
-QPushButton#softwareDelete:hover {background:#432b3a;}
-QPushButton:disabled {background:#18262a;color:#7d969a;border-color:#293c41;}
-QPushButton#primary:disabled {background:#233e3e;color:#7d969a;}
-QPushButton#softwareDelete:disabled {background:transparent;color:#6f8589;}
+QTreeWidget#softwareTree::item:selected {background:#FAE6D6;color:#A64B0A;}
+QPushButton#softwareDelete {background:transparent;border:0;color:#A52B37;padding:7px;}
+QPushButton#softwareDelete:hover {background:#FAE1E3;}
+QPushButton:disabled {background:#EDEBE8;color:#858585;border-color:#DAD7D3;}
+QPushButton#primary:disabled {background:#F2F0ED;color:#858585;}
+QPushButton#softwareDelete:disabled {background:transparent;color:#858585;}
 QSplitter::handle {background:transparent;}
 QScrollBar:vertical {background:transparent;width:9px;margin:0;}
-QScrollBar::handle:vertical {background:#415e63;border-radius:4px;min-height:30px;}
+QScrollBar::handle:vertical {background:#BBB5AF;border-radius:4px;min-height:30px;}
 QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {height:0;}
 QScrollBar::add-page:vertical,QScrollBar::sub-page:vertical {background:transparent;}
 """
-BADGE_COLORS = {"SIM":("#24504a","#a8ebe3"),"LAYOUT":("#1a3d46","#89d7e5"),
-    "MEC":("#38305a","#c4b0f8"),"ELE":("#1d4038","#83dfba"),"PROG":("#2e365c","#b0c3ff")}
+BADGE_COLORS = {"SIM":("#E0EEE5","#286345"),"LAYOUT":("#E3EEF5","#295779"),
+    "MEC":("#EDE5F4","#614584"),"ELE":("#F9E6D6","#87430F"),"PROG":("#E1E6F7","#3E518A")}
 
 def monogram(name):
     words=name.split()
@@ -325,12 +325,12 @@ class SoftwareTileDelegate(QStyledItemDelegate):
         selected=bool(option.state & QStyle.StateFlag.State_Selected)
         hover=bool(option.state & QStyle.StateFlag.State_MouseOver)
         focus=bool(option.state & QStyle.StateFlag.State_HasFocus)
-        panel="#26534e" if selected else ("#22393d" if hover else "#19272c")
-        border="#65d9cb" if selected else ("#518b83" if hover else "#31444a")
+        panel="#FAE6D6" if selected else ("#FAE6D6" if hover else "#FFFFFF")
+        border="#E67E22" if selected else ("#D6A479" if hover else "#D5D1CC")
         painter.setPen(QPen(QColor(border),1.6 if selected else 1))
         painter.setBrush(QColor(panel));painter.drawRoundedRect(rect,12,12)
         name=index.data(Qt.ItemDataRole.DisplayRole)
-        team=index.data(ROLE+1);background,foreground=BADGE_COLORS.get(team,("#2a4247","#b9d0d0"))
+        team=index.data(ROLE+1);background,foreground=BADGE_COLORS.get(team,("#EAE7E3","#545A60"))
         badge=QRectF(rect.left()+13,rect.top()+10,40,30)
         painter.setPen(Qt.PenStyle.NoPen);painter.setBrush(QColor(background));painter.drawRoundedRect(badge,8,8)
         f=QFont(option.font);f.setPixelSize(12);f.setBold(True);painter.setFont(f)
@@ -338,9 +338,9 @@ class SoftwareTileDelegate(QStyledItemDelegate):
         painter.drawText(badge,Qt.AlignmentFlag.AlignCenter,monogram(name))
         if selected:
             dot=QRectF(rect.right()-22,rect.top()+15,9,9)
-            painter.setPen(Qt.PenStyle.NoPen);painter.setBrush(QColor("#65d9cb"));painter.drawEllipse(dot)
+            painter.setPen(Qt.PenStyle.NoPen);painter.setBrush(QColor("#E67E22"));painter.drawEllipse(dot)
         name_rect=QRectF(rect.left()+13,rect.top()+47,rect.width()-26,rect.height()-51)
-        f.setPixelSize(13);f.setBold(True);painter.setFont(f);painter.setPen(QColor("#eaf3f2"))
+        f.setPixelSize(13);f.setBold(True);painter.setFont(f);painter.setPen(QColor("#292D31"))
         layout=QTextLayout(name,f)
         opt=QTextOption();opt.setWrapMode(QTextOption.WrapMode.WrapAtWordBoundaryOrAnywhere);layout.setTextOption(opt)
         layout.beginLayout();lines=[];height=0.
@@ -359,7 +359,7 @@ class SoftwareTileDelegate(QStyledItemDelegate):
             painter.drawText(QRectF(name_rect.left(),name_rect.top()+y,name_rect.width(),h),
                              Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter,value)
         if focus:
-            painter.setBrush(Qt.BrushStyle.NoBrush);painter.setPen(QPen(QColor("#65d9cb"),1,Qt.PenStyle.DotLine))
+            painter.setBrush(Qt.BrushStyle.NoBrush);painter.setPen(QPen(QColor("#E67E22"),1,Qt.PenStyle.DotLine))
             painter.drawRoundedRect(rect.adjusted(3,3,-3,-3),9,9)
         painter.restore()
 
@@ -412,7 +412,7 @@ class SoftwareLibraryPage(QWidget):
         self.selected=caption("",True);self.selected.setObjectName("softwareName");r.addWidget(self.selected)
         self.description=caption("");r.addWidget(self.description)
         self.destination=caption("");self.destination.setObjectName("softwarePath");self.destination.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse);r.addWidget(self.destination)
-        tree_title=caption("Folder structure");tree_title.setStyleSheet("font-weight:700;color:#d7e9e8;");r.addWidget(tree_title)
+        tree_title=caption("Folder structure");tree_title.setStyleSheet("font-weight:700;color:#292D31;");r.addWidget(tree_title)
         self.tree=QTreeWidget();self.tree.setObjectName("softwareTree");self.tree.setHeaderHidden(True)
         self.tree.setIndentation(16);self.tree.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.tree.header().setSectionResizeMode(0,QHeaderView.ResizeMode.ResizeToContents)
@@ -640,7 +640,7 @@ class SoftwareDialog(QDialog):
             if t.target not in areas:
                 areas[t.target]=teams[t.team] if t.target=="SIM" else section_node(teams[t.team],area_label(t.target),1)
             item=QTreeWidgetItem(areas[t.target],[t.software,s.version or tr("Unspecified version"),str(path.relative_to(self.project))]);item.setData(0,ROLE,str(path))
-            if not s.version:item.setForeground(1,QBrush(QColor("#a3b9bb")))
+            if not s.version:item.setForeground(1,QBrush(QColor("#666B70")))
         self.existing.expandAll()
 
     def update_version_button(self,item,*_):
@@ -681,3 +681,4 @@ class SoftwareDialog(QDialog):
             QMessageBox.information(self,"eMS",tr("Software folders created. Existing project files are unchanged."))
         except (OSError,ValueError) as exc:
             self.refresh_existing();self.update_preview();QMessageBox.warning(self,"eMS",tr(str(exc)))
+
