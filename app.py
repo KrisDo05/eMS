@@ -22,7 +22,7 @@ from customer_master import MasterDB
 from guide_ui import open_guide
 from standards_ui import FolderStandardsPage
 
-from theme import STYLE,apply_theme,nav_icon,ACCENT,SUCCESS,WARNING,DANGER,MUTED
+from theme import STYLE,apply_theme,nav_icon,brand_icon,ACCENT,SUCCESS,WARNING,DANGER,MUTED
 from dashboard_ui import Dashboard,TrackingDialog
 from tracking_core import Tracking,read_tracking,STATUSES
 from datetime import date
@@ -152,7 +152,12 @@ class Wizard(QDialog):
         outer=QVBoxLayout(self); outer.setContentsMargins(28,24,28,24); outer.setSpacing(18)
         title_row=QHBoxLayout(); title_row.addWidget(label("Create new project","title")); title_row.addStretch()
         self.guide_button=button("User Guide",lambda:open_guide(self)); title_row.addWidget(self.guide_button); outer.addLayout(title_row)
-        self.progress=label(""); outer.addWidget(self.progress)
+        step_row=QHBoxLayout();step_row.setSpacing(7);self.step_labels=[]
+        for i,(step_title,_) in enumerate(self.groups):
+            step=label(str(i+1)+". "+tr(step_title),"stepPending")
+            step.setAlignment(Qt.AlignmentFlag.AlignCenter);step.setMinimumHeight(48)
+            step_row.addWidget(step,1);self.step_labels.append(step)
+        outer.addLayout(step_row)
         self.stack=QStackedWidget(); outer.addWidget(self.stack,1)
         for title, fields in self.groups[:2]:
             page=QWidget(); layout=QVBoxLayout(page); layout.addWidget(label(title,"title"))
@@ -262,7 +267,9 @@ class Wizard(QDialog):
         self.step=max(0,self.step-1); self.show_step()
     def show_step(self):
         self.stack.setCurrentIndex(self.step)
-        self.progress.setText("     /     ".join(("● " if i==self.step else "✓ " if i<self.step else "○ ")+f"{i+1:02d} {tr(g[0])}" for i,g in enumerate(self.groups)))
+        for i,step in enumerate(self.step_labels):
+            step.setObjectName("stepCurrent" if i==self.step else "stepDone" if i<self.step else "stepPending")
+            step.style().unpolish(step);step.style().polish(step);step.update()
         self.back.setEnabled(self.step>0); self.next.setText(tr("Create project" if self.step==3 else "Next"))
         self.path.setText(str(self.root))
         if self.step==3:
@@ -291,7 +298,7 @@ class Wizard(QDialog):
 
 class App(QMainWindow):
     def __init__(self,check_updates=True):
-        super().__init__(); self.resize(1320,800)
+        super().__init__(); self.resize(1440,850); self.setMinimumSize(1020,680)
         set_language(load_language())
         self.root=None
         try: self.root=Path(json.loads(CONFIG.read_text(encoding="utf-8"))["root"])
@@ -303,10 +310,15 @@ class App(QMainWindow):
         self.setWindowTitle(tr("eMS | Engineering Master System {version}",version=VERSION))
         base=QWidget();self.setCentralWidget(base)
         row=QHBoxLayout(base);row.setContentsMargins(0,0,0,0);row.setSpacing(0)
-        side=QFrame();side.setObjectName("sidebar");side.setFixedWidth(232)
-        nav=QVBoxLayout(side);nav.setContentsMargins(16,22,16,20);nav.setSpacing(5)
-        brand=label("eMS");brand.setStyleSheet("font-size:36px;font-weight:800;color:#f1f6ff;");nav.addWidget(brand)
-        brand_sub=label("Engineering Master System");brand_sub.setStyleSheet("font-size:11px;color:#9db1cc;");nav.addWidget(brand_sub);nav.addSpacing(26)
+        side=QFrame();side.setObjectName("sidebar");side.setFixedWidth(218)
+        nav=QVBoxLayout(side);nav.setContentsMargins(13,20,13,17);nav.setSpacing(5)
+        brand_row=QHBoxLayout();brand_row.setSpacing(8)
+        emblem=QLabel();emblem.setPixmap(brand_icon().pixmap(42,42));emblem.setFixedSize(42,42)
+        emblem.setAccessibleName("eMS");brand_row.addWidget(emblem)
+        brand_text=QVBoxLayout();brand_text.setSpacing(1)
+        brand=label("eMS");brand.setStyleSheet("font-size:26px;font-weight:800;color:#f0faf8;");brand_text.addWidget(brand)
+        brand_sub=label("Engineering Master System");brand_sub.setStyleSheet("font-size:12px;color:#a4babc;");brand_text.addWidget(brand_sub)
+        brand_row.addLayout(brand_text,1);nav.addLayout(brand_row);nav.addSpacing(24)
         self.pages=QStackedWidget()
         group=QButtonGroup(side);group.setExclusive(True)
         def nav_section(title):
@@ -329,10 +341,17 @@ class App(QMainWindow):
         self.language_choice=QComboBox();self.language_choice.addItem("English (EN)","en");self.language_choice.addItem("Tiếng Việt (VI)","vi")
         self.language_choice.setCurrentIndex(self.language_choice.findData(language()))
         self.language_choice.currentIndexChanged.connect(self.change_language);nav.addWidget(self.language_choice)
-        version=label("eMS  v"+VERSION,"muted");version.setStyleSheet("font-size:12px;color:#91a7c2;");nav.addWidget(version)
-        row.addWidget(side);row.addWidget(self.pages,1)
+        version=label("eMS  v"+VERSION,"muted");version.setStyleSheet("font-size:12px;color:#9bb3b7;");nav.addWidget(version)
+        row.addWidget(side)
+        workspace=QWidget();workspace_layout=QVBoxLayout(workspace);workspace_layout.setContentsMargins(0,0,0,0);workspace_layout.setSpacing(0)
+        topbar=QFrame();topbar.setObjectName("workspaceBar");bar=QHBoxLayout(topbar);bar.setContentsMargins(24,10,24,10);bar.setSpacing(12)
+        bar.addWidget(label("Project storage","section"))
+        self.global_storage=label("","muted");self.global_storage.setWordWrap(False)
+        self.global_storage.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Preferred)
+        bar.addWidget(self.global_storage,1);bar.addWidget(button("Change storage location",self.storage))
+        workspace_layout.addWidget(topbar);workspace_layout.addWidget(self.pages,1);row.addWidget(workspace,1)
         self.pages.currentChanged.connect(lambda index:group.button(index).setChecked(True) if group.button(index) else None)
-        page=QWidget();main=QVBoxLayout(page);main.setContentsMargins(28,24,28,22);main.setSpacing(14)
+        page=QWidget();main=QVBoxLayout(page);main.setContentsMargins(24,22,24,18);main.setSpacing(14)
         top=QHBoxLayout();heading=QVBoxLayout();heading.setSpacing(3);heading.addWidget(label("Projects","title"))
         self.project_count=label("","muted");heading.addWidget(self.project_count)
         top.addLayout(heading,1);top.addWidget(button("Refresh",self.refresh));top.addWidget(button("+ Create project",self.new,True));main.addLayout(top)
@@ -351,16 +370,26 @@ class App(QMainWindow):
         self.table.horizontalHeader().setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
         for col,width in ((2,155),(3,133),(4,145),(5,120)):
             self.table.horizontalHeader().setSectionResizeMode(col,QHeaderView.ResizeMode.Interactive);self.table.setColumnWidth(col,width)
-        self.table.cellDoubleClicked.connect(lambda *_:self.open_project());main.addWidget(self.table,1)
-        detail=QFrame();detail.setObjectName("card");d=QVBoxLayout(detail);d.setContentsMargins(16,12,16,12);d.setSpacing(10)
-        info=QHBoxLayout();self.project_detail=label("Select a project first.","section");info.addWidget(self.project_detail,1)
-        self.tracking_button=button("Edit tracking",self.edit_tracking,True);info.addWidget(self.tracking_button);d.addLayout(info)
-        self.project_location=label("","muted");self.project_location.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse);d.addWidget(self.project_location)
-        actions=QHBoxLayout();self.project_actions=[]
-        for title,fn in (("Open folder",self.open_project),("Browse project",self.browse_project),("Site Management",self.open_site),("Project Software",self.open_software)):
-            b=button(title,fn);actions.addWidget(b);self.project_actions.append(b)
-        legacy=QPushButton(tr("Legacy tools"));menu=QMenu(legacy);menu.addAction(tr("Simulation"),self.open_simulation);menu.addAction(tr("CAD"),self.open_cad);legacy.setMenu(menu);actions.addWidget(legacy);self.project_actions.append(legacy)
-        actions.addStretch();d.addLayout(actions);main.addWidget(detail)
+        self.table.cellDoubleClicked.connect(lambda *_:self.open_project())
+        project_split=QSplitter(Qt.Orientation.Horizontal);project_split.setHandleWidth(6);project_split.setChildrenCollapsible(False)
+        self.table.setMinimumWidth(440);project_split.addWidget(self.table)
+        detail=QFrame();detail.setObjectName("projectInspector");detail.setMinimumWidth(270)
+        d=QVBoxLayout(detail);d.setContentsMargins(16,16,16,14);d.setSpacing(10)
+        d.addWidget(label("Selected project","eyebrow"))
+        self.project_code_label=label("","projectCode");d.addWidget(self.project_code_label)
+        self.project_detail=label("Select a project first.","projectName");d.addWidget(self.project_detail)
+        self.project_meta=label("","muted");d.addWidget(self.project_meta)
+        self.project_location=label("","muted");self.project_location.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.project_location.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Preferred);d.addWidget(self.project_location)
+        separator=QFrame();separator.setFrameShape(QFrame.Shape.HLine);d.addWidget(separator)
+        self.project_actions=[]
+        for title,fn,primary in (("Open folder",self.open_project,True),("Browse project",self.browse_project,False),("Site Management",self.open_site,False),("Project Software",self.open_software,False)):
+            b=button(title,fn,primary);d.addWidget(b);self.project_actions.append(b)
+        self.tracking_button=button("Edit tracking",self.edit_tracking);d.addWidget(self.tracking_button)
+        legacy=QPushButton(tr("Legacy tools"));menu=QMenu(legacy);menu.addAction(tr("Simulation"),self.open_simulation);menu.addAction(tr("CAD"),self.open_cad);legacy.setMenu(menu);d.addWidget(legacy);self.project_actions.append(legacy)
+        d.addStretch();inspector_scroll=QScrollArea();inspector_scroll.setWidgetResizable(True);inspector_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        inspector_scroll.setMinimumWidth(280);inspector_scroll.setWidget(detail);project_split.addWidget(inspector_scroll)
+        project_split.setStretchFactor(0,3);project_split.setStretchFactor(1,1);project_split.setSizes([790,310]);main.addWidget(project_split,1)
         self.status=label("","muted");main.addWidget(self.status);self.pages.addWidget(page)
         self.table.itemSelectionChanged.connect(self.show_project_detail)
         standards=FolderStandardsPage();self.standard_picker=standards.profile_picker;self.pages.addWidget(standards)
@@ -433,6 +462,8 @@ class App(QMainWindow):
         self.project_warnings=warnings
         self.dashboard.refresh(self.project_rows,self.root,warnings)
         self.storage_path.setText(str(self.root or tr("Not configured")))
+        storage_text=str(self.root or tr("Not configured"))
+        self.global_storage.setText(storage_text);self.global_storage.setToolTip(storage_text)
         self.render_projects()
 
     def current_project(self):
@@ -477,11 +508,16 @@ class App(QMainWindow):
         entry=next((x for x in self.project_rows if str(x[0])==selected),None)
         for b in (*self.project_actions,self.tracking_button):b.setEnabled(entry is not None)
         if not entry:
-            self.project_detail.setText(tr("Select a project first."));self.project_location.clear();return
+            self.project_detail.setText(tr("Select a project first."));self.project_code_label.clear();self.project_meta.clear();self.project_location.clear();return
         path,data,tracking=entry
-        self.project_detail.setText(str(data.get("Project Code",""))+"  ·  "+str(data.get("Project Name","")))
+        self.project_code_label.setText(str(data.get("Project Code","")))
+        self.project_detail.setText(str(data.get("Project Name","")))
         values=[str(data.get(k,"")) for k in ("Customer Name","Factory","Plant","Line") if data.get(k)]
-        self.project_location.setText("  /  ".join(values)+"   |   "+str(path));self.project_location.setToolTip(str(path))
+        status=tr(tracking.status) if tracking.status else tr("Not configured")
+        stage=tr(tracking.stage) if tracking.stage else "—"
+        due=tracking.deadline.strftime("%d/%m/%Y") if tracking.deadline else "—"
+        self.project_meta.setText("  /  ".join(values)+"\n\n"+tr("Stage")+": "+stage+"\n"+tr("Project status")+": "+status+"\n"+tr("Deadline")+": "+due)
+        self.project_location.setText(str(path));self.project_location.setToolTip(str(path))
 
     def reveal_project(self,path):
         self.search.clear();self.status_filter.setCurrentIndex(0);self.pages.setCurrentIndex(0)
@@ -574,6 +610,13 @@ def smoke_test():
             window=App(check_updates=False)
             window.show()
             assert window.table.rowCount()==1
+            assert window.global_storage.text()==str(root)
+            assert not window.windowIcon().isNull()
+            window.pages.setCurrentIndex(0)
+            assert window.project_code_label.text()=="TEST.2601"
+            assert window.project_detail.text()=="Sample"
+            assert "Sample" in window.project_location.text()
+            assert all(b.isEnabled() for b in window.project_actions)
             window.search.setText("Sample")
             window.table.selectRow(0)
             window.pages.setCurrentIndex(1)
@@ -587,6 +630,7 @@ def smoke_test():
             assert window.root==root
             dialog=Wizard(window,root)
             assert dialog.windowTitle()=="eMS | Tạo dự án mới"
+            assert len(dialog.step_labels)==4 and dialog.step_labels[0].objectName()=="stepCurrent"
             for key,item in dialog.entries.items(): item.setText(data[key])
             db=CustomerDatabase()
             db.add_many([data])

@@ -518,3 +518,6 @@ VI.update({
     "Version update was interrupted. Review Software_Info.json in the affected folders.":"Quá trình cập nhật phiên bản bị gián đoạn. Kiểm tra Software_Info.json trong các thư mục liên quan.",
     "Version information saved. Project folders and native files are unchanged.":"Đã lưu thông tin phiên bản. Cây thư mục và file kỹ thuật không thay đổi.",
 })
+
+# Engineering workspace inspector.
+VI.update({"Selected project": "Dự án đang chọn"})

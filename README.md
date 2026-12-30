@@ -1,6 +1,6 @@
 # eMS — Engineering Master System
 
-**2.5.6** — Windows desktop application.
+**2.6.0** — Windows desktop application.
 
 ## Run locally
 
@@ -172,3 +172,8 @@ The Software Library now displays responsive software cards with team-colored mo
 - Version is optional metadata: Software_Info.json stores an empty version and an unspecified status if it is not known. Recorded versions are retained. When adding another area for identical software within the same team and project, an unambiguous recorded version is reused; unrelated tools, teams and projects are not assumed compatible.
 - Open Projects, select the project, choose Project Software, and select an existing registered environment to use Update version (optional). A confirmed edit changes the metadata for all registered folders of that same software in the team, preserving the native files, directory names and original project information snapshot. Leave the value blank to mark it unknown. It does not install or detect software versions on the computer.
 - Existing templates, 611-entry catalog, library customizations, and project folders are maintained. No bulk migration. Older application versions require nonempty versions and may not list newly created unversioned environments until a version is assigned.
+
+
+## v2.6.0 — Engineering workspace redesign
+
+Graphite/teal eMS identity, consistent navigation, a persistent project storage bar, and a resizable project list/inspector layout. Existing folder actions, tracking, customer master, software profiles, creating projects, and site reports retain their original behavior and on-disk formats. The overview and project-creation steps have revised presentation, with the existing Vietnamese/English language setting. The updater and data formats remain unchanged; existing project folders are not migrated. Release v2.6.0 is gated on Windows unit, GUI, packaged, and installer upgrade/rollback tests against v2.5.6.
