@@ -1,8 +1,12 @@
 """Global customer hierarchy manager and cascading project picker."""
 from pathlib import Path
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,QPushButton,
-    QTreeWidget,QTreeWidgetItem,QFormLayout,QFileDialog,QMessageBox,QComboBox,QHeaderView,QListWidget,QListWidgetItem)
-from PySide6.QtCore import Qt
+    QTreeWidget,QTreeWidgetItem,QFormLayout,QFileDialog,QMessageBox,QComboBox,QHeaderView,QListWidget,QListWidgetItem,
+    QWidget,QFrame,QSplitter,QScrollArea,QMenu,QTableWidget,QTableWidgetItem,QAbstractItemView,QSizePolicy)
+from PySide6.QtCore import Qt,QSize
+from PySide6.QtGui import QColor,QBrush
+from collections import Counter,defaultdict
+from theme import ACCENT,MUTED,nav_icon
 from i18n import tr
 from guide_ui import open_guide
 from factory_ui import FactoryWorkspace
@@ -98,84 +102,230 @@ class ReclassifyDialog(QDialog):
         if QMessageBox.question(self,"eMS",tr("Confirm conversion and create a database backup? Existing project files will not be changed."))==QMessageBox.StandardButton.Yes: self.accept()
 
 class CustomerDialog(QDialog):
-    def __init__(self,parent,root=None,database=None):
+    def __init__(self,parent,root=None,database=None,embedded=False,autoload=True):
         super().__init__(parent); self.database=database or MasterDB(); self.root=root; self.nodes=[]; self.projects=[]
-        self.setWindowTitle(tr("Customer Database")); self.resize(1320,740)
-        layout=QVBoxLayout(self); title=QLabel(tr("Global Customer Master")); title.setObjectName("title"); layout.addWidget(title)
-        info=QLabel(tr("Customer → Factory → Plant → Line → Cell → Station. Codes are unique within each parent. Old projects are not changed.")); info.setWordWrap(True); layout.addWidget(info)
-        self.search=QLineEdit(); self.search.setPlaceholderText(tr("Search customers...")); layout.addWidget(self.search)
-        row=QHBoxLayout()
-        row.addWidget(button("Factory Workspace",self.workspace)); row.addWidget(button("Add customer",self.add_customer))
-        self.add_child_button=button("Add child",self.add_child); row.addWidget(self.add_child_button)
-        row.addWidget(button("Edit selected",self.edit)); self.reclassify_button=button("Correct factory / plant level",self.reclassify); row.addWidget(self.reclassify_button)
-        row.addWidget(button("Delete selected",self.delete)); row.addWidget(button("Refresh",self.refresh))
-        row.addStretch(); layout.addLayout(row)
-        tools=QHBoxLayout()
-        for text,fn in [("Import database",self.import_file),("Import existing projects",self.import_projects),("Export Excel",self.export),("Excel template",self.template)]: tools.addWidget(button(text,fn))
-        self.guide_button=button("User Guide",lambda:open_guide(self)); tools.addWidget(self.guide_button)
-        tools.addStretch(); layout.addLayout(tools)
+        self.embedded=embedded; self.items={}; self.records={}; self.children={}; self.counts={}
+        self.expanded_ids=set(); self.searching=False; self.table_mode=False
+        if embedded: self.setWindowFlags(Qt.WindowType.Widget)
+        self.setWindowTitle(tr("Customer Database")); self.resize(1320,780)
+        layout=QVBoxLayout(self); layout.setContentsMargins(18,14,18,12); layout.setSpacing(10)
+        heading=QHBoxLayout()
+        title=QLabel(tr("Customer Workspace")); title.setObjectName("title"); heading.addWidget(title,1)
+        self.new_customer_button=button("+ Add customer",self.add_customer); self.new_customer_button.setObjectName("primary"); heading.addWidget(self.new_customer_button)
+        self.data_button=QPushButton(tr("Data tools")); data_menu=QMenu(self.data_button)
+        for text,fn in [("Import database",self.import_file),("Import existing projects",self.import_projects),("Export Excel",self.export),("Excel template",self.template)]:
+            data_menu.addAction(tr(text),fn)
+        self.data_button.setMenu(data_menu); heading.addWidget(self.data_button)
+        heading.addWidget(button("Refresh",self.refresh))
+        self.guide_button=button("User Guide",lambda:open_guide(self)); heading.addWidget(self.guide_button)
+        layout.addLayout(heading)
+        summary=QHBoxLayout(); summary.setSpacing(8); self.metrics=[]
+        for level in LEVELS:
+            card=QFrame();card.setObjectName("card"); box=QVBoxLayout(card);box.setContentsMargins(12,7,12,7);box.setSpacing(1)
+            caption=QLabel(tr(level));caption.setObjectName("metricLabel");box.addWidget(caption)
+            value=QLabel("0");value.setObjectName("metricValue");value.setStyleSheet("font-size:22px;");box.addWidget(value)
+            summary.addWidget(card,1);self.metrics.append(value)
+        layout.addLayout(summary)
+        toolbar=QHBoxLayout()
+        self.search=QLineEdit(); self.search.setClearButtonEnabled(True); self.search.setPlaceholderText(tr("Search customers...")); toolbar.addWidget(self.search,1)
+        self.view_button=QPushButton(tr("Table view"));self.view_button.setCheckable(True); self.view_button.toggled.connect(self.set_table_mode);toolbar.addWidget(self.view_button)
+        self.expand_button=button("Expand all",lambda:self.tree.expandAll());toolbar.addWidget(self.expand_button)
+        self.collapse_button=button("Collapse all",lambda:self.tree.collapseAll());toolbar.addWidget(self.collapse_button)
+        layout.addLayout(toolbar)
+        # Selection actions remain available in both views; destructive and rare actions live in a menu.
+        actions=QHBoxLayout()
+        self.add_child_button=button("Add child",self.add_child);self.add_child_button.setObjectName("primary");actions.addWidget(self.add_child_button)
+        self.edit_button=button("Edit selected",self.edit);actions.addWidget(self.edit_button)
+        self.factory_button=button("Factory Workspace",self.workspace);actions.addWidget(self.factory_button)
+        self.more_button=QPushButton(tr("More actions"));more=QMenu(self.more_button)
+        self.reclassify_button=more.addAction(tr("Correct factory / plant level"),self.reclassify)
+        self.delete_action=more.addAction(tr("Delete selected"),self.delete)
+        self.more_button.setMenu(more);actions.addWidget(self.more_button);actions.addStretch()
+        layout.addLayout(actions)
+        self.splitter=QSplitter(Qt.Orientation.Horizontal);self.splitter.setChildrenCollapsible(False);self.splitter.setHandleWidth(8)
+        explorer=QFrame();explorer.setObjectName("card");el=QVBoxLayout(explorer);el.setContentsMargins(10,8,10,10);el.setSpacing(6)
+        self.explorer_title=QLabel(tr("Customer Explorer"));self.explorer_title.setObjectName("section");el.addWidget(self.explorer_title)
         self.tree=QTreeWidget(); self.tree.setHeaderLabels([tr(x) for x in ("Name","Level",*CODE_FIELDS,"Location","Projects","Contact Name")])
-        self.tree.header().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
-        self.tree.header().setStretchLastSection(False)
-        for i,w in enumerate((245,135,120,115,105,105,100,100,155,85,150)): self.tree.setColumnWidth(i,w)
-        self.tree.setAlternatingRowColors(True); layout.addWidget(self.tree,1)
-        self.ref_label=QLabel(); self.ref_label.setWordWrap(True); layout.addWidget(self.ref_label)
+        self.tree.setObjectName("customerTree");self.tree.header().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        self.tree.header().setStretchLastSection(False);self.tree.setIndentation(20)
+        self.tree.setAlternatingRowColors(True);self.tree.setUniformRowHeights(True)
+        self.tree.setStyleSheet("QTreeWidget::item {min-height:32px;padding:3px 4px;} QTreeWidget::item:selected {background:#FAE6D6;color:#292D31;}")
+        for i,w in enumerate((310,135,120,115,105,105,100,100,190,85,155)):self.tree.setColumnWidth(i,w)
+        el.addWidget(self.tree,1); explorer.setMinimumWidth(280);self.splitter.addWidget(explorer)
+        self.detail_scroll=QScrollArea();self.detail_scroll.setWidgetResizable(True);self.detail_scroll.setMinimumWidth(430)
+        self.detail_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        panel=QFrame();panel.setObjectName("card"); detail=QVBoxLayout(panel);detail.setContentsMargins(16,14,16,14);detail.setSpacing(10)
+        def plain(text="",name="",wrap=True):
+            x=QLabel(text);x.setTextFormat(Qt.TextFormat.PlainText);x.setWordWrap(wrap)
+            x.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            if name:x.setObjectName(name)
+            return x
+        self.detail_ref=plain("","muted");detail.addWidget(self.detail_ref)
+        self.detail_name=plain("","projectName");detail.addWidget(self.detail_name)
+        self.detail_level=plain("","projectCode");detail.addWidget(self.detail_level)
+        self.detail_location=plain("","muted");detail.addWidget(self.detail_location)
+        self.project_count=plain("","section");detail.addWidget(self.project_count)
+        self.child_title=plain(tr("Direct children"),"section");detail.addWidget(self.child_title)
+        self.child_table=QTableWidget(0,3);self.child_table.setHorizontalHeaderLabels([tr("Code"),tr("Name"),tr("Projects")])
+        self.child_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows);self.child_table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self.child_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers);self.child_table.verticalHeader().hide()
+        self.child_table.verticalHeader().setDefaultSectionSize(34);self.child_table.setAlternatingRowColors(True);self.child_table.setShowGrid(False)
+        self.child_table.horizontalHeader().setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
+        self.child_table.setColumnWidth(0,105);self.child_table.setColumnWidth(2,85);self.child_table.setMinimumHeight(135)
+        detail.addWidget(self.child_table,1)
+        self.child_hint=plain(tr("Double-click a row to open its details."),"muted");detail.addWidget(self.child_hint)
+        self.contact_title=plain(tr("Contact information"),"section");detail.addWidget(self.contact_title)
+        form=QFormLayout();self.contact_fields={}
+        for key,title in (("contact","Contact Name"),("email","Email"),("phone","Phone")):
+            value=plain("—");self.contact_fields[key]=value;form.addRow(tr(title),value)
+        detail.addLayout(form)
+        self.detail_scroll.setWidget(panel);self.splitter.addWidget(self.detail_scroll)
+        self.splitter.setStretchFactor(0,2);self.splitter.setStretchFactor(1,3);self.splitter.setSizes([430,700])
+        layout.addWidget(self.splitter,1)
+        bottom=QHBoxLayout();self.ref_label=plain("","muted");bottom.addWidget(self.ref_label,1)
+        self.status=plain("","muted");bottom.addWidget(self.status)
+        if not embedded:bottom.addWidget(button("Close",self.reject))
+        layout.addLayout(bottom)
         self.tree.currentItemChanged.connect(self.selection_changed)
-        self.status=QLabel(); layout.addWidget(self.status)
-        row=QHBoxLayout(); row.addStretch(); row.addWidget(button("Close",self.reject)); layout.addLayout(row)
-        self.tree.itemDoubleClicked.connect(lambda *_:self.edit())
+        self.tree.itemDoubleClicked.connect(lambda *_:self.edit() if self.table_mode else None)
+        self.child_table.cellDoubleClicked.connect(self.open_child)
         self.search.textChanged.connect(self.fill)
-        self.refresh()
+        self.set_table_mode(False)
+        if autoload:self.refresh()
+        else:self.selection_changed(None,None)
+
+    def reject(self):
+        if not self.embedded:super().reject()
+
     def warn(self,exc): QMessageBox.warning(self,"eMS",tr(str(exc)))
     def refresh(self):
         try:
             self.nodes=self.database.nodes()
             self.projects=[d for _,d in scan_projects(self.root)[0]] if self.root and Path(self.root).is_dir() else []
+            self.index_records()
             self.fill()
         except Exception as exc: self.warn(exc)
-    def count_projects(self,node):
-        record=project_record(self.nodes,node["id"]); ref=record["Location Reference"].casefold()
-        names=("Customer Name","Factory","Plant","Line")
-        count=0
-        for p in self.projects:
-            pr=str(p.get("Location Reference","")).casefold()
-            if pr:
-                if pr==ref or pr.startswith(ref+"/"): count+=1
-            elif node["level"]<=3 and str(p.get("Customer Code","")).casefold()==record["Customer Code"].casefold() and all(str(p.get(k,"")).casefold()==record.get(k,"").casefold() for k in names[:node["level"]+1]):
-                count+=1
-        return count
-    def fill(self):
-        previous=self.tree.currentItem(); old=previous.data(0,Qt.ItemDataRole.UserRole) if previous else None
-        q=self.search.text().casefold(); self.tree.clear(); items={}; shown=set()
-        if q:
-            for n in self.nodes:
-                if q in " ".join(str(n[k]) for k in ("code","name","location","contact","email","phone")).casefold():
-                    shown.update(a["id"] for a in ancestry(self.nodes,n["id"]))
-                    shown.add(n["id"])
-            # Display descendants of matching roots too.
-            for n in self.nodes:
-                if n["parent"] in shown and q in " ".join(str(a["code"])+" "+str(a["name"]) for a in ancestry(self.nodes,n["id"])).casefold(): shown.add(n["id"])
+
+    def index_records(self):
+        # Build small parent chains once, rather than repeatedly searching the whole database.
+        self.paths={};self.records={};self.children=defaultdict(list)
         for n in self.nodes:
-            if q and n["id"] not in shown: continue
-            parent=self.tree if n["parent"] is None else items.get(n["parent"])
-            if parent is None: continue
-            record=project_record(self.nodes,n["id"])
-            item=QTreeWidgetItem(parent,[n["name"],tr(LEVELS[n["level"]]),*[record.get(k,"") for k in CODE_FIELDS],n["location"],str(self.count_projects(n)),n["contact"]])
-            item.setToolTip(0,record["Location Reference"])
-            item.setData(0,Qt.ItemDataRole.UserRole,n); items[n["id"]]=item
-        self.tree.expandAll()
-        self.status.setText(" | ".join(f"{tr(level)}: {sum(n['level']==i for n in self.nodes)}" for i,level in enumerate(LEVELS)))
-        self.items=items
-        if old and old["id"] in items: self.tree.setCurrentItem(items[old["id"]])
-        elif self.tree.topLevelItemCount(): self.tree.setCurrentItem(self.tree.topLevelItem(0))
+            chain=self.paths.get(n["parent"],[])+[n];self.paths[n["id"]]=chain
+            self.records[n["id"]]=project_record(chain,n["id"]);self.children[n["parent"]].append(n)
+        direct=Counter();legacy=Counter()
+        names=("Customer Name","Factory","Plant","Line")
+        for project in self.projects:
+            ref=str(project.get("Location Reference","")).casefold()
+            if ref:
+                parts=ref.split("/")
+                for i in range(1,len(parts)+1):direct["/".join(parts[:i])]+=1
+            else:
+                code=str(project.get("Customer Code","")).casefold()
+                values=tuple(str(project.get(k,"")).casefold() for k in names)
+                for i in range(1,len(names)+1):legacy[(code,*values[:i])]+=1
+        self.counts={}
+        for n in self.nodes:
+            record=self.records[n["id"]];count=direct[record["Location Reference"].casefold()]
+            if n["level"]<=3:
+                key=(record["Customer Code"].casefold(),*(record.get(k,"").casefold() for k in names[:n["level"]+1]))
+                count+=legacy[key]
+            self.counts[n["id"]]=count
+
+    def count_projects(self,node):
+        return self.counts.get(node["id"],0)
+
+    def set_table_mode(self,active):
+        self.table_mode=active
+        self.view_button.setText(tr("Explorer view" if active else "Table view"))
+        self.explorer_title.setText(tr("Customer table" if active else "Customer Explorer"))
+        self.detail_scroll.setVisible(not active)
+        self.tree.header().setSectionResizeMode(0,QHeaderView.ResizeMode.Interactive if active else QHeaderView.ResizeMode.Stretch)
+        for col in range(1,self.tree.columnCount()):self.tree.setColumnHidden(col,not active)
+        if active:self.tree.setColumnWidth(0,310)
+        else:self.splitter.setSizes([430,700])
+        for id,item in self.items.items():
+            n=item.data(0,Qt.ItemDataRole.UserRole);item.setText(0,n["name"] if active else n["code"]+"  ·  "+n["name"])
+
+    def fill(self,*_):
+        previous=self.tree.currentItem(); old=previous.data(0,Qt.ItemDataRole.UserRole) if previous else None
+        q=self.search.text().strip().casefold()
+        if not self.searching:
+            self.expanded_ids={id for id,item in self.items.items() if item.isExpanded()}
+        self.searching=bool(q)
+        self.tree.blockSignals(True);self.tree.setUpdatesEnabled(False)
+        try:
+            self.tree.clear(); items={}; shown=set(); matched=set()
+            if q:
+                for n in self.nodes:
+                    record=self.records[n["id"]]
+                    if q in " ".join(str(n[k]) for k in ("code","name","location","contact","email","phone")).casefold() or q in record["Location Reference"].casefold():
+                        matched.add(n["id"]);shown.update(a["id"] for a in self.paths[n["id"]])
+                for n in self.nodes:
+                    if any(a["id"] in matched for a in self.paths[n["id"]]):shown.add(n["id"])
+            for n in self.nodes:
+                if q and n["id"] not in shown:continue
+                parent=self.tree if n["parent"] is None else items.get(n["parent"])
+                if parent is None:continue
+                record=self.records[n["id"]]
+                name=n["name"] if self.table_mode else n["code"]+"  ·  "+n["name"]
+                item=QTreeWidgetItem(parent,[name,tr(LEVELS[n["level"]]),*[record.get(k,"") for k in CODE_FIELDS],n["location"],str(self.count_projects(n)),n["contact"]])
+                item.setToolTip(0,n["name"]+"\n"+record["Location Reference"])
+                item.setData(0,Qt.ItemDataRole.UserRole,n);item.setSizeHint(0,QSize(0,36));items[n["id"]]=item
+                if n["level"]==0:
+                    font=item.font(0);font.setBold(True);item.setFont(0,font)
+                if n["level"] in (0,1):item.setIcon(0,nav_icon("customers" if n["level"]==0 else "projects"))
+                else:item.setIcon(0,nav_icon("projects"))
+                if q or n["id"] in self.expanded_ids:item.setExpanded(True)
+            self.items=items
+            if old and old["id"] in items:target=items[old["id"]]
+            elif matched:target=next((items[n["id"]] for n in self.nodes if n["id"] in matched),None)
+            else:target=self.tree.topLevelItem(0)
+            if target:
+                self.tree.setCurrentItem(target)
+                if not q and old and old["id"] in items:
+                    parent=target.parent()
+                    while parent:parent.setExpanded(True);parent=parent.parent()
+            totals=Counter(n["level"] for n in self.nodes)
+            for i,value in enumerate(self.metrics):value.setText(str(totals[i]))
+            self.status.setText(tr("{count} records shown",count=len(items)))
+        finally:
+            self.tree.setUpdatesEnabled(True);self.tree.blockSignals(False)
         self.selection_changed(self.tree.currentItem(),None)
+
     def selection_changed(self,item,_):
         n=item.data(0,Qt.ItemDataRole.UserRole) if item else None
         next_level=n["level"]+1 if n else 6
         self.add_child_button.setEnabled(next_level<6)
         self.add_child_button.setText(tr(("Add "+LEVELS[next_level].lower()) if next_level<6 else "Add child"))
         self.reclassify_button.setEnabled(bool(n and n["level"]<=1))
-        self.ref_label.setText(tr("Location Reference")+": "+project_record(self.nodes,n["id"])["Location Reference"] if n else "")
+        self.edit_button.setEnabled(bool(n));self.delete_action.setEnabled(bool(n))
+        self.child_table.setRowCount(0)
+        ref=self.records[n["id"]]["Location Reference"] if n else ""
+        self.ref_label.setText(ref);self.detail_ref.setText(ref)
+        self.detail_name.setText(n["name"] if n else tr("Select a customer site first."))
+        self.detail_level.setText(tr(LEVELS[n["level"]])+"  ·  "+n["code"] if n else "")
+        self.detail_location.setText(self.records[n["id"]].get("Location","") if n else "")
+        self.project_count.setText(tr("Linked projects")+": "+str(self.count_projects(n)) if n else "")
+        children=self.children.get(n["id"],[]) if n else []
+        self.child_title.setText(tr(LEVELS[next_level])+": "+str(len(children)) if next_level<6 else tr("Direct children")+": 0")
+        for i,child in enumerate(children):
+            self.child_table.insertRow(i)
+            for col,value in enumerate((child["code"],child["name"],str(self.count_projects(child)))):
+                cell=QTableWidgetItem(value);cell.setToolTip(value);cell.setData(Qt.ItemDataRole.UserRole,child["id"]);self.child_table.setItem(i,col,cell)
+        self.child_hint.setVisible(bool(children))
+        for key,label in self.contact_fields.items():label.setText(n[key] or "—" if n else "—")
+
+    def select_node(self,id):
+        if id not in self.items:self.search.clear()
+        if id in self.items:
+            target=self.items[id];parent=target.parent()
+            while parent:parent.setExpanded(True);parent=parent.parent()
+            self.tree.setCurrentItem(target);self.tree.scrollToItem(target)
+
+    def open_child(self,row,column):
+        item=self.child_table.item(row,0)
+        if item:self.select_node(item.data(Qt.ItemDataRole.UserRole))
+
     def reclassify(self):
         n=self.selected()
         if not n or n["level"]>1: return
@@ -190,7 +340,7 @@ class CustomerDialog(QDialog):
                 target,source=dlg.selection()
                 count,backup=reclassify_factories(self.database,self.nodes,target,source)
                 self.refresh()
-                if target in self.items: self.tree.setCurrentItem(self.items[target])
+                self.select_node(target)
                 QMessageBox.information(self,"eMS",tr("Converted {count} records. Database backup:\n{path}",count=count,path=str(backup)))
             except Exception as exc: self.warn(exc)
     def selected(self):
@@ -203,7 +353,7 @@ class CustomerDialog(QDialog):
         if dialog.exec():
             try:
                 id=self.database.add(parent,level,**dialog.values()); self.refresh()
-                if id in self.items: self.tree.setCurrentItem(self.items[id])
+                self.select_node(id)
             except Exception as exc: self.warn(exc)
     def workspace(self):
         item=self.tree.currentItem(); n=item.data(0,Qt.ItemDataRole.UserRole) if item else None
@@ -259,3 +409,4 @@ class CustomerDialog(QDialog):
             except Exception as exc: self.warn(exc)
     def export(self): self.save(self.nodes,self.projects)
     def template(self): self.save([],[])
+

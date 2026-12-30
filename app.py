@@ -346,7 +346,7 @@ class App(QMainWindow):
             nav.addWidget(b);return b
         self.overview_nav=nav_button("Overview","overview",lambda:self.pages.setCurrentIndex(3),3)
         self.projects_nav=nav_button("Projects","projects",lambda:self.pages.setCurrentIndex(0),0)
-        nav_button("Customers","customers",self.open_customers)
+        self.customers_nav=nav_button("Customers","customers",self.open_customers,5)
         self.standards_nav=nav_button("Folder Standards","standards",lambda:self.pages.setCurrentIndex(1),1)
         self.software_nav=nav_button("Software Library","library",lambda:self.pages.setCurrentIndex(2),2)
         self.settings_nav=nav_button("Storage & updates","settings",lambda:self.pages.setCurrentIndex(4),4)
@@ -419,7 +419,8 @@ class App(QMainWindow):
             else:box.addWidget(label(tr("VERSION {version}",version=VERSION),"muted"))
             line=QHBoxLayout();line.addWidget(button(btn,fn,True));line.addStretch();box.addLayout(line);settings_layout.addWidget(shell)
         settings_layout.addStretch();self.pages.addWidget(settings)
-        self.pages.currentChanged.connect(lambda index:self.software_page.reload() if index==2 else self.refresh() if index==3 else None)
+        self.customer_page=CustomerDialog(self,self.root,embedded=True,autoload=False);self.pages.addWidget(self.customer_page)
+        self.pages.currentChanged.connect(lambda index:self.software_page.reload() if index==2 else self.refresh() if index==3 else self.refresh_customers() if index==5 else None)
         self.project_rows=[];self.project_warnings=[];self.refresh();self.pages.setCurrentIndex(3)
 
     def change_language(self):
@@ -456,6 +457,7 @@ class App(QMainWindow):
         if p:
             try:
                 save_settings(p); self.root=Path(p); self.refresh()
+                if self.pages.currentIndex()==5:self.refresh_customers()
             except (OSError,ValueError) as exc: QMessageBox.warning(self,tr("Storage settings"),tr(str(exc)))
     def refresh(self):
         if not hasattr(self,"table"):return
@@ -556,8 +558,11 @@ class App(QMainWindow):
         if not path.is_dir():
             QMessageBox.warning(self,tr("Project folders"),tr("Folder missing. Select storage again.")); return
         ProjectExplorer(self,path).exec()
+    def refresh_customers(self):
+        self.customer_page.root=self.root;self.customer_page.refresh()
     def open_customers(self):
-        CustomerDialog(self,self.root).exec()
+        if self.pages.currentIndex()==5:self.refresh_customers()
+        else:self.pages.setCurrentIndex(5)
     def open_software(self):
         i=self.table.currentRow()
         if i<0:

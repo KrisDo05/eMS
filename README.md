@@ -1,6 +1,6 @@
 # eMS — Engineering Master System
 
-**3.0.0** — Windows desktop application.
+**3.1.0** — Windows desktop application.
 
 ## Run locally
 
@@ -200,3 +200,7 @@ Select a current-standard project → Site Management. Overview reports active, 
 ## v3.0.0 — Industrial Orange redesign
 
 Graphite header, industrial orange accents and warm light workspace. The horizontal module navigation replaces the sidebar; all modules, project data, settings and folder profiles are preserved. Site Collaboration remains unchanged in behavior.
+
+## v3.1.0 — Customer Workspace
+
+Customers opens a dedicated main workspace with collapsible hierarchy, selected record details, direct-child navigation, linked project counts, search, and full table view. Import/export remains available through Data tools. The same workspace is available in the customer picker dialog. No database migration or project file changes.

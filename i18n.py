@@ -566,3 +566,22 @@ for _site_key, _site_value in {
     "Collaboration is being saved. Retry after the other user finishes; review stale locks manually.": "Dữ liệu đang được lưu. Thử lại khi người khác hoàn tất; kiểm tra khóa cũ thủ công.",
 }.items():
     VI.setdefault(_site_key, _site_value)
+
+VI.update({
+    "Customer Workspace":"Quản lý khách hàng",
+    "+ Add customer":"+ Thêm khách hàng",
+    "Customer Explorer":"Cây khách hàng",
+    "Customer table":"Bảng khách hàng",
+    "Table view":"Dạng bảng",
+    "Explorer view":"Dạng cây",
+    "Data tools":"Nhập / Xuất",
+    "More actions":"Thao tác khác",
+    "Expand all":"Mở tất cả",
+    "Collapse all":"Thu gọn",
+    "Direct children":"Cấp dưới",
+    "Linked projects":"Dự án liên kết",
+    "Double-click a row to open its details.":"Nhấp đúp vào dòng để xem chi tiết.",
+    "Contact information":"Thông tin liên hệ",
+    "{count} records shown":"{count} mục hiển thị",
+    "Email":"Email",
+})
