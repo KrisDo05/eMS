@@ -9,7 +9,8 @@ from PySide6.QtWidgets import (
     QLabel, QLineEdit, QPlainTextEdit, QDateEdit, QPushButton, QMessageBox,
 )
 
-from project_core import ensure_site_management
+from project_core import ensure_site_management, project_profile, GUIDE_PROFILE, SITE_FEEDBACK
+from site_feedback import ensure_feedback_register
 from i18n import tr
 from site_reports import REPORT_FIELDS, project_metadata, report_path, load_report, save_report, fingerprint
 
@@ -93,6 +94,17 @@ class SiteManagementDialog(QDialog):
             btn = QPushButton(tr(caption))
             btn.clicked.connect(lambda _=False, f=folder: self.open_folder(f))
             layout.addWidget(btn)
+        if project_profile(self.project) == GUIDE_PROFILE:
+            self.resize(680, 470)
+            feedback = QPushButton(tr("Site Feedback & Technical Study"))
+            feedback.clicked.connect(lambda: self.open_folder(SITE_FEEDBACK))
+            layout.addWidget(feedback)
+            register = QPushButton(tr("Create / open feedback register"))
+            register.clicked.connect(self.open_feedback)
+            layout.addWidget(register)
+            note = QLabel(tr("One shared register for onsite observations, cross-team study and verified lessons learned."))
+            note.setWordWrap(True)
+            layout.addWidget(note)
         layout.addSpacing(12)
         row = QHBoxLayout()
         row.addWidget(QLabel(tr("Report date")))
@@ -117,9 +129,18 @@ class SiteManagementDialog(QDialog):
         except (OSError, AttributeError) as exc:
             QMessageBox.warning(self, tr("Site Management"), tr(str(exc)))
 
+    def open_feedback(self):
+        try:
+            path = ensure_feedback_register(self.project)
+            if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
+                raise OSError("Could not open feedback register")
+        except Exception as exc:
+            QMessageBox.warning(self, tr("Site Feedback & Technical Study"), tr(str(exc)))
+
     def report(self):
         try:
             dialog = DailyReportDialog(self, self.project, self.date.date().toString("yyyy-MM-dd"))
             dialog.exec()
         except Exception as exc:
             QMessageBox.warning(self, tr("Daily report"), tr(str(exc)))
+

@@ -1,6 +1,6 @@
 # eMS — Engineering Master System
 
-**2.6.0** — Windows desktop application.
+**2.6.1** — Windows desktop application.
 
 ## Run locally
 
@@ -177,3 +177,13 @@ The Software Library now displays responsive software cards with team-colored mo
 ## v2.6.0 — Engineering workspace redesign
 
 Graphite/teal eMS identity, consistent navigation, a persistent project storage bar, and a resizable project list/inspector layout. Existing folder actions, tracking, customer master, software profiles, creating projects, and site reports retain their original behavior and on-disk formats. The overview and project-creation steps have revised presentation, with the existing Vietnamese/English language setting. The updater and data formats remain unchanged; existing project folders are not migrated. Release v2.6.0 is gated on Windows unit, GUI, packaged, and installer upgrade/rollback tests against v2.5.6.
+
+
+## v2.6.1 — Site Feedback & Technical Study
+
+Under the current team-guide profile, eMS adds `11_SITE/11.09_Site_Management/Site Feedback & Technical Study` with `Evidence`, `Technical Study` and `Lessons Learned`. Existing 11.00–11.09 names and the legacy 10.06 tree are unchanged.
+
+- New projects: the nested folders are always created. If master templates are selected, the blank `Site_Feedback_Register.xlsx` is created as well.
+- Existing guide projects: select the project → **Site Management** to add missing folders without moving or deleting originals; click **Create / open feedback register** to create the workbook once or open the existing file in Excel. No project is modified merely by installing the update.
+- Onsite logs one unique Feedback ID (e.g. SF-001), date, station, observation, evidence path and any Punch ID. Site Lead/PM assigns discipline, owner and deadline. The engineering team records cause, correction and prevention; verifier records result and closure. Keep evidence/studies in the named folders, link them by ID, and file approved revised designs in their owning discipline folder.
+- Statuses: Open, Studying, Action, Verified, Closed. Do not close until verified; record the preventive action or standard update. Use one register on the shared project storage. Excel/OneDrive handles sharing; eMS does not provide real-time collaborative editing, automated notification or approval enforcement.

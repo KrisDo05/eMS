@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QFileSystemModel
 from updater import check
 from project_core import VERSION, CONFIG, TREE, FIELDS, safe, create_project, profile_tree, project_code, validate_destination, scan_projects, save_settings, GUIDE_PROFILE, LEGACY_PROFILE, GUIDE_INFO, LEGACY_INFO, GUIDE_SITE, LEGACY_SITE
 from site_ui import SiteManagementDialog, DailyReportDialog
+from project_core import site_subfolders, SITE_FEEDBACK, FEEDBACK_SUBFOLDERS
 from i18n import tr, language, set_language
 from project_core import load_language, save_language
 from simulation_core import Environment
@@ -62,7 +63,7 @@ def fill_tree(t, profile, simulations=(), cad_environments=(), fluid_systems=(),
                         item=QTreeWidgetItem(child,[env.folder]);QTreeWidgetItem(item,["CAD_Info.json"])
                 if cad_environments:child.setExpanded(True);p.setExpanded(True)
             if c == "10.06. Site Management":
-                for sub in ("Site Planning","Daily Report","Punch List"):
+                for sub in site_subfolders(profile):
                     QTreeWidgetItem(child,[sub])
         if parent == "05_SIM":
             groups={}
@@ -75,8 +76,11 @@ def fill_tree(t, profile, simulations=(), cad_environments=(), fluid_systems=(),
             p.setExpanded(True)
         if parent == "11_SITE":
             child=QTreeWidgetItem(p,[Path(GUIDE_SITE).name+tr(" (optional extension)")])
-            for sub in ("Site Planning","Daily Report","Punch List"):
-                QTreeWidgetItem(child,[sub])
+            for sub in site_subfolders(profile):
+                item=QTreeWidgetItem(child,[sub])
+                if sub==SITE_FEEDBACK:
+                    for nested in FEEDBACK_SUBFOLDERS:
+                        QTreeWidgetItem(item,[nested])
     if profile==GUIDE_PROFILE:
         for selection in software_environments:
             parts=selection.template.relative.parts
@@ -777,4 +781,5 @@ if __name__=="__main__":
         sys.exit(0)
     app=QApplication(sys.argv);apply_theme(app)
     window=App(); window.show(); sys.exit(app.exec())
+
 

@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
     QTabWidget, QScrollArea,
 )
 
-from project_core import profile_tree, GUIDE_PROFILE, LEGACY_PROFILE, GUIDE_SITE, LEGACY_SITE, SITE_SUBFOLDERS
+from project_core import profile_tree, GUIDE_PROFILE, LEGACY_PROFILE, GUIDE_SITE, LEGACY_SITE, site_subfolders, SITE_FEEDBACK, FEEDBACK_SUBFOLDERS
 from master_templates import SPECS
 from folder_standard import release_subfolders, FLUID_PARENT, FLUID_SYSTEMS
 from folder_guidance import guidance_for
@@ -182,6 +182,8 @@ def template_names(profile, path):
     names = [name + ".xlsx" for name, guide, legacy, *_ in SPECS
              if path == (guide if profile == GUIDE_PROFILE else legacy)]
     meeting = "00_COM/00.03_Meetings_And_Actions" if profile == GUIDE_PROFILE else "00. COM/00.02. Meeting Records"
+    if profile == GUIDE_PROFILE and path == GUIDE_SITE + "/" + SITE_FEEDBACK:
+        names.append("Site_Feedback_Register.xlsx")
     if path == meeting:
         names.append("Meeting_Minutes.docx")
     info = "00_COM/00.00_Project_Info" if profile == GUIDE_PROFILE else "00. COM/00.00. Project Info"
@@ -365,12 +367,19 @@ def folder_nodes(profile=GUIDE_PROFILE):
                 desc=bi("Issued packages by purpose, from preliminary to as-built.","Hồ sơ phát hành theo mục đích từ sơ bộ đến hoàn công.")
             else:
                 desc = bi("Store " + human.lower() + " records.", vi_desc)
-            subfolders = SITE_SUBFOLDERS if section + "/" + child in (GUIDE_SITE, LEGACY_SITE) else ()
+            subfolders = site_subfolders(profile) if section + "/" + child in (GUIDE_SITE, LEGACY_SITE) else ()
             templates = template_names(profile, section + "/" + child) if not virtual else []
             if templates:
                 desc += bi(" Template references: ", " Biểu mẫu tham chiếu: ") + ", ".join(templates) + "."
             entry = {"name": child, "title": human, "description": desc, "virtual": virtual,
                      "children": [{"name": sub, "title": sub, "description": bi("Store " + sub.lower() + " records.", FOLDER_DETAILS.get(sub, sub)), "children": []} for sub in subfolders]}
+            for subnode in entry["children"]:
+                if subnode["name"] == SITE_FEEDBACK:
+                    guide = guidance_for(("PROJECT_ROOT", section, child, SITE_FEEDBACK), language())
+                    subnode.update(title=guide.title, description=guide.purpose)
+                    for nested in FEEDBACK_SUBFOLDERS:
+                        g = guidance_for(("PROJECT_ROOT", section, child, SITE_FEEDBACK, nested), language())
+                        subnode["children"].append({"name":nested,"title":g.title,"description":g.purpose,"children":[]})
             for stage in release_subfolders(profile,section,child):
                 guide=guidance_for(("PROJECT_ROOT",section,child,stage),language())
                 entry["children"].append({"name":stage,"title":guide.title,"description":guide.purpose,"children":[]})
@@ -836,3 +845,4 @@ class FolderStandardsPage(QWidget):
             bi(f"{self.root_item.childCount()} groups  ·  {folders} entries", f"{self.root_item.childCount()} nhóm  ·  {folders} mục") if matches is None
             else bi(f"{matches} matching entries", f"{matches} thư mục khớp tìm kiếm")
         )
+

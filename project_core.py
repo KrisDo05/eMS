@@ -4,7 +4,7 @@ from folder_standard import GUIDE_TREE, GUIDE_PROFILE, LEGACY_PROFILE, GUIDE_INF
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 
-VERSION = "2.6.0"
+VERSION = "2.6.1"
 CONFIG = Path.home() / ".ems-settings.json"
 TREE = {
 "00. COM":["Project Info","Planning","Meeting Records","Risk and Change","Reports"],
@@ -23,6 +23,11 @@ TREE = {
 SITE_MANAGEMENT = Path("10. SITE") / "10.06. Site Management"
 SITE_SUBFOLDERS = ("Site Planning", "Daily Report", "Punch List")
 SUBFOLDERS = {("10. SITE", "Site Management"): SITE_SUBFOLDERS}
+SITE_FEEDBACK = "Site Feedback & Technical Study"
+FEEDBACK_SUBFOLDERS = ("Evidence", "Technical Study", "Lessons Learned")
+
+def site_subfolders(profile):
+    return SITE_SUBFOLDERS + ((SITE_FEEDBACK,) if profile == GUIDE_PROFILE else ())
 
 def profile_tree(profile):
     if profile == LEGACY_PROFILE:
@@ -46,8 +51,12 @@ def site_management_path(project):
 
 def ensure_site_management(project):
     management = site_management_path(project)
-    for child in SITE_SUBFOLDERS:
+    profile = project_profile(Path(project))
+    for child in site_subfolders(profile):
         (management / child).mkdir(parents=True, exist_ok=True)
+    if profile == GUIDE_PROFILE:
+        for child in FEEDBACK_SUBFOLDERS:
+            (management / SITE_FEEDBACK / child).mkdir(parents=True, exist_ok=True)
     return management
 
 def project_metadata(project):
@@ -177,6 +186,9 @@ def create_project(root, data, profile=LEGACY_PROFILE, include_templates=True, s
         if software_environments: add_software(staged,software_environments)
         if include_templates:
             populate_templates(staged, profile, code)
+            if profile == GUIDE_PROFILE:
+                from site_feedback import ensure_feedback_register
+                ensure_feedback_register(staged)
         validate_destination(root, data)
         staged.rename(folder)
         return folder
@@ -219,4 +231,5 @@ def save_language(language):
     if language not in ("en", "vi"):
         raise ValueError("Unsupported language")
     save_preferences(language=language)
+
 

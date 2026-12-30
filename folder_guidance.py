@@ -546,8 +546,25 @@ def guidance_for(path, lang="en"):
         }
         if key in changes:
             record = replace(record, outcome=changes[key][0 if lang == "vi" else 1])
+    if len(path)==3 and path[1]=="11_SITE" and key=="Site_Management":
+        extra = " Site Feedback & Technical Study: phản hồi liên bộ môn và bài học kinh nghiệm." if lang=="vi" else " Site Feedback & Technical Study: cross-team technical review and lessons learned."
+        record=replace(record, documents=record.documents+extra)
     if len(path) == 1:
         record = replace(record, documents=(
             "Các nhóm được đánh số trong tiêu chuẩn đang chọn, metadata dự án và biểu mẫu ở nhóm tương ứng."
             if lang == "vi" else "The numbered groups in the selected standard, project metadata and templates in their designated locations."))
     return record
+
+
+_add("Site_Feedback_&_Technical_Study", "Site_Feedback_Register.xlsx",
+     "Phản hồi hiện trường & nghiên cứu kỹ thuật|Ghi nhận bất cập thực tế để Onsite và MEC, ELE, PLC, Robot, SOL cùng phân tích.|Sổ phản hồi, Evidence, Technical Study, Lessons Learned; liên kết Punch ID nếu có.|Onsite ghi nhận theo Feedback ID; PM/Site Lead phân công bộ môn phân tích, kiểm chứng và đóng.|Ghi nguyên nhân gốc, giải pháp, phòng ngừa, kết quả kiểm chứng và tiêu chuẩn cần cập nhật; không thay Punch List.",
+     "Site feedback & technical study|Capture field observations for cross-discipline technical review.|Feedback register, Evidence, Technical Study, Lessons Learned; link a Punch ID if applicable.|Onsite logs the issue; PM/site lead assigns engineering review and verification.|Record root cause, correction, prevention, verified result and standard update; do not replace the punch list.")
+_add("Evidence", "SF-001_Photo.jpg",
+     "Bằng chứng hiện trường|Ghi nhận hiện trạng trước và sau xử lý.|Ảnh, video, log, bản vẽ hoặc dữ liệu test; đặt tên theo Feedback ID.|Onsite và người kiểm chứng bổ sung khi phát hiện hoặc retest.|Liên kết đường dẫn vào sổ phản hồi, giữ bằng chứng gốc.",
+     "Evidence|Capture the actual condition before and after correction.|Photos, videos, logs, drawings and test data named by feedback ID.|Onsite and verifier attach at discovery or retest.|Reference the relative path in the register and retain original evidence.")
+_add("Technical_Study", "SF-001_Technical_Study_R01.pdf",
+     "Nghiên cứu kỹ thuật|Phân tích nguyên nhân và phương án cải tiến liên phòng ban.|Tính toán, 5 Why, phân tích lỗi, phương án và kết quả review.|Bộ môn được giao phối hợp với PM/Site Lead.|Tham chiếu Feedback ID; hồ sơ thiết kế được cập nhật ở thư mục bộ môn.",
+     "Technical study|Analyze causes and compare corrective options across disciplines.|Calculations, 5 Why, fault analysis, options and review records.|Assigned disciplines coordinate with the PM/site lead.|Reference the feedback ID; revised engineering originals stay in discipline folders.")
+_add("Lessons_Learned", "SF-001_Lesson_Learned_R01.pdf",
+     "Bài học kinh nghiệm|Chuyển kết quả đã kiểm chứng thành đề xuất cải tiến tiêu chuẩn dự án sau.|Bài học, giải pháp, kết quả test, tài liệu/tiêu chuẩn cần sửa và người phụ trách.|Bộ môn và PM review sau khi có kết quả kiểm chứng.|Chỉ đóng sau khi xác nhận hiệu quả; cập nhật tiêu chuẩn qua quy trình phê duyệt hiện hành.",
+     "Lessons learned|Convert verified findings into improvements for future projects.|Lesson, solution, test results, standard or document to update and accountable owner.|Disciplines and PM review after verification.|Close after checking effectiveness; update standards through the existing approval process.")

@@ -521,3 +521,11 @@ VI.update({
 
 # Engineering workspace inspector.
 VI.update({"Selected project": "Dự án đang chọn"})
+
+
+VI.update({
+    "Site Feedback & Technical Study": "Phản hồi hiện trường & nghiên cứu kỹ thuật",
+    "Create / open feedback register": "Tạo / mở sổ phản hồi hiện trường",
+    "One shared register for onsite observations, cross-team study and verified lessons learned.": "Một sổ dùng chung ghi nhận hiện trạng, phân tích liên phòng ban và bài học đã kiểm chứng.",
+    "Could not open feedback register": "Không thể mở sổ phản hồi hiện trường",
+})
