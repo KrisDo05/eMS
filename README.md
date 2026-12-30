@@ -1,6 +1,6 @@
 # eMS — Engineering Master System
 
-**2.5.6** — Windows desktop application.
+**2.6.0** — Windows desktop application.
 
 ## Run locally
 
@@ -174,6 +174,6 @@ The Software Library now displays responsive software cards with team-colored mo
 - Existing templates, 611-entry catalog, library customizations, and project folders are maintained. No bulk migration. Older application versions require nonempty versions and may not list newly created unversioned environments until a version is assigned.
 
 
-## Engineering workspace refresh (candidate)
+## v2.6.0 — Engineering workspace redesign
 
-Graphite/teal eMS identity, consistent navigation, a persistent project storage bar, and a resizable project list/inspector layout. Existing folder actions, tracking, customer master, software profiles, creating projects, and site reports retain their original behavior and on-disk formats. The overview and project-creation steps have revised presentation, with the existing Vietnamese/English language setting. No release tag, updater, data format, or automatic project migration is changed. Validate the candidate on Windows using the existing GUI and packaged smoke tests before creating a stable installer.
+Graphite/teal eMS identity, consistent navigation, a persistent project storage bar, and a resizable project list/inspector layout. Existing folder actions, tracking, customer master, software profiles, creating projects, and site reports retain their original behavior and on-disk formats. The overview and project-creation steps have revised presentation, with the existing Vietnamese/English language setting. The updater and data formats remain unchanged; existing project folders are not migrated. Release v2.6.0 is gated on Windows unit, GUI, packaged, and installer upgrade/rollback tests against v2.5.6.
