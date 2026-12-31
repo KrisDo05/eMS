@@ -58,7 +58,7 @@ class PlantLayoutTest(unittest.TestCase):
         self.layout.edit(self.layout.list(self.plant)[0],"Relinked","R03",new)
         current=self.layout.list(self.plant)[0]
         self.assertEqual(current["path_type"],"absolute")
-        self.assertEqual(resolve_reference(current),new)
+        self.assertEqual(resolve_reference(current),new.resolve())
         for record in self.layout.list(self.plant):self.layout.remove(record)
         self.db.delete(self.plant,self.node(self.plant))
         self.assertEqual(self.file.read_bytes(),b"source")
@@ -150,14 +150,18 @@ class PlantLayoutUiTest(unittest.TestCase):
                         self.assertGreater(bar.value(),0)
                     dlg.fit();self.assertEqual(dlg.pdf.zoomMode(),QPdfView.ZoomMode.FitInView)
                     with patch("plant_layout_ui.QDesktopServices.openUrl",return_value=True) as launch:
-                        dlg.open_external();self.assertEqual(Path(launch.call_args.args[0].toLocalFile()),path)
+                        dlg.open_external();self.assertEqual(Path(launch.call_args.args[0].toLocalFile()).resolve(),path.resolve())
                     dlg.refresh(cid);self.assertIsNot(dlg.stack.currentWidget(),dlg.pdf)
                     self.assertTrue(dlg.external_btn.isEnabled());self.assertIn("CAD",dlg.empty_title.text())
                     with patch("plant_layout_ui.QDesktopServices.openUrl",return_value=True) as launch:
-                        dlg.open_external();self.assertEqual(Path(launch.call_args.args[0].toLocalFile()),cad)
+                        dlg.open_external();self.assertEqual(Path(launch.call_args.args[0].toLocalFile()).resolve(),cad.resolve())
                     dlg.refresh(pid);self.assertEqual(dlg.document.pageCount(),2)
                     self.assertEqual(path.read_bytes(),before)
-                    dlg.refresh(cid);path.rename(root/"moved.pdf");dlg.refresh(pid)
+                    with patch("plant_layout_ui.MAX_PREVIEW_BYTES",1):
+                        dlg.refresh(pid);self.assertIn("preview limit",dlg.empty_title.text())
+                        self.assertTrue(dlg.external_btn.isEnabled())
+                    dlg.refresh(pid);self.assertEqual(dlg.document.pageCount(),2)
+                    path.rename(root/"moved.pdf");dlg.refresh(pid)
                     self.assertFalse(dlg.external_btn.isEnabled());self.assertIn("not available",dlg.empty_title.text())
                     store.edit(dlg.active,"Floor plan","R00",root/"moved.pdf",root)
                     dlg.refresh(pid);self.assertEqual(dlg.document.pageCount(),2)

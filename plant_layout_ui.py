@@ -1,6 +1,6 @@
 """Plant-level layout manager; PDF preview is native and read-only."""
 from pathlib import Path
-from PySide6.QtCore import Qt,QEvent,QPointF,QUrl,QMargins
+from PySide6.QtCore import Qt,QEvent,QPointF,QUrl,QMargins,QBuffer,QIODevice
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QGridLayout,QFormLayout,QLabel,QPushButton,
     QLineEdit,QFileDialog,QMessageBox,QFrame,QSplitter,QTableWidget,QTableWidgetItem,
@@ -10,6 +10,7 @@ from PySide6.QtPdfWidgets import QPdfView
 from plant_layout import PlantLayouts,resolve_reference
 from i18n import tr
 
+MAX_PREVIEW_BYTES=256*1024*1024
 FILE_FILTER="PDF (*.pdf);;CAD (*.dxf *.dwg);;Layouts (*.pdf *.dxf *.dwg)"
 
 def label(text="",name="",wrap=True):
@@ -146,7 +147,7 @@ class PlantLayoutDialog(QDialog):
         self.empty_title=label("No layout selected","title");self.empty_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.empty_body=label("Add a PDF drawing to view it inside eMS.","muted");self.empty_body.setAlignment(Qt.AlignmentFlag.AlignCenter)
         em.addWidget(self.empty_title);em.addWidget(self.empty_body);em.addStretch();self.stack.addWidget(empty)
-        self.pdf=PanPdfView();self.document=QPdfDocument(self);self.pdf.setDocument(self.document);self.stack.addWidget(self.pdf)
+        self.pdf=PanPdfView();self.pdf_buffer=QBuffer(self);self.document=QPdfDocument(self);self.pdf.setDocument(self.document);self.stack.addWidget(self.pdf)
         self.document.statusChanged.connect(self.document_status)
         self.pdf.pageNavigator().currentPageChanged.connect(self.page_changed)
         self.page.valueChanged.connect(self.goto_page)
@@ -181,10 +182,15 @@ class PlantLayoutDialog(QDialog):
         try:return resolve_reference(self.active,self.root)
         except ValueError:return None
 
-    def select(self):
-        self.active=self.selected()
+    def close_pdf(self):
         self.pdf_path=None
         self.document.close()
+        self.pdf_buffer.close()
+        self.pdf_buffer.setData(b"")
+
+    def select(self):
+        self.active=self.selected()
+        self.close_pdf()
         self.stack.setCurrentIndex(0);self.pdf_enabled(False)
         self.edit_btn.setEnabled(bool(self.active));self.remove_btn.setEnabled(bool(self.active))
         self.current_btn.setEnabled(bool(self.active and not self.active["is_current"]))
@@ -203,12 +209,24 @@ class PlantLayoutDialog(QDialog):
         self.link_status.setText(tr("Linked file available"))
         if path.suffix.lower()!=".pdf":
             self.empty(tr("CAD file linked"),tr("Open the DWG or DXF in your installed CAD application. Export a PDF to preview it inside eMS."));return
+        # Preview an in-memory, read-only snapshot rather than holding the
+        # original file open for the lifetime of the Windows PDF document.
+        try:
+            with path.open("rb") as source:data=source.read(MAX_PREVIEW_BYTES+1)
+            if len(data)>MAX_PREVIEW_BYTES:
+                self.empty(tr("PDF exceeds preview limit"),tr("PDF files over 256 MiB can be opened with Open original."));return
+            self.pdf_buffer.setData(data)
+            del data
+            if not self.pdf_buffer.open(QIODevice.OpenModeFlag.ReadOnly):
+                raise OSError("Could not open the PDF for preview.")
+        except (OSError,MemoryError):
+            self.empty(tr("PDF cannot be previewed"),tr("Could not read the PDF. Use Open original or relink the file."));return
         self.pdf_path=path
-        error=self.document.load(str(path))
-        if error not in (QPdfDocument.Error.None_,QPdfDocument.Error.DataNotYetAvailable):
-            self.empty(tr("PDF cannot be previewed"),tr("The PDF may be damaged or password-protected. Use Open original."))
-        elif self.document.status()==QPdfDocument.Status.Ready:
+        self.document.load(self.pdf_buffer)
+        if self.document.status()==QPdfDocument.Status.Ready:
             self.document_status(QPdfDocument.Status.Ready)
+        elif self.document.status()==QPdfDocument.Status.Error:
+            self.empty(tr("PDF cannot be previewed"),tr("The PDF may be damaged or password-protected. Use Open original."))
         else:
             self.empty(tr("Loading PDF…"),tr("Preparing the read-only drawing preview."))
 
@@ -276,5 +294,5 @@ class PlantLayoutDialog(QDialog):
         except (OSError,ValueError) as exc:self.warn(exc)
 
     def done(self,result):
-        self.pdf_path=None;self.document.close()
+        self.close_pdf()
         super().done(result)
