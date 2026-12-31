@@ -726,3 +726,17 @@ VI.update({
     "Archived BOM workbook is missing.":"Không tìm thấy file BOM đã lưu.",
     "Archived BOM differs from its imported checksum.":"File BOM đã bị thay đổi so với mã kiểm tra khi nhập.",
 })
+
+VI.update({
+    "eMD Guide":"Hướng dẫn eMD",
+    "Save PDF copy":"Lưu bản PDF",
+    "Previous page":"Trang trước",
+    "Next page":"Trang sau",
+    "Page":"Trang",
+    "Table of contents":"Mục lục",
+    "Search in guide…":"Tìm trong hướng dẫn…",
+    "Previous match":"Kết quả trước",
+    "Next match":"Kết quả sau",
+    "{count} matches":"{count} kết quả",
+    "Could not load the bundled guide.":"Không thể đọc tài liệu hướng dẫn tích hợp.",
+})

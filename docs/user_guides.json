@@ -1,0 +1,426 @@
+[
+  {
+    "name": "eMS",
+    "subtitle": "ENGINEERING MASTER SYSTEM  /  HƯỚNG DẪN SỬ DỤNG",
+    "revision": "R05 · v3.5.0",
+    "accent": "#B84D16",
+    "file": "eMS_User_Manual_R05.pdf",
+    "chapters": [
+      {
+        "title": "Bắt đầu với eMS",
+        "intro": "Engineering Master System quản lý cấu trúc và hồ sơ kỹ thuật dự án Automation. Chọn đúng nơi lưu trữ trước khi tạo hoặc mở dự án.",
+        "sections": [
+          {
+            "title": "Thiết lập lần đầu",
+            "steps": [
+              "Mở eMS → Storage & updates (Lưu trữ & cập nhật). Chọn thư mục dự án trên ổ cứng, NAS hoặc thư mục OneDrive đã đồng bộ.",
+              "Chọn EN hoặc VI ở thanh đầu ứng dụng. Tên folder, tên trường Excel và dữ liệu kỹ thuật vẫn giữ định dạng chuẩn.",
+              "Mở Customers để khai báo khách hàng và địa điểm; Create Project để tạo dự án; Projects để mở hồ sơ đang có."
+            ]
+          },
+          {
+            "title": "Đọc hướng dẫn ngay trong eMS",
+            "steps": [
+              "Bấm Hướng dẫn. Chọn eMS hoặc eMD trong danh sách tài liệu; chọn chương ở mục lục, nhập số trang hoặc tìm từ khóa.",
+              "Dùng Vừa trang, Vừa chiều rộng, +/− để thay đổi tỷ lệ; kéo trang để di chuyển. Lưu bản PDF khi cần gửi cho đồng nghiệp."
+            ]
+          }
+        ],
+        "note": "Tài liệu R05 áp dụng eMS v3.5.0. Các ví dụ chỉ để minh họa; không thay thế tiêu chuẩn hay phê duyệt kỹ thuật của doanh nghiệp."
+      },
+      {
+        "title": "Customer Master và địa điểm",
+        "intro": "Một khách hàng có thể có nhiều Factory; mỗi Factory có nhiều Plant; các cấp sau là Line, Cell và Station.",
+        "sections": [
+          {
+            "title": "Tạo cấu trúc cấp bậc",
+            "steps": [
+              "Customers → chọn nút thêm ở cấp gốc để tạo Customer; nhập Code và Name (không dùng chung mã trong cùng cấp cha).",
+              "Chọn Customer → thêm Factory; chọn Factory → thêm Plant. Tiếp tục thêm Line, Cell, Station khi có thông tin.",
+              "Chọn một bản ghi để kiểm tra đường dẫn địa điểm đầy đủ, thông tin liên hệ, cấp con và các dự án liên quan."
+            ]
+          },
+          {
+            "title": "Nhập/xuất và cập nhật",
+            "steps": [
+              "Data tools: tải/xuất Excel master; nhập workbook chuẩn, CSV/Excel cũ hoặc SQLite eMS tương thích. Đọc lỗi trước khi thử lại.",
+              "Factory Workspace: chọn cấp cha, nhập bảng các cấp con trực tiếp, có thể dán bảng từ Excel và lưu theo lô.",
+              "Sửa sai cấp Factory/Plant bằng chức năng hiệu chỉnh cấp: tạo Factory đúng, chọn các Factory bị khai nhầm, xem trước đường dẫn và xác nhận."
+            ]
+          }
+        ],
+        "note": "Không tự đổi mã dự án cũ khi đổi mã Customer/Factory. Sao lưu SQLite; kiểm tra bản sao và các dự án lịch sử sau hiệu chỉnh."
+      },
+      {
+        "title": "Plant Layout Viewer",
+        "intro": "Quản lý nhiều bản vẽ mặt bằng theo từng Plant và revision mà không sao chép toàn bộ bản vẽ vào database.",
+        "sections": [
+          {
+            "title": "Gắn layout",
+            "steps": [
+              "Customers → chọn Plant → Plant Layout. Add layout → nhập tên, revision và chọn file PDF, DXF hoặc DWG gốc.",
+              "Chọn layout trong danh sách; PDF tối đa 256 MiB được đọc bên trong eMS. Vừa trang, Vừa chiều rộng, cuộn và Ctrl + cuộn để zoom; kéo để pan.",
+              "Đặt một revision làm current; Refresh để tải lại nguồn. Edit / relink nếu đổi tên hoặc di chuyển bản vẽ."
+            ]
+          },
+          {
+            "title": "Quy ước quản lý",
+            "steps": [
+              "Lưu bản 2D có lưới trục cột A–B, 1–2, kích thước và title block đã kiểm tra trong CAD. Xuất PDF từ bản gốc để đọc trực tiếp.",
+              "CAD DXF/DWG mở bằng phần mềm CAD đã cài; PDF lớn hơn giới hạn có thể mở bằng Windows. Xóa liên kết không xóa file gốc.",
+              "Đường dẫn trong storage root được lưu tương đối; ngoài root được lưu tuyệt đối. Excel Master (09_Plant_Layouts) lưu metadata và link, không chứa nội dung bản vẽ."
+            ]
+          }
+        ],
+        "note": "Viewer đọc bản vẽ, không phải trình sửa CAD; không tự kẻ lưới hoặc đo kích thước chính xác. Giữ file nguồn và thư mục đồng bộ."
+      },
+      {
+        "title": "Tạo và mở lại dự án",
+        "intro": "Mỗi dự án có mã duy nhất, thông tin khách hàng và cây thư mục theo profile đã chọn.",
+        "sections": [
+          {
+            "title": "Create Project",
+            "steps": [
+              "Chọn khách hàng từ Customer Master hoặc nhập thủ công. Ví dụ DEMO.2701: mã khách hàng DEMO và mã phát hành 2701 (4 chữ số).",
+              "Điền tên dự án, Factory, Plant, các thông tin Line/Cell/Station nếu có. Kiểm tra đường dẫn địa điểm và thư mục đích.",
+              "Chọn profile Team guide hoặc Legacy, các template tùy chọn và phần mềm phù hợp. Xem trước cây; xác nhận tạo."
+            ]
+          },
+          {
+            "title": "Projects",
+            "steps": [
+              "Chọn dự án → Open folder để vào thư mục gốc; Browse project để duyệt các folder và file có thật.",
+              "Khi di chuyển dự án, chọn storage root mới hoặc liên kết lại thư mục gốc chứa project.json. Không tạo dự án trùng để thay thế.",
+              "Project Info Excel/JSON được tạo theo profile. Không đổi tên cây hoặc ghi đè hồ sơ đang tồn tại chỉ để cập nhật chuẩn."
+            ]
+          }
+        ],
+        "note": "Khôi phục bản sao từ dự án cũ thay vì tạo lại nếu mất metadata. eMS không tự đồng bộ trực tiếp OneDrive/SharePoint."
+      },
+      {
+        "title": "Folder Standards và hồ sơ kỹ thuật",
+        "intro": "Team guide ngày 17/12/2026 có 14 thư mục cấp tổng; Legacy 1.3 giữ nguyên cấu trúc các dự án đã triển khai.",
+        "sections": [
+          {
+            "title": "Cây thư mục chính",
+            "steps": [
+              "00_COM · 01_Customer · 02_SALEs · 03_SOL · 04_PUR: thông tin chung, khách hàng, kinh doanh, giải pháp, mua hàng.",
+              "05_SIM · 06_LAYOUT · 07_MEC · 08_ELE · 09_PROG: mô phỏng, mặt bằng, cơ khí, điện, lập trình.",
+              "10_WKS · 11_SITE · 12_Service · 99_Archive: xưởng, site, dịch vụ và lưu trữ."
+            ]
+          },
+          {
+            "title": "Dùng chuẩn trong công việc",
+            "steps": [
+              "Mở Folder Standards, chọn profile, tìm folder và đọc Purpose, Documents, Output, phase/owner. Copy đường dẫn để thống nhất vị trí hồ sơ.",
+              "LAYOUT có Input, 2D, 3D, Release. Release của các nhóm kỹ thuật dùng Preliminary, Review, Approval, Build, AsBuilt; revision R00/R01 độc lập với trạng thái.",
+              "Chọn Master Templates khi tạo dự án (timeline, register, BOM, I/O, CT, FAT/SAT, packing list…). Mở và điền biểu mẫu ở đúng folder."
+            ]
+          }
+        ],
+        "note": "Template là biểu mẫu khởi tạo; eMS không tự phê duyệt, ký số hoặc phát hành tài liệu kỹ thuật."
+      },
+      {
+        "title": "Software Library và môi trường thiết kế",
+        "intro": "Chọn phần mềm theo dự án, không bắt buộc nhớ phiên bản; thư mục phần mềm là nơi quản lý các file do công cụ gốc tạo.",
+        "sections": [
+          {
+            "title": "Chọn môi trường",
+            "steps": [
+              "Trong Create Project hoặc Project Software của dự án, chọn nhóm Simulation, Mechanical CAD, Electrical hoặc Programming theo nhiệm vụ.",
+              "Chọn các profile cần dùng: RobotStudio, Process Simulate, DELMIA, Inventor, SolidWorks, EPLAN, TIA Portal và các công cụ khác có sẵn; khai báo phiên bản nếu biết.",
+              "Simulation manager dùng thư mục phần mềm đã chọn, metadata môi trường và các folder riêng; Mechanical CAD phân theo scope 2D/3D."
+            ]
+          },
+          {
+            "title": "Sau khi tạo",
+            "steps": [
+              "Mở đúng folder rồi tạo project native bằng phần mềm đã cài trên máy. Lưu file nguồn cùng dependencies; giữ môi trường cũ khi thêm phiên bản.",
+              "Kiểm tra phiên bản phần mềm thực tế và tương thích file trước khi chia sẻ. Các phiên bản gợi ý không phải danh sách chính thức của hãng."
+            ]
+          }
+        ],
+        "note": "eMS không cài phần mềm kỹ thuật, không kiểm license, không mô phỏng robot hay chuyển đổi file CAD/PLC."
+      },
+      {
+        "title": "Theo dõi dự án và Site Management",
+        "intro": "Theo dõi tiến độ và hồ sơ thực tế giúp đội kỹ thuật dùng chung một nguồn thông tin dự án.",
+        "sections": [
+          {
+            "title": "Dashboard / tiến độ",
+            "steps": [
+              "Mở Dashboard để xem tóm tắt tiến độ theo dữ liệu trong storage. Chọn dự án và cập nhật trạng thái, mốc thời gian hoặc ghi chú khi cần.",
+              "Kiểm tra thư mục gốc và deadline trước khi xử lý cảnh báo; dữ liệu tổng hợp không thay thế việc cập nhật từ người phụ trách."
+            ]
+          },
+          {
+            "title": "Daily Report / Punch / Feedback",
+            "steps": [
+              "Chọn dự án → Site Management → ngày báo cáo; tạo hoặc sửa workbook daily. Các bản cũ được lưu _history khi chỉnh sửa.",
+              "Tạo Punch List để theo dõi lỗi: người phụ trách, hạn, hành động và kiểm chứng. Đóng chỉ sau khi có kết quả và người xác nhận.",
+              "Site Feedback ghi nhận quan sát, nguyên nhân, hành động, phòng ngừa và bài học; liên kết với punch khi phù hợp, đính kèm evidence hoặc đường dẫn."
+            ]
+          }
+        ],
+        "note": "Team guide lưu Site Management tại 11_SITE/11.09_Site_Management; legacy giữ 10.06. Tránh sửa đồng thời trên nhiều bản OneDrive offline."
+      },
+      {
+        "title": "eMD Hybrid Workspace và BOM Bridge",
+        "intro": "eMS kết nối eMD Web qua trình duyệt sẵn có để tối ưu dung lượng. BOM được chuyển bằng Excel đã xác thực.",
+        "sections": [
+          {
+            "title": "Chuẩn bị BOM",
+            "steps": [
+              "Bấm eMD → Connection settings. Dán địa chỉ HTTPS eMD đang sử dụng, Save connection. Open eMD mở website trong trình duyệt mặc định với phiên đăng nhập hiện có.",
+              "Chọn Destination project và Copy project code. Trong eMD: tạo/chọn đúng dự án, hoàn thiện nhóm vật tư, số lượng, revision; Export Excel."
+            ]
+          },
+          {
+            "title": "Lưu xuất bản vào dự án",
+            "steps": [
+              "Choose eMD BOM (.xlsx) → kiểm tra DMVT/Data, mã dự án, số dòng, nhóm, dòng chưa giá và Reference subtotal (VND).",
+              "Nhập Revision (ví dụ R00) → Archive BOM to project. eMS giữ nguyên file gốc + receipt SHA-256, không ghi đè revision hay file trùng.",
+              "Lịch sử hiển thị bản đã lưu. Open workbook kiểm tra checksum; Open BOM folder mở thư mục nếu đã tồn tại."
+            ]
+          }
+        ],
+        "note": "Preview tối đa 500 dòng; lưu tất cả dòng hợp lệ. Giới hạn 32 MiB nén/128 MiB giải nén/20.000 dòng. Không đồng bộ database tự động."
+      },
+      {
+        "title": "Quản lý dữ liệu, revision và sao lưu",
+        "intro": "Bảo vệ dữ liệu khách hàng, hồ sơ gốc và phiên bản đã phát hành trước khi đổi máy hoặc cập nhật.",
+        "sections": [
+          {
+            "title": "Các nơi lưu trữ",
+            "steps": [
+              "Project: sao lưu toàn bộ storage root, gồm project.json, Project Info và hồ sơ site/evidence. Dữ liệu eMS không được gửi lên GitHub.",
+              "Customer master: sao lưu ~/.ems-customer-master.sqlite3 và file cũ ~/.ems-customers.sqlite3 (nếu có) khi eMS đóng. Lưu cả các file layout được liên kết.",
+              "BOM mới lưu ở 08_ELE/08.07_BOM/eMD (Team guide) hoặc 06. ELEC/06.03. BOM/eMD (Legacy). Mỗi revision có snapshot riêng."
+            ]
+          },
+          {
+            "title": "Phát hành và đồng bộ",
+            "steps": [
+              "Đặt file phát hành vào thư mục Release phù hợp; lưu revision, người phụ trách, trạng thái, đường dẫn trong Document Register.",
+              "Kiểm tra OneDrive/NAS đã đồng bộ trước khi thao tác; tránh hai người chỉnh cùng một workbook hoặc register trong bản offline.",
+              "Không dùng giá tham khảo làm báo giá duyệt. Giá thiếu phải xác nhận riêng với nhà cung cấp."
+            ]
+          }
+        ],
+        "note": "Không xóa database, thư mục dự án hoặc browser storage khi cập nhật ứng dụng."
+      },
+      {
+        "title": "Cập nhật, sự cố và hỗ trợ",
+        "intro": "Dùng đúng bản phần mềm và giữ bản dự phòng để hạn chế gián đoạn công việc.",
+        "sections": [
+          {
+            "title": "Cập nhật phiên bản",
+            "steps": [
+              "Bản eMS.exe đơn: vào Storage & updates → System Update, kiểm tra stable release, tải và xác nhận. Updater kiểm SHA-256, thay file và giữ bản EXE trước đó.",
+              "Bản portable ZIP: tải bản mới và giải nén toàn bộ sang thư mục mới, không trộn DLL cũ/mới. Giữ thư mục cũ đến khi kiểm tra xong.",
+              "Đặt ứng dụng trong thư mục có quyền ghi, riêng khỏi project storage. Sau cập nhật, kiểm tra phiên bản, dự án, Customers, layout và BOM history."
+            ]
+          },
+          {
+            "title": "Xử lý lỗi thường gặp",
+            "steps": [
+              "Không thấy dự án → kiểm tra storage root và project.json; relink, không tái tạo nếu hồ sơ vẫn tồn tại.",
+              "Không đọc layout → kiểm tra file gốc còn tồn tại, quyền đọc và định dạng. DXF/DWG nên xuất PDF để preview nội bộ.",
+              "BOM bị chặn → đúng mã dự án, đúng file XLSX xuất từ eMD, revision chưa tồn tại; kiểm tra giới hạn và thông báo. Không sửa receipt hay đổi checksum.",
+              "Cập nhật lỗi → giữ log và EXE backup cạnh ứng dụng. Khôi phục bản trước nếu cần; không xóa dữ liệu khách hàng."
+            ]
+          }
+        ],
+        "note": "Hướng dẫn được tích hợp offline; có thể lưu PDF từ trình đọc. Kiểm tra các thay đổi trên bản sao dự án trước khi dùng chính thức."
+      }
+    ]
+  },
+  {
+    "name": "eMD",
+    "subtitle": "ELECTRICAL MASTER DATABASE  /  HƯỚNG DẪN SỬ DỤNG",
+    "revision": "R01",
+    "accent": "#087E83",
+    "file": "eMD_User_Manual_R01.pdf",
+    "chapters": [
+      {
+        "title": "Bắt đầu với eMD",
+        "intro": "Electrical Master Database tập trung tra cứu vật tư điện, nhà cung cấp, bộ vật tư tiêu chuẩn và BOM dự án.",
+        "sections": [
+          {
+            "title": "Các module",
+            "steps": [
+              "Parts: tra cứu thông số, mã, hãng, nguồn giá, tình trạng vật tư. Suppliers / NCC: đối chiếu nhà cung cấp.",
+              "Assemblies: nhóm vật tư tái sử dụng. Workspace và Project BOM: tạo dự án, chọn nhóm, lập danh mục và xuất Excel.",
+              "Templates: quản lý mẫu DMVT/Data. Releases: xem nhật ký xuất file. Phân quyền: thử các vai trò trong chế độ demo."
+            ]
+          },
+          {
+            "title": "Đọc hướng dẫn",
+            "steps": [
+              "Chọn Hướng dẫn ở thanh module. Chọn chương hoặc tìm từ khóa; nội dung mở ngay trong eMD.",
+              "Tải PDF nếu cần lưu offline. Trong eMS, mục eMD cũng có hướng dẫn offline về eMD và BOM Bridge."
+            ]
+          }
+        ],
+        "note": "Dữ liệu eMD hiện lưu cục bộ theo trình duyệt. Chưa có ERP/EPLAN, đồng bộ database nhiều người hoặc xác thực vai trò phía server."
+      },
+      {
+        "title": "Parts Library — tra cứu mã vật tư",
+        "intro": "Tra cứu theo mã linh kiện thật, thông số, hãng và loại thiết bị để chọn đúng linh kiện trước khi đưa vào BOM.",
+        "sections": [
+          {
+            "title": "Tìm và chọn",
+            "steps": [
+              "Mở Parts. Chọn loại thiết bị ở cây bên trái, nhập mã/tên/hãng vào ô tìm kiếm; kết hợp filter hãng, status và giá.",
+              "Chọn dòng vật tư để xem Inspector: mã, mô tả, thông số, nguồn tham khảo, nhà cung cấp và giá nếu có. Sao chép part number khi cần kiểm tra catalog hãng.",
+              "Dùng + BOM đối với vật tư đủ điều kiện. Chọn đúng dự án và nhóm đích trước khi thêm."
+            ]
+          },
+          {
+            "title": "Đề xuất và trạng thái",
+            "steps": [
+              "Engineer/Leader/Admin có thể đề xuất hoặc sửa mã theo quyền demo; nhập mã, hãng, đơn vị, mô tả, thông số và nguồn.",
+              "Kiểm tra tình trạng Approved/Pending/Obsolete. Không dùng Obsolete; Pending chỉ thêm BOM nếu có nguồn. Leader/Admin xem xét trước khi duyệt."
+            ]
+          }
+        ],
+        "note": "Mã, hãng, phiên bản và thông số phải đối chiếu datasheet của hãng. Không xem trạng thái demo là chứng nhận kỹ thuật."
+      },
+      {
+        "title": "Suppliers và giá tham khảo",
+        "intro": "Đối chiếu nhà cung cấp theo hãng, nhóm sản phẩm, loại quan hệ và nguồn tham khảo.",
+        "sections": [
+          {
+            "title": "Tra cứu NCC",
+            "steps": [
+              "Mở Suppliers / NCC; tìm tên, lọc hãng, nhóm hoặc quan hệ. Chọn NCC để đọc thông tin chi tiết và chứng cứ nguồn.",
+              "Mở link nguồn để xác nhận trang hãng/nhà cung cấp. Có thể xuất danh sách đã lọc dạng CSV; cập nhật NCC theo vai trò được phép.",
+              "Từ Inspector vật tư, mở danh sách nhà cung cấp liên quan và xác nhận đúng mã đặt hàng."
+            ]
+          },
+          {
+            "title": "Kiểm tra giá",
+            "steps": [
+              "Đọc giá tham khảo, nguồn và ngày cập nhật trong Inspector. Giá thiếu vẫn là thiếu, không tự xem bằng 0.",
+              "Kiểm tra đơn vị tiền, VAT, lead time, số lượng tối thiểu, tồn kho và hiệu lực báo giá trực tiếp với nhà cung cấp.",
+              "Purchasing/Leader/Admin xử lý thông tin giá theo quyền demo; không thay giá dự án đã duyệt chỉ vì có giá catalog mới."
+            ]
+          }
+        ],
+        "note": "Giá tham khảo không phải báo giá thương mại chính thức. Tổng BOM chưa gồm các dòng chưa có giá; xác nhận chi phí thực tế trước khi mua."
+      },
+      {
+        "title": "Assembly Library",
+        "intro": "Tạo các cụm vật tư tái sử dụng như PLC station, relay 24 VDC, terminal hoặc bộ tủ điện.",
+        "sections": [
+          {
+            "title": "Tạo và duyệt bộ",
+            "steps": [
+              "Assemblies → + Tạo bộ. Nhập tên, chọn từng mã và số lượng; 0 nghĩa là không chọn. Lưu bộ ở Draft.",
+              "Đọc từng thiết bị và kiểm tra điện áp, dòng, giao tiếp, chân đấu nối, kích thước, tính tương thích và yêu cầu dự án.",
+              "Leader/Admin dùng Duyệt sau khi kiểm tra. Sửa bộ sẽ đưa trạng thái về Draft để xem xét lại."
+            ]
+          },
+          {
+            "title": "Thêm vào dự án",
+            "steps": [
+              "Chọn dự án và nhóm đích trong thanh chọn của Assemblies. Bấm + BOM trên bộ phù hợp.",
+              "Kiểm tra lại từng dòng và số lượng ở Project BOM, loại bỏ dòng không phù hợp, không giả định bộ mẫu đã được thẩm định."
+            ]
+          }
+        ],
+        "note": "Các bộ mẫu ban đầu chỉ gợi ý, không phải thiết kế đã được kiểm tra an toàn hoặc phê duyệt."
+      },
+      {
+        "title": "Project BOM — lập danh mục",
+        "intro": "Mỗi dự án chứa các nhóm vật tư theo thiết bị hoặc khu vực. Dùng mã dự án trùng với eMS để chuyển giao.",
+        "sections": [
+          {
+            "title": "Tạo và chọn dự án",
+            "steps": [
+              "Workspace hoặc Project BOM → + Dự án. Nhập mã, tên và nhóm thông tin phát hành; dùng đúng mã eMS (ví dụ DEMO.2701).",
+              "Project BOM → Sửa thông tin. Điền mã sản phẩm, người thiết kế, revision, ngày lập và thông tin duyệt theo thực tế.",
+              "+ Nhóm → nhập tên nhóm, mã và thông tin theo mẫu. Chọn nhóm đích trước khi thêm vật tư."
+            ]
+          },
+          {
+            "title": "Hoàn thiện danh mục",
+            "steps": [
+              "+ Vật tư trong nhóm hoặc + BOM từ Parts/Assemblies. Kiểm tra mã, hãng, tên, thông số, đơn vị và số lượng.",
+              "Sửa số lượng dương, giá (nếu quyền phù hợp) và các trường dòng BOM. Kiểm tra vật tư bị trùng, thiếu mã, thiếu giá; xóa dòng chỉ khi chắc chắn.",
+              "Soát độc lập thông tin dự án, đơn vị, nhóm, ngày và revision trước khi xuất."
+            ]
+          }
+        ],
+        "note": "Các dòng BOM là dữ liệu dự án tại thời điểm thêm; kiểm tra lại trước khi phát hành, không coi catalog là báo giá cập nhật tự động."
+      },
+      {
+        "title": "Templates, Excel và Release History",
+        "intro": "Xuất file .xlsx theo biểu mẫu công ty có hai sheet DMVT và Data để chuyển giao hồ sơ hoặc đưa vào eMS.",
+        "sections": [
+          {
+            "title": "Xuất file chuẩn",
+            "steps": [
+              "Templates → Tải mẫu để xem cấu trúc. Admin có thể Thay mẫu bằng .xlsx tương thích; ứng dụng kiểm các thành phần cần thiết.",
+              "Project BOM → kiểm tra thông tin phát hành, nhóm và vật tư. Bật/tắt tùy chọn giá theo mục đích xuất.",
+              "Bấm Export Excel. Mở file tải xuống để đối chiếu sheet DMVT và Data, thông tin ở đầu trang, số lượng vật tư, giá, tổng và vùng ký duyệt."
+            ]
+          },
+          {
+            "title": "Quản lý bản xuất",
+            "steps": [
+              "Giữ nguyên file đã xuất theo revision phù hợp, lưu tại thư mục hồ sơ dự án. Không sửa cấu trúc sheet khi cần dùng BOM Bridge.",
+              "Releases ghi nhật ký xuất tại trình duyệt: thời gian, dự án, tên file, số dòng, vai trò; đây không phải hệ thống ký duyệt hay archive trung tâm."
+            ]
+          }
+        ],
+        "note": "Template và nhật ký là công cụ hỗ trợ. Giữ file XLSX đã xuất và bản phê duyệt ở storage chính thức của dự án."
+      },
+      {
+        "title": "Chuyển BOM từ eMD sang eMS",
+        "intro": "BOM Bridge trong eMS v3.4.0 trở lên đọc workbook eMD và lưu bản xuất gốc theo project/revision.",
+        "sections": [
+          {
+            "title": "Bên eMD",
+            "steps": [
+              "Lấy mã dự án từ eMS. Tạo/chọn Project BOM có mã đó; kiểm thông tin dự án, nhóm và từng dòng vật tư.",
+              "Xuất Excel đúng template DMVT/Data. Giữ file nguyên bản; không chuyển CSV hoặc PDF."
+            ]
+          },
+          {
+            "title": "Bên eMS",
+            "steps": [
+              "Mở mục eMD, chọn Destination project → Choose eMD BOM (.xlsx). Nếu sai mã hoặc format, sửa bên eMD và xuất lại.",
+              "Xem preview, số dòng, nhóm, số dòng chưa giá và tổng giá tham khảo. Nhập revision mới → Archive BOM to project.",
+              "eMS lưu file nguyên vẹn và receipt SHA-256 trong existing electrical BOM folder. Xem Archive history để mở lại workbook."
+            ]
+          }
+        ],
+        "note": "Chuyển theo export/import có chủ đích, không có đồng bộ 2 chiều. Dòng chưa giá không được tính vào giá tham khảo; revision và file trùng bị chặn."
+      },
+      {
+        "title": "Dữ liệu cục bộ và xử lý sự cố",
+        "intro": "Giữ ổn định địa chỉ eMD, browser profile và quy trình xuất hồ sơ trước khi đổi máy.",
+        "sections": [
+          {
+            "title": "Vai trò và lưu trữ",
+            "steps": [
+              "Engineer, Leader, Purchasing, Admin ở góc phải chỉ mô phỏng quyền nghiệp vụ. Quyền truy cập website do nền tảng quản lý riêng, không thay thế phân quyền database.",
+              "Catalog chỉnh sửa, dự án, bộ vật tư, template thay thế và lịch sử lưu theo localStorage của website trong browser profile hiện tại.",
+              "Không Clear site data, đổi profile hoặc dùng private/incognito nếu cần dữ liệu đang có. Xuất BOM và mẫu quan trọng định kỳ vào storage dự án."
+            ]
+          },
+          {
+            "title": "Xử lý sự cố",
+            "steps": [
+              "Không thấy dữ liệu cũ → xác nhận đúng URL và browser profile. Không đổi trạng thái hoặc tạo lại hàng loạt khi chưa kiểm tra.",
+              "Không thêm được mã → kiểm tra vai trò, trạng thái, nguồn Pending, dự án và nhóm đích. Không có giá → xác nhận NCC, không suy đoán.",
+              "Không xuất Excel → kiểm tra template tương thích, BOM có dòng vật tư, quyền tải file của browser. Sai mã khi nhập eMS → sửa Project BOM và xuất lại."
+            ]
+          }
+        ],
+        "note": "Hiện chưa có chức năng backup/restore toàn bộ database hoặc đồng bộ liên máy trong ứng dụng. Bảo vệ browser profile và giữ các file xuất chính thức."
+      }
+    ]
+  }
+]

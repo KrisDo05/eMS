@@ -11,6 +11,7 @@ class UserGuideTests(unittest.TestCase):
             self.assertEqual(p.read_bytes(),bundled_guide().read_bytes())
             self.assertTrue(p.read_bytes().startswith(b"%PDF-"))
             self.assertEqual(materialize_guide(Path(d)),p)
+            q=materialize_guide(Path(d),"emd");self.assertEqual(q.read_bytes(),bundled_guide("emd").read_bytes());self.assertNotEqual(p,q)
     def test_do_not_overwrite_modified_copy(self):
         with tempfile.TemporaryDirectory() as d:
             p=materialize_guide(d); p.write_bytes(b"keep user data")

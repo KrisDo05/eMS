@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QGridLayout,QFram
 from i18n import tr
 from theme import SUCCESS,DANGER,ACCENT
 import emd_core as core
+from guide_ui import open_guide
 
 PREVIEW_LIMIT=500
 
@@ -61,6 +62,7 @@ class EmdPage(QWidget):
         title.addWidget(label("Electrical catalog online · verified BOM handoff to eMS projects","muted"))
         header.addLayout(title,1)
         self.connection_status=label("","statusPill",False);header.addWidget(self.connection_status)
+        self.guide_button=button("eMD Guide",lambda:open_guide(self,"emd"));header.addWidget(self.guide_button)
         self.settings_btn=button("Connection settings",self.toggle_connection);header.addWidget(self.settings_btn)
         self.open_emd_btn=button("Open eMD",self.open_emd,True);header.addWidget(self.open_emd_btn)
         outer.addLayout(header)

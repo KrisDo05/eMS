@@ -1,6 +1,11 @@
 # eMS — Engineering Master System
 
-**3.4.0** — Windows desktop application.
+**3.5.0** — Windows desktop application.
+
+## v3.5.0 — Integrated User Guide
+- User Guide now opens a native, offline reader inside eMS at every existing entry point. Select eMS R05 or eMD R01, navigate chapter bookmarks, search PDF text, select a page, fit/zoom/pan, or save a PDF copy.
+- The eMD workspace includes its own guide shortcut. Both updated Vietnamese manuals are bundled in the single EXE and portable ZIP; no external PDF viewer or WebEngine runtime is required.
+- Existing application palette, icon, settings, project metadata, customer database and BOM archive are unchanged. The old R04 manual remains in source history. Rebuild manuals using `python tools/build_user_guides.py` with ReportLab and DejaVu Sans fonts (not needed at runtime).
 
 ## v3.4.0 — eMD Hybrid Workspace
 - Select **eMD** in the top module rail, or **eMD BOM** on a selected project.

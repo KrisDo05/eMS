@@ -26,7 +26,7 @@ jobs:
       - run: python -m compileall -q app.py project_core.py site_reports.py site_feedback.py site_collaboration.py site_collaboration_ui.py site_ui.py updater.py folder_standard.py master_templates.py update_core.py i18n.py simulation_core.py simulation_ui.py customer_core.py customer_ui.py customer_master.py guide_core.py guide_ui.py factory_core.py factory_ui.py hierarchy_core.py standards_ui.py folder_guidance.py cad_core.py cad_ui.py software_core.py software_catalog.py software_ui.py theme.py dashboard_ui.py tracking_core.py plant_layout.py plant_layout_ui.py emd_core.py emd_ui.py
       - run: python -m unittest discover -s tests -v
       - run: python app.py --smoke-test
-      - run: pyinstaller --noconfirm --onefile --windowed --name eMS --icon assets/eMS.ico --add-data "docs/eMS_Global_Customer_Master_Huong_dan_R04.pdf:docs" app.py
+      - run: pyinstaller --noconfirm --onefile --windowed --name eMS --icon assets/eMS.ico --add-data "docs/eMS_User_Manual_R05.pdf:docs" --add-data "docs/eMD_User_Manual_R01.pdf:docs" app.py
       - run: python tools/verify_icon.py assets/eMS.ico dist/eMS.exe
       - name: Verify lean eMD packaging (no embedded browser)
         run: python -c "from PyInstaller.archive.readers import CArchiveReader; entries=CArchiveReader('dist/eMS.exe').toc; assert not any('webengine' in name.lower() for name in entries), 'Unexpected embedded web engine'"
@@ -35,21 +35,21 @@ jobs:
         run: |
           $process = Start-Process -FilePath dist/eMS.exe -ArgumentList "--smoke-test" -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Packaged smoke test failed: $($process.ExitCode)" }
-      - name: Download stable v3.3.0 baseline
-        if: github.ref == 'refs/heads/release/v3.4.0' || inputs.publish_release == true
+      - name: Download stable v3.4.0 baseline
+        if: github.ref == 'refs/heads/release/v3.5.0' || inputs.publish_release == true
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download v3.3.0 --repo KrisDo05/eMS --pattern eMS.exe --pattern eMS.exe.sha256 --dir previous
+        run: gh release download v3.4.0 --repo KrisDo05/eMS --pattern eMS.exe --pattern eMS.exe.sha256 --dir previous
       - name: Test previous stable update, new installer and rollback
-        if: github.ref == 'refs/heads/release/v3.4.0' || inputs.publish_release == true
+        if: github.ref == 'refs/heads/release/v3.5.0' || inputs.publish_release == true
         shell: pwsh
         run: |
           $expected = (Get-Content previous/eMS.exe.sha256).Trim().ToLower()
           if ((Get-FileHash previous/eMS.exe -Algorithm SHA256).Hash.ToLower() -ne $expected) { throw "Baseline checksum mismatch" }
           ./tests/test_installer_windows.ps1 -NewExe dist/eMS.exe -OldExe previous/eMS.exe
       - name: Build portable edition
-        run: pyinstaller --noconfirm --onedir --windowed --name eMS --icon assets/eMS.ico --distpath portable-dist --workpath portable-build --add-data "docs/eMS_Global_Customer_Master_Huong_dan_R04.pdf:docs" app.py
+        run: pyinstaller --noconfirm --onedir --windowed --name eMS --icon assets/eMS.ico --distpath portable-dist --workpath portable-build --add-data "docs/eMS_User_Manual_R05.pdf:docs" --add-data "docs/eMD_User_Manual_R01.pdf:docs" app.py
       - run: python tools/verify_icon.py assets/eMS.ico portable-dist/eMS/eMS.exe
       - name: Verify lean portable packaging
         shell: pwsh
@@ -80,7 +80,7 @@ jobs:
 
   publish:
     needs: build
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/release/v3.4.0') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/release/v3.5.0') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
     runs-on: windows-latest
     permissions:
       contents: write
@@ -107,7 +107,7 @@ jobs:
           if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists; refusing to overwrite." }
           $portableExpected = (Get-Content dist/eMS-portable.zip.sha256).Trim().ToLower()
           if ((Get-FileHash dist/eMS-portable.zip -Algorithm SHA256).Hash.ToLower() -ne $portableExpected) { throw "Portable checksum mismatch" }
-          gh release create $tag dist/eMS.exe dist/eMS.exe.sha256 dist/eMS-portable.zip dist/eMS-portable.zip.sha256 --repo KrisDo05/eMS --target "${{ github.sha }}" --title "eMS $tag" --notes "eMD Hybrid Workspace: configure your existing eMD HTTPS address once, then open it in the default browser without embedding a browser engine. Project BOM Bridge validates actual eMD DMVT/Data Excel exports, checks project code, previews material lines and reference pricing, and archives exact source workbooks with revision and SHA-256 receipts in the existing electrical BOM directory. No catalog data, user-specific website address, authentication credentials, or automatic sync are included. Existing interface, icon, Plant Layout Viewer, projects and templates are retained. Verified upgrade from v3.3.0; portable ZIP updates remain manual." --draft
+          gh release create $tag dist/eMS.exe dist/eMS.exe.sha256 dist/eMS-portable.zip dist/eMS-portable.zip.sha256 --repo KrisDo05/eMS --target "${{ github.sha }}" --title "eMS $tag" --notes "Native offline eMS/eMD User Guide: updated Vietnamese manuals with chapter bookmarks, search, page navigation, zoom, fit and Save PDF copy. Both manuals open directly inside eMS using the existing Qt PDF components. Existing UI, icon, settings, customer and project data, folder standards, Plant Layout and eMD BOM Bridge are preserved. No new browser engine or external PDF viewer is required. Verified upgrade from v3.4.0; portable ZIP updates remain manual." --draft
           if ($LASTEXITCODE -ne 0) { throw "Release creation failed; no stable release published." }
           gh release edit $tag --repo KrisDo05/eMS --draft=false --latest
           if ($LASTEXITCODE -ne 0) { throw "Release remains draft; no stable release published." }

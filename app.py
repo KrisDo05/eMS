@@ -677,12 +677,32 @@ def smoke_test():
             assert manager_tree.tree.topLevelItemCount()==1
             from unittest.mock import patch
             from guide_core import bundled_guide,materialize_guide
-            with patch("guide_ui.launch_pdf",return_value=True) as launch:
+            with patch("guide_ui.GuideDialog.exec",return_value=0) as launch:
                 for surface in (window,dialog,customers,manager_tree):
                     assert surface.guide_button.text()=="Hướng dẫn"
                     surface.guide_button.click()
-                assert launch.call_count==4
+                window.emd_page.guide_button.click()
+                assert launch.call_count==5
                 assert materialize_guide().read_bytes()==bundled_guide().read_bytes()
+            from guide_ui import GuideDialog
+            from PySide6.QtPdf import QPdfDocument
+            from PySide6.QtCore import QSize
+            reader=GuideDialog(window);reader.show();QApplication.processEvents()
+            assert reader.document.status()==QPdfDocument.Status.Ready and reader.document.pageCount()==10
+            assert reader.bookmarks.rowCount()==10
+            from PySide6.QtTest import QTest
+            reader.search.setText("BOM")
+            for _ in range(50):
+                if reader.search_model.count():break
+                QTest.qWait(100)
+            assert reader.search_model.count()>0
+            reader.find_result(1);assert reader.result_index==0
+            reader.search.clear()
+            reader.select_bookmark(reader.bookmarks.index(2,0));assert reader.current_page()==2
+            reader.manual_choice.setCurrentIndex(1);QApplication.processEvents()
+            assert reader.document.pageCount()==8 and reader.bookmarks.rowCount()==8
+            assert not reader.document.render(0,QSize(100,140)).isNull()
+            reader.close()
             # Exercise actual native PDF rendering in the source and both Windows packages.
             from plant_layout import PlantLayouts
             from plant_layout_ui import PlantLayoutDialog
