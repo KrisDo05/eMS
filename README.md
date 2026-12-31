@@ -1,6 +1,10 @@
 # eMS — Engineering Master System
 
-**3.2.1** — Windows desktop application.
+**3.2.2** — Windows desktop application.
+
+## v3.2.2 — Windows icon refresh
+
+The EXE icon now spells eMS explicitly in orange and white on the existing graphite palette, with size-specific icon frames including a pixel-hinted 16px frame. The application UI and workflows are unchanged from v3.2.1. Both Windows EXE packages are checked for the exact embedded icon resources during release.
 
 ## v3.2.1 — Original interface + Windows icon
 
