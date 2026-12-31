@@ -138,6 +138,10 @@ def nav_icon(key):
         for y in (6,10,14):line(6,y,14,y)
     elif key=="library":
         rect(2.5,3,15,14);line(2.5,7,17.5,7);line(10,7,10,17)
+    elif key=="database":
+        p.drawEllipse(QRectF(3,2.5,14,5));line(3,5,3,15);line(17,5,17,15)
+        p.drawArc(QRectF(3,7,14,5),180*16,180*16)
+        p.drawArc(QRectF(3,12.5,14,5),180*16,180*16)
     elif key=="settings":
         rect(2.5,3,15,14);line(2.5,12,17.5,12);line(12,14.5,15,14.5)
     else:

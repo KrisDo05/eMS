@@ -24,6 +24,7 @@ from customer_core import CustomerDatabase
 from customer_master import MasterDB
 from guide_ui import open_guide
 from standards_ui import FolderStandardsPage
+from emd_ui import EmdPage
 
 from theme import STYLE,apply_theme,nav_icon,brand_icon,ACCENT,SUCCESS,WARNING,DANGER,MUTED
 from dashboard_ui import Dashboard,TrackingDialog
@@ -349,6 +350,7 @@ class App(QMainWindow):
         self.customers_nav=nav_button("Customers","customers",self.open_customers,5)
         self.standards_nav=nav_button("Folder Standards","standards",lambda:self.pages.setCurrentIndex(1),1)
         self.software_nav=nav_button("Software Library","library",lambda:self.pages.setCurrentIndex(2),2)
+        self.emd_nav=nav_button("eMD","database",self.open_emd_page,6)
         self.settings_nav=nav_button("Storage & updates","settings",lambda:self.pages.setCurrentIndex(4),4)
         self.guide_button=nav_button("User Guide","guide",lambda:open_guide(self))
         nav.addStretch();module_scroll.setWidget(rail)
@@ -393,7 +395,7 @@ class App(QMainWindow):
         self.project_location.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Preferred);d.addWidget(self.project_location)
         separator=QFrame();separator.setFrameShape(QFrame.Shape.HLine);d.addWidget(separator)
         self.project_actions=[]
-        for title,fn,primary in (("Open folder",self.open_project,True),("Browse project",self.browse_project,False),("Site Management",self.open_site,False),("Project Software",self.open_software,False)):
+        for title,fn,primary in (("Open folder",self.open_project,True),("Browse project",self.browse_project,False),("Site Management",self.open_site,False),("Project Software",self.open_software,False),("eMD BOM",self.open_emd_page,False)):
             b=button(title,fn,primary);d.addWidget(b);self.project_actions.append(b)
         self.tracking_button=button("Edit tracking",self.edit_tracking);d.addWidget(self.tracking_button)
         legacy=QPushButton(tr("Legacy tools"));menu=QMenu(legacy);menu.addAction(tr("Simulation"),self.open_simulation);menu.addAction(tr("CAD"),self.open_cad);legacy.setMenu(menu);d.addWidget(legacy);self.project_actions.append(legacy)
@@ -420,7 +422,8 @@ class App(QMainWindow):
             line=QHBoxLayout();line.addWidget(button(btn,fn,True));line.addStretch();box.addLayout(line);settings_layout.addWidget(shell)
         settings_layout.addStretch();self.pages.addWidget(settings)
         self.customer_page=CustomerDialog(self,self.root,embedded=True,autoload=False);self.pages.addWidget(self.customer_page)
-        self.pages.currentChanged.connect(lambda index:self.software_page.reload() if index==2 else self.refresh() if index==3 else self.refresh_customers() if index==5 else None)
+        self.emd_page=EmdPage(self);self.pages.addWidget(self.emd_page)
+        self.pages.currentChanged.connect(lambda index:self.software_page.reload() if index==2 else self.refresh() if index==3 else self.refresh_customers() if index==5 else self.emd_page.set_projects(self.project_rows) if index==6 else None)
         self.project_rows=[];self.project_warnings=[];self.refresh();self.pages.setCurrentIndex(3)
 
     def change_language(self):
@@ -441,12 +444,20 @@ class App(QMainWindow):
         project=self.table.item(self.table.currentRow(),0) if self.table.currentRow()>=0 else None
         selected_path=project.data(Qt.ItemDataRole.UserRole) if project else None
         profile=self.standard_picker.currentData()
+        emd=self.emd_page
+        emd_state=(emd.project_choice.currentData(),emd.url.text(),emd.preview,emd.source.toolTip(),emd.revision.text(),emd.tabs.currentIndex(),not emd.connection_panel.isHidden())
         set_language(selected)
         self.build_ui()
         self.pages.setCurrentIndex(page)
         self.search.setText(search)
         self.status_filter.setCurrentIndex(self.status_filter.findData(status_filter))
         self.standard_picker.setCurrentIndex(self.standard_picker.findData(profile))
+        self.emd_page.set_projects(self.project_rows,emd_state[0])
+        self.emd_page.url.setText(emd_state[1]);self.emd_page.revision.setText(emd_state[4])
+        if emd_state[2] is not None:
+            self.emd_page.preview=emd_state[2];self.emd_page.source.setText(emd_state[2].filename)
+            self.emd_page.source.setToolTip(emd_state[3]);self.emd_page.render_preview()
+        self.emd_page.tabs.setCurrentIndex(emd_state[5]);self.emd_page.connection_panel.setVisible(emd_state[6])
         for i in range(self.table.rowCount()):
             if self.table.item(i,0).data(Qt.ItemDataRole.UserRole)==selected_path:
                 self.table.selectRow(i)
@@ -477,6 +488,12 @@ class App(QMainWindow):
         storage_text=str(self.root or tr("Not configured"))
         self.global_storage.setText(storage_text);self.global_storage.setToolTip(storage_text)
         self.render_projects()
+        if self.pages.currentIndex()==6:self.emd_page.set_projects(self.project_rows)
+
+    def open_emd_page(self):
+        preferred=self.current_project() if self.pages.currentIndex()==0 else None
+        self.emd_page.set_projects(self.project_rows,preferred)
+        self.pages.setCurrentIndex(6)
 
     def current_project(self):
         i=self.table.currentRow()
@@ -776,6 +793,25 @@ def smoke_test():
             assert "Site Manager" in daily.entries
             daily.close()
             assert before=={str(p.relative_to(project)):p.read_bytes() for p in project.rglob("*") if p.is_file()}
+            # Verify the native eMD bridge without contacting any website.
+            from openpyxl import Workbook
+            from emd_core import HEADERS,history,verify_archived
+            source=root/"smoke_emd.xlsx"
+            wb=Workbook();ws=wb.active;ws.title="DMVT";wb.create_sheet("Data")
+            ws["C3"]="TEST.2601 - Sample"
+            for i,val in enumerate(HEADERS,1):ws.cell(6,i,val)
+            ws.append(["1","Group"]);ws.append(["1.1","Test part","","PART-001","","EA",2,"","","Test vendor","",100,"=L8*G8"])
+            ws.append(["Tổng"]);wb.save(source);wb.close()
+            window.pages.setCurrentIndex(0);window.table.selectRow(0);window.emd_nav.click()
+            emd=window.emd_page;assert window.pages.currentIndex()==6 and emd.selected()[0]==project
+            emd.url.setText("https://example.invalid/emd");emd.save_connection()
+            with patch("emd_ui.QDesktopServices.openUrl",return_value=True) as launch:
+                emd.open_emd();assert launch.call_count==1
+            emd.load_bom(source);assert emd.import_btn.isEnabled() and emd.preview.subtotal==200
+            emd.archive();records,errors=history(project)
+            assert not errors and len(records)==1 and verify_archived(records[0]).read_bytes()==source.read_bytes()
+            window.pages.setCurrentIndex(0)
+
             from simulation_core import add_environments,list_environments
             add_environments(project,old_simulations)
             manager=SimulationDialog(window,project=project)

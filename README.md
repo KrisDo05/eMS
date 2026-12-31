@@ -1,6 +1,15 @@
 # eMS — Engineering Master System
 
-**3.3.0** — Windows desktop application.
+**3.4.0** — Windows desktop application.
+
+## v3.4.0 — eMD Hybrid Workspace
+- Select **eMD** in the top module rail, or **eMD BOM** on a selected project.
+- Paste your existing eMD HTTPS address and save the connection once. It stays in local eMS preferences, never in the public application source. Open eMD in the configured Windows browser, using the existing site sign-in and browser-local data. The configured indicator is not a network health check.
+- Select the destination eMS project, copy its code if needed, and create/export a BOM using the matching code in eMD. Choose the eMD .xlsx export in BOM Bridge. The DMVT/Data format and material rows are validated; mismatched project codes are blocked. Unpriced lines are excluded from the VND reference subtotal. Preview shows up to 500 lines; all valid lines are archived.
+- Enter a revision and archive. The complete original XLSX remains byte-for-byte unchanged. A separate SHA-256 receipt records source file, revision, import time, line/group counts, unpriced and missing-code counts, and reference subtotal. Existing revisions and duplicate files are rejected.
+- The archive is created **only when importing**, inside the existing electrical BOM folder (`08_ELE/08.07_BOM/eMD` for the guide profile, `06. ELEC/06.03. BOM/eMD` for legacy). Each revision has a separate snapshot directory. No existing files are overwritten. The archived workbook checksum is checked before opening. Review accidental changes or invalid receipts manually.
+- Excel import is limited to 32 MiB compressed / 128 MiB expanded and 20,000 rows. No macros are executed; no browser engine, eMD catalog copy, credentials or private website address are shipped. The bridge is a deliberate export/import workflow, not an online database sync or a price-approval system. Archive access is governed by the existing project storage; browser-local eMD records remain in eMD. 
+- Existing eMS interface and icon are preserved, including Plant Layout Viewer.
 
 ## v3.3.0 — Plant Layout Viewer (pilot)
 - Open Customer Workspace, select a Plant, then click **Plant Layout**. Add a layout name, revision, and original PDF file.
