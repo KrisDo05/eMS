@@ -1,11 +1,9 @@
 """Dashboard and optional project tracking editor."""
-from theme import themed_style, themed_color
-
 from datetime import date
 from PySide6.QtCore import Qt, QDate
 from PySide6.QtWidgets import (QWidget,QFrame,QVBoxLayout,QHBoxLayout,QGridLayout,QPushButton,
     QLabel,QProgressBar,QDialog,QFormLayout,QComboBox,QDateEdit,QCheckBox,QMessageBox,
-    QScrollArea,QSizePolicy,QTableWidget,QTableWidgetItem,QHeaderView,QAbstractItemView)
+    QScrollArea,QSizePolicy)
 from i18n import tr
 from tracking_core import STAGES,STATUSES,DUE_WINDOW,Tracking,read_tracking,save_tracking,dashboard_summary
 from theme import ACCENT,SUCCESS,WARNING,DANGER,MUTED
@@ -53,7 +51,7 @@ class Dashboard(QWidget):
         ):
             shell,box=card();shell.setMinimumHeight(120)
             box.addWidget(text(title,"metricLabel",True))
-            value=text("0","metricValue");value.setStyleSheet(themed_style("color:"+color+";"));box.addWidget(value)
+            value=text("0","metricValue");value.setStyleSheet("color:"+color+";");box.addWidget(value)
             box.addWidget(text(note,"metricNote",True))
             self.metrics[key]=value;self.metric_cards.append(shell)
         self.columns=0;self.arrange_metrics(5)
@@ -73,24 +71,11 @@ class Dashboard(QWidget):
         d.addWidget(self.deadline_body,1);middle.addWidget(deadlines,0,1);middle.setColumnStretch(0,5);middle.setColumnStretch(1,4)
         self.middle=middle;self.pipeline=pipeline;self.deadlines=deadlines;self.stacked_middle=False
         overview,o=card()
-        title=QHBoxLayout();title.addWidget(text("Projects in workspace","section"),1)
+        title=QHBoxLayout();title.addWidget(text("Project tracking","section"),1)
         title.addWidget(action("View projects",projects));o.addLayout(title)
-        self.project_list=QTableWidget(0,3);self.project_list.setHorizontalHeaderLabels([tr("Project code"),tr("Project name"),tr("Project status")])
-        self.project_list.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        self.project_list.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        self.project_list.setAlternatingRowColors(True);self.project_list.setShowGrid(False);self.project_list.verticalHeader().hide()
-        self.project_list.verticalHeader().setDefaultSectionSize(34);self.project_list.setMinimumHeight(80);self.project_list.setMaximumHeight(180)
-        self.project_list.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        self.project_list.horizontalHeader().setSectionResizeMode(0,QHeaderView.ResizeMode.ResizeToContents)
-        self.project_list.cellDoubleClicked.connect(self.open_list_project);o.addWidget(self.project_list)
-        self.project_empty=text("No projects in selected storage.","muted",True);o.addWidget(self.project_empty)
         self.coverage=text("","muted",True);o.addWidget(self.coverage)
         self.storage_note=text("","muted",True);o.addWidget(self.storage_note)
         body_layout.addWidget(overview);body_layout.addStretch()
-
-    def open_list_project(self,row,column):
-        item=self.project_list.item(row,0)
-        if item:self.open_project(item.data(Qt.ItemDataRole.UserRole))
 
     def arrange_metrics(self,columns):
         if columns==self.columns:return
@@ -124,27 +109,18 @@ class Dashboard(QWidget):
         if not deadlines:
             self.deadline_rows.addWidget(text("No confirmed deadlines. Set project tracking to show dates here.","muted",True))
         for due,path,data,tracking in deadlines[:4]:
-            shell=QFrame();shell.setStyleSheet(themed_style("QFrame {background:#F8F7F5;border:1px solid #D5D1CC;border-radius:8px;} QLabel {border:0;background:transparent;}"))
+            shell=QFrame();shell.setStyleSheet("QFrame {background:#F8F7F5;border:1px solid #D5D1CC;border-radius:8px;} QLabel {border:0;background:transparent;}")
             box=QVBoxLayout(shell);box.setContentsMargins(11,6,11,8);box.setSpacing(3)
             full=str(data.get("Project Code",""))+"  ·  "+str(data.get("Project Name",""))
             name=full if len(full)<=46 else full[:43]+"…"
             b=action(name,lambda checked=False,p=path:self.open_project(p))
             b.setObjectName("quiet");b.setToolTip(full);b.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Preferred);box.addWidget(b)
             status=text((tr(tracking.stage) if tracking.stage else tr(tracking.status))+"  ·  "+tr("Due {date}",date=due.strftime("%d/%m/%Y")))
-            if due<date.today():status.setStyleSheet(themed_style("color:"+DANGER+";"))
-            elif (due-date.today()).days<=DUE_WINDOW:status.setStyleSheet(themed_style("color:"+WARNING+";"))
-            else:status.setStyleSheet(themed_style("color:"+MUTED+";"))
+            if due<date.today():status.setStyleSheet("color:"+DANGER+";")
+            elif (due-date.today()).days<=DUE_WINDOW:status.setStyleSheet("color:"+WARNING+";")
+            else:status.setStyleSheet("color:"+MUTED+";")
             box.addWidget(status);self.deadline_rows.addWidget(shell)
         self.deadline_rows.addStretch()
-        self.project_list.setRowCount(0)
-        # Keep a short, deterministic workspace list; no synthetic dates or status.
-        for path,data,tracking in sorted(rows,key=lambda row:str(row[1].get("Project Code","")).casefold(),reverse=True)[:4]:
-            i=self.project_list.rowCount();self.project_list.insertRow(i)
-            for j,value in enumerate((str(data.get("Project Code","")),str(data.get("Project Name","")),tr(tracking.status) if tracking.status else tr("Not configured"))):
-                item=QTableWidgetItem(value);item.setToolTip(value);item.setData(Qt.ItemDataRole.UserRole,path)
-                self.project_list.setItem(i,j,item)
-        self.project_list.setVisible(bool(rows));self.project_empty.setVisible(not rows)
-        self.project_list.setFixedHeight(min(180,44+34*self.project_list.rowCount()))
         self.coverage.setText(tr("{tracked}/{total} projects have a confirmed status. {missing} open projects have no due date.",tracked=counts["total"]-counts["untracked"],total=counts["total"],missing=counts["without_due"]))
         self.storage_note.setText(tr("Storage: {path}",path=str(storage or tr("Not configured")))+("  |  "+"; ".join(warnings) if warnings else ""))
 

@@ -1,6 +1,4 @@
 """Global customer hierarchy manager and cascading project picker."""
-from theme import themed_style, themed_color
-
 from pathlib import Path
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,QPushButton,
     QTreeWidget,QTreeWidgetItem,QFormLayout,QFileDialog,QMessageBox,QComboBox,QHeaderView,QListWidget,QListWidgetItem,
@@ -125,7 +123,7 @@ class CustomerDialog(QDialog):
         for level in LEVELS:
             card=QFrame();card.setObjectName("card"); box=QVBoxLayout(card);box.setContentsMargins(12,7,12,7);box.setSpacing(1)
             caption=QLabel(tr(level));caption.setObjectName("metricLabel");box.addWidget(caption)
-            value=QLabel("0");value.setObjectName("metricValue");value.setStyleSheet(themed_style("font-size:22px;"));box.addWidget(value)
+            value=QLabel("0");value.setObjectName("metricValue");value.setStyleSheet("font-size:22px;");box.addWidget(value)
             summary.addWidget(card,1);self.metrics.append(value)
         layout.addLayout(summary)
         toolbar=QHBoxLayout()
@@ -151,7 +149,7 @@ class CustomerDialog(QDialog):
         self.tree.setObjectName("customerTree");self.tree.header().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         self.tree.header().setStretchLastSection(False);self.tree.setIndentation(20)
         self.tree.setAlternatingRowColors(True);self.tree.setUniformRowHeights(True)
-        self.tree.setStyleSheet(themed_style("QTreeWidget::item {min-height:32px;padding:3px 4px;} QTreeWidget::item:selected {background:#FAE6D6;color:#292D31;}"))
+        self.tree.setStyleSheet("QTreeWidget::item {min-height:32px;padding:3px 4px;} QTreeWidget::item:selected {background:#FAE6D6;color:#292D31;}")
         for i,w in enumerate((310,135,120,115,105,105,100,100,190,85,155)):self.tree.setColumnWidth(i,w)
         el.addWidget(self.tree,1); explorer.setMinimumWidth(280);self.splitter.addWidget(explorer)
         self.detail_scroll=QScrollArea();self.detail_scroll.setWidgetResizable(True);self.detail_scroll.setMinimumWidth(430)

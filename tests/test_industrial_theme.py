@@ -14,7 +14,7 @@ class IndustrialThemeTest(unittest.TestCase):
         qt=QApplication.instance() or QApplication([])
         apply_theme(qt)
         self.assertEqual(qt.palette().color(QPalette.ColorRole.Window).name().upper(),BG)
-        self.assertEqual(BRAND,"#12887F")
+        self.assertEqual(BRAND,"#E67E22")
         self.assertFalse(brand_icon().isNull())
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
@@ -33,38 +33,3 @@ class IndustrialThemeTest(unittest.TestCase):
                         self.assertTrue(button.isChecked())
                 finally:
                     w.close();w.deleteLater();qt.processEvents()
-
-    def test_theme_switch_persistence_and_compact_navigation(self):
-        from theme import appearance,themed_color
-        from i18n import language
-        qt=QApplication.instance() or QApplication([])
-        with tempfile.TemporaryDirectory() as directory:
-            root=Path(directory);config=root/"settings.json"
-            with patch("project_core.CONFIG",config),patch("app.CONFIG",config):
-                project_core.save_settings(root);project_core.save_language("vi")
-                w=app.App(False);w.show();qt.processEvents()
-                try:
-                    w.projects_nav.click()
-                    w.search.setText("example")
-                    w.theme_choice.setCurrentIndex(w.theme_choice.findData("dark"))
-                    qt.processEvents()
-                    self.assertEqual(appearance(),"dark")
-                    self.assertEqual(project_core.load_appearance(),"dark")
-                    self.assertEqual(w.pages.currentIndex(),0)
-                    self.assertEqual(w.search.text(),"example")
-                    self.assertEqual(w.root,root)
-                    self.assertEqual(language(),"vi")
-                    self.assertEqual(qt.palette().color(QPalette.ColorRole.Window).name().upper(),themed_color("#F2F0ED"))
-                    w.resize(1020,680);qt.processEvents()
-                    self.assertEqual(w.rail.width(),66)
-                    self.assertTrue(w.customers_nav.toolTip())
-                    w.customers_nav.click();qt.processEvents()
-                    self.assertEqual(w.pages.currentIndex(),5)
-                    w.theme_choice.setCurrentIndex(w.theme_choice.findData("light"));qt.processEvents()
-                    self.assertEqual(w.pages.currentIndex(),5)
-                    self.assertEqual(project_core.load_appearance(),"light")
-                    w.resize(1440,850);qt.processEvents()
-                    self.assertEqual(w.rail.width(),216)
-                    self.assertTrue(w.customers_nav.text())
-                finally:
-                    w.close();w.deleteLater();qt.processEvents();apply_theme(qt)

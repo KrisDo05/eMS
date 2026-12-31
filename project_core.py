@@ -4,7 +4,7 @@ from folder_standard import GUIDE_TREE, GUIDE_PROFILE, LEGACY_PROFILE, GUIDE_INF
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 
-VERSION = "3.2.0"
+VERSION = "3.2.1"
 CONFIG = Path.home() / ".ems-settings.json"
 TREE = {
 "00. COM":["Project Info","Planning","Meeting Records","Risk and Change","Reports"],
@@ -233,16 +233,3 @@ def save_language(language):
     save_preferences(language=language)
 
 
-
-def load_appearance():
-    try:
-        data=json.loads(CONFIG.read_text(encoding="utf-8"))
-        value=data.get("appearance","light") if isinstance(data,dict) else "light"
-        return value if value in ("light","dark") else "light"
-    except (OSError,ValueError):
-        return "light"
-
-def save_appearance(value):
-    if value not in ("light","dark"):
-        raise ValueError("Unsupported appearance")
-    save_preferences(appearance=value)

@@ -585,7 +585,3 @@ VI.update({
     "{count} records shown":"{count} mục hiển thị",
     "Email":"Email",
 })
-
-VI.update({"Appearance":"Giao diện","Light":"Sáng","Dark":"Tối","Unsupported appearance":"Giao diện không hợp lệ"})
-
-VI.update({"Projects in workspace":"Dự án trong không gian làm việc","No projects in selected storage.":"Chưa có dự án trong thư mục lưu trữ."})

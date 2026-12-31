@@ -1,6 +1,4 @@
 """Software library, editable nested folder templates, and project selector."""
-from theme import themed_style, themed_color
-
 from pathlib import Path
 import json
 import unicodedata
@@ -84,7 +82,7 @@ class SoftwareSections(QWidget):
     def __init__(self,parent=None,selection_mode=False):
         super().__init__(parent);self.selection_mode=selection_mode
         self._counts={};self._chosen={};self._last={};self._kinds={};self._last_kind={}
-        self.setStyleSheet(themed_style(SECTION_STYLE))
+        self.setStyleSheet(SECTION_STYLE)
         layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0);layout.setSpacing(8)
         self.team_tabs=QTabBar();self.team_tabs.setObjectName("softwareTeamTabs")
         self.team_tabs.setAccessibleName(tr("Engineering team"));self.team_tabs.setExpanding(False);self.team_tabs.setDrawBase(False)
@@ -200,8 +198,8 @@ def preview_node(parent,template,version=None,path=None,short=False):
 def section_node(parent,label,level=0):
     node=QTreeWidgetItem(parent,[label])
     font=node.font(0);font.setBold(True);node.setFont(0,font)
-    node.setForeground(0,QBrush(QColor(themed_color("#A64B0A" if level==0 else "#A64B0A"))))
-    node.setBackground(0,QBrush(QColor(themed_color("#FAE6D6" if level==0 else "#F8F7F5"))))
+    node.setForeground(0,QBrush(QColor("#A64B0A" if level==0 else "#A64B0A")))
+    node.setBackground(0,QBrush(QColor("#FAE6D6" if level==0 else "#F8F7F5")))
     node.setExpanded(True)
     return node
 
@@ -329,20 +327,20 @@ class SoftwareTileDelegate(QStyledItemDelegate):
         focus=bool(option.state & QStyle.StateFlag.State_HasFocus)
         panel="#FAE6D6" if selected else ("#FAE6D6" if hover else "#FFFFFF")
         border="#E67E22" if selected else ("#D6A479" if hover else "#D5D1CC")
-        painter.setPen(QPen(QColor(themed_color(border)),1.6 if selected else 1))
-        painter.setBrush(QColor(themed_color(panel)));painter.drawRoundedRect(rect,12,12)
+        painter.setPen(QPen(QColor(border),1.6 if selected else 1))
+        painter.setBrush(QColor(panel));painter.drawRoundedRect(rect,12,12)
         name=index.data(Qt.ItemDataRole.DisplayRole)
         team=index.data(ROLE+1);background,foreground=BADGE_COLORS.get(team,("#EAE7E3","#545A60"))
         badge=QRectF(rect.left()+13,rect.top()+10,40,30)
-        painter.setPen(Qt.PenStyle.NoPen);painter.setBrush(QColor(themed_color(background)));painter.drawRoundedRect(badge,8,8)
+        painter.setPen(Qt.PenStyle.NoPen);painter.setBrush(QColor(background));painter.drawRoundedRect(badge,8,8)
         f=QFont(option.font);f.setPixelSize(12);f.setBold(True);painter.setFont(f)
-        painter.setPen(QColor(themed_color(foreground)))
+        painter.setPen(QColor(foreground))
         painter.drawText(badge,Qt.AlignmentFlag.AlignCenter,monogram(name))
         if selected:
             dot=QRectF(rect.right()-22,rect.top()+15,9,9)
-            painter.setPen(Qt.PenStyle.NoPen);painter.setBrush(QColor(themed_color("#E67E22")));painter.drawEllipse(dot)
+            painter.setPen(Qt.PenStyle.NoPen);painter.setBrush(QColor("#E67E22"));painter.drawEllipse(dot)
         name_rect=QRectF(rect.left()+13,rect.top()+47,rect.width()-26,rect.height()-51)
-        f.setPixelSize(13);f.setBold(True);painter.setFont(f);painter.setPen(QColor(themed_color("#292D31")))
+        f.setPixelSize(13);f.setBold(True);painter.setFont(f);painter.setPen(QColor("#292D31"))
         layout=QTextLayout(name,f)
         opt=QTextOption();opt.setWrapMode(QTextOption.WrapMode.WrapAtWordBoundaryOrAnywhere);layout.setTextOption(opt)
         layout.beginLayout();lines=[];height=0.
@@ -361,7 +359,7 @@ class SoftwareTileDelegate(QStyledItemDelegate):
             painter.drawText(QRectF(name_rect.left(),name_rect.top()+y,name_rect.width(),h),
                              Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter,value)
         if focus:
-            painter.setBrush(Qt.BrushStyle.NoBrush);painter.setPen(QPen(QColor(themed_color("#E67E22")),1,Qt.PenStyle.DotLine))
+            painter.setBrush(Qt.BrushStyle.NoBrush);painter.setPen(QPen(QColor("#E67E22"),1,Qt.PenStyle.DotLine))
             painter.drawRoundedRect(rect.adjusted(3,3,-3,-3),9,9)
         painter.restore()
 
@@ -390,7 +388,7 @@ class SoftwareCards(QListWidget):
 class SoftwareLibraryPage(QWidget):
     def __init__(self,parent=None):
         super().__init__(parent);self.templates=[];self.load_ok=False
-        self.setObjectName("softwareLibrary");self.setStyleSheet(themed_style(LIBRARY_STYLE))
+        self.setObjectName("softwareLibrary");self.setStyleSheet(LIBRARY_STYLE)
         outer=QVBoxLayout(self);outer.setContentsMargins(26,24,26,20);outer.setSpacing(12)
         head=QHBoxLayout();head.setSpacing(12)
         title_col=QVBoxLayout();title_col.setSpacing(3)
@@ -414,7 +412,7 @@ class SoftwareLibraryPage(QWidget):
         self.selected=caption("",True);self.selected.setObjectName("softwareName");r.addWidget(self.selected)
         self.description=caption("");r.addWidget(self.description)
         self.destination=caption("");self.destination.setObjectName("softwarePath");self.destination.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse);r.addWidget(self.destination)
-        tree_title=caption("Folder structure");tree_title.setStyleSheet(themed_style("font-weight:700;color:#292D31;"));r.addWidget(tree_title)
+        tree_title=caption("Folder structure");tree_title.setStyleSheet("font-weight:700;color:#292D31;");r.addWidget(tree_title)
         self.tree=QTreeWidget();self.tree.setObjectName("softwareTree");self.tree.setHeaderHidden(True)
         self.tree.setIndentation(16);self.tree.setHorizontalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
         self.tree.header().setSectionResizeMode(0,QHeaderView.ResizeMode.ResizeToContents)
@@ -642,7 +640,7 @@ class SoftwareDialog(QDialog):
             if t.target not in areas:
                 areas[t.target]=teams[t.team] if t.target=="SIM" else section_node(teams[t.team],area_label(t.target),1)
             item=QTreeWidgetItem(areas[t.target],[t.software,s.version or tr("Unspecified version"),str(path.relative_to(self.project))]);item.setData(0,ROLE,str(path))
-            if not s.version:item.setForeground(1,QBrush(QColor(themed_color("#666B70"))))
+            if not s.version:item.setForeground(1,QBrush(QColor("#666B70")))
         self.existing.expandAll()
 
     def update_version_button(self,item,*_):

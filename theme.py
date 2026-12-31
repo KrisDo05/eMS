@@ -1,72 +1,24 @@
 """eMS Original industrial orange / graphite design system (KUKA-inspired palette)."""
 from PySide6.QtGui import QColor, QPalette
 
-# Design tokens. Legacy color values are translated centrally so every existing
-# workspace, delegate and dialog can use the same accessible two-mode palette.
-import re
+BG="#F2F0ED"
+SURFACE="#FFFFFF"
+SURFACE_ALT="#F8F7F5"
+BORDER="#D5D1CC"
+TEXT="#292D31"
+MUTED="#666B70"
+BRAND="#E67E22"
+ACCENT="#A64B0A"  # Accessible orange text against light surfaces.
+BLUE="#E67E22"    # Compatibility with older theme consumers.
+NAV="#292C30"
+SUCCESS="#287348"
+WARNING="#85520B"
+DANGER="#A52B37"
 
-_LIGHT = {
-    "#F2F0ED":"#EDF2F6", "#FFFFFF":"#FFFFFF", "#F8F7F5":"#F5F8FA",
-    "#D5D1CC":"#D7E1E9", "#292D31":"#172B3E", "#25292D":"#122638",
-    "#666B70":"#536B80", "#61676C":"#536B80", "#545A60":"#435C72",
-    "#32373B":"#20394C", "#26292D":"#0C2830", "#E67E22":"#12887F",
-    "#A64B0A":"#08716B", "#292C30":"#122638", "#383C41":"#182F43",
-    "#23262B":"#102234", "#4D5156":"#26465D", "#D6A479":"#8FCBC6",
-    "#FAE6D6":"#DDF2EF", "#F4D8C2":"#C9E8E4", "#C9C5C0":"#CBD9E3",
-    "#EAE7E3":"#E5EDF3", "#E5E1DD":"#E0E8EE", "#F0EEEB":"#F0F5F8",
-    "#EDEBE8":"#E8EDF1", "#858585":"#8292A0", "#DAD7D3":"#D7E1E9",
-    "#F9E6D6":"#DDF2EF", "#E8BE9C":"#8FCBC6", "#87430F":"#086D67",
-    "#713608":"#086D67", "#743400":"#07544F", "#CB6817":"#08766F",
-    "#F09447":"#18A095", "#ECD6C5":"#D4E4E4", "#83736A":"#738B90",
-    "#DCC8B8":"#C0D3D7", "#BD681F":"#12887F", "#BBB5AF":"#A8BAC7",
-    "#287348":"#21744D", "#85520B":"#925A0A", "#A52B37":"#AD3343",
-    "#A6A19C":"#A8BAC7", "#FAE1E3":"#FAE4E7",
-}
-_DARK = {
-    "#F2F0ED":"#111C29", "#FFFFFF":"#1A2A39", "#F8F7F5":"#162533",
-    "#D5D1CC":"#344B5D", "#292D31":"#E3EDF4", "#25292D":"#F1F6F9",
-    "#666B70":"#ACC1D2", "#61676C":"#ACC1D2", "#545A60":"#B9CBD9",
-    "#32373B":"#E1EBF2", "#26292D":"#EAF2F6", "#E67E22":"#42C8BA",
-    "#A64B0A":"#72D7CC", "#292C30":"#0D1925", "#383C41":"#0D1925",
-    "#23262B":"#304657", "#4D5156":"#253D50", "#D6A479":"#367E7C",
-    "#FAE6D6":"#22494D", "#F4D8C2":"#2B5558", "#C9C5C0":"#415A6C",
-    "#EAE7E3":"#233748", "#E5E1DD":"#314858", "#F0EEEB":"#182B3B",
-    "#EDEBE8":"#22313F", "#858585":"#7C90A0", "#DAD7D3":"#354B5B",
-    "#F9E6D6":"#234349", "#E8BE9C":"#367E7C", "#87430F":"#9CE8DF",
-    "#713608":"#99E4DB", "#743400":"#B7F1E9", "#CB6817":"#42C8BA",
-    "#F09447":"#61D9CB", "#ECD6C5":"#263E46", "#83736A":"#90AAAA",
-    "#DCC8B8":"#3B535B", "#BD681F":"#42C8BA", "#BBB5AF":"#486175",
-    "#287348":"#75D6A1", "#85520B":"#F5C477", "#A52B37":"#FF95A3",
-    "#A6A19C":"#0C1723", "#FAE1E3":"#492B38",
-    "#E0EEE5":"#1E4038", "#B6D0BE":"#385F52", "#286345":"#A5E4BD",
-    "#E3EEF5":"#28445A", "#295779":"#ABD5EF", "#EDE5F4":"#3D3455",
-    "#614584":"#D9C0F6", "#E1E6F7":"#303D61", "#3E518A":"#C1D0FF",
-}
-# Existing public color names remain light-mode values for compatibility.
-BG=_LIGHT["#F2F0ED"]; SURFACE=_LIGHT["#FFFFFF"]; SURFACE_ALT=_LIGHT["#F8F7F5"]
-BORDER=_LIGHT["#D5D1CC"]; TEXT=_LIGHT["#292D31"]; MUTED=_LIGHT["#666B70"]
-BRAND=_LIGHT["#E67E22"]; ACCENT=_LIGHT["#A64B0A"]; BLUE=BRAND
-NAV=_LIGHT["#292C30"]; SUCCESS=_LIGHT["#287348"]; WARNING=_LIGHT["#85520B"]; DANGER=_LIGHT["#A52B37"]
-_mode="light"
-
-def appearance():
-    return _mode
-
-def themed_color(value):
-    key=value.upper()
-    if _mode=="dark":
-        if key in _DARK:return _DARK[key]
-        for old,light in _LIGHT.items():
-            if key==light:return _DARK.get(old,light)
-    return _LIGHT.get(key,value)
-
-def themed_style(value):
-    return re.sub(r"#[0-9a-fA-F]{6}\b",lambda match:themed_color(match.group()),value)
-
-BASE_STYLE = """
+STYLE = """
 QWidget {font-family:'Segoe UI';font-size:13px;color:#292D31;background:#F2F0ED;}
 QLabel {background:transparent;}
-QLabel#title {font-size:25px;font-weight:700;color:#25292D;}
+QLabel#title {font-size:27px;font-weight:700;color:#25292D;}
 QLabel#muted {color:#666B70;}
 QLabel#section {font-size:15px;font-weight:700;color:#292D31;}
 QLabel#eyebrow {font-size:12px;font-weight:600;color:#666B70;}
@@ -80,7 +32,7 @@ QFrame#moduleBar {background:#383C41;border:0;border-bottom:1px solid #23262B;}
 QFrame#moduleBar QPushButton {background:transparent;color:#E1E3E5;border:0;border-top:3px solid transparent;border-radius:0;padding:7px 12px;font-weight:550;text-align:left;}
 QFrame#moduleBar QPushButton:hover {background:#4D5156;color:#FFFFFF;}
 QFrame#moduleBar QPushButton:checked {background:#F2F0ED;color:#292D31;font-weight:700;border-top:3px solid #E67E22;}
-QFrame#card {background:#FFFFFF;border:1px solid #D5D1CC;border-radius:9px;}
+QFrame#card {background:#FFFFFF;border:1px solid #D5D1CC;border-radius:5px;}
 QFrame#card QLabel {background:transparent;}
 QFrame#card QWidget#cardBody {background:transparent;}
 QLabel#metricValue {font-size:30px;font-weight:750;color:#292D31;}
@@ -131,7 +83,7 @@ QSplitter::handle {background:#D5D1CC;}
 QSplitter::handle:hover {background:#E67E22;}
 QFrame#workspaceBar {background:#FFFFFF;border-bottom:1px solid #D5D1CC;}
 QFrame#workspaceBar QLabel {background:transparent;}
-QFrame#projectInspector {background:#FFFFFF;border:1px solid #D5D1CC;border-radius:9px;}
+QFrame#projectInspector {background:#FFFFFF;border:1px solid #D5D1CC;border-radius:5px;}
 QFrame#projectInspector QLabel {background:transparent;}
 QLabel#projectName {font-size:20px;font-weight:700;color:#292D31;}
 QLabel#projectCode {font-size:14px;font-weight:700;color:#A64B0A;}
@@ -144,51 +96,24 @@ QCalendarWidget QAbstractItemView {selection-background-color:#FAE6D6;selection-
 """
 
 
-def shell_style():
-    # Shell is deliberately dark in both modes; workspace uses selected palette.
-    accent=themed_color("#E67E22")
-    return """
-QFrame#appHeader {background:#14293C;border:0;}
-QFrame#appHeader QLabel {color:#EBF4FA;background:transparent;}
-QFrame#appHeader QLabel#headerCaption {color:#A9C0D0;font-size:12px;}
-QFrame#appHeader QComboBox {background:#223F54;color:#F1F8FC;border:1px solid #456174;padding:6px 9px;}
-QFrame#moduleBar {background:#14293C;border:0;border-right:1px solid #304B60;}
-QFrame#moduleBar QLabel {background:transparent;color:#90AFC3;}
-QFrame#moduleBar QPushButton {background:transparent;color:#D1E1EC;border:0;border-left:3px solid transparent;border-radius:6px;padding:10px;font-weight:550;text-align:left;}
-QFrame#moduleBar QPushButton:hover {background:#203E54;color:white;}
-QFrame#moduleBar QPushButton:checked {background:#25495A;color:white;border-left:3px solid #42C8BA;font-weight:700;}
-QFrame#moduleBar QPushButton:focus {border:1px solid #42C8BA;}
-QPushButton#primary {background:"""+accent+""";color:"""+("#092E31" if appearance()=="dark" else "#FFFFFF")+""";border:1px solid """+accent+""";}
-QPushButton#primary:hover {background:"""+themed_color("#F09447")+""";}
-QPushButton#primary:disabled {color:"""+themed_color("#83736A")+""";background:"""+themed_color("#ECD6C5")+""";border-color:"""+themed_color("#DCC8B8")+""";}
-QFrame#card QLabel {background:transparent;}
-QFrame#card QFrame#deadlineCard {background:"""+themed_color("#F8F7F5")+""";border:1px solid """+themed_color("#D5D1CC")+""";border-radius:7px;}
-QTableWidget::item,QTreeWidget::item {padding:4px 5px;}
-QPushButton:focus {border-color:"""+accent+""";}
-QToolTip {background:#14293C;color:#FFFFFF;border:1px solid #456174;}
-"""
-
-STYLE=themed_style(BASE_STYLE)+shell_style()
-
-def apply_theme(app, mode="light"):
-    global _mode
-    _mode=mode if mode in ("light","dark") else "light"
+def apply_theme(app):
     app.setStyle("Fusion")
     palette=QPalette()
     roles={
-        QPalette.ColorRole.Window:"#F2F0ED",QPalette.ColorRole.WindowText:"#292D31",
-        QPalette.ColorRole.Base:"#FFFFFF",QPalette.ColorRole.AlternateBase:"#F8F7F5",
-        QPalette.ColorRole.Text:"#292D31",QPalette.ColorRole.Button:"#FFFFFF",
-        QPalette.ColorRole.ButtonText:"#292D31",QPalette.ColorRole.Highlight:"#FAE6D6",
-        QPalette.ColorRole.HighlightedText:"#292D31",QPalette.ColorRole.ToolTipBase:"#292C30",
-        QPalette.ColorRole.PlaceholderText:"#666B70",QPalette.ColorRole.Link:"#A64B0A",
-        QPalette.ColorRole.Dark:"#A6A19C",QPalette.ColorRole.Light:"#FFFFFF",QPalette.ColorRole.Mid:"#D5D1CC",
+        QPalette.ColorRole.Window:BG,QPalette.ColorRole.WindowText:TEXT,
+        QPalette.ColorRole.Base:SURFACE,QPalette.ColorRole.AlternateBase:SURFACE_ALT,
+        QPalette.ColorRole.Text:TEXT,QPalette.ColorRole.Button:SURFACE,
+        QPalette.ColorRole.ButtonText:TEXT,QPalette.ColorRole.Highlight:"#FAE6D6",
+        QPalette.ColorRole.HighlightedText:TEXT,QPalette.ColorRole.ToolTipBase:NAV,
+        QPalette.ColorRole.ToolTipText:"#FFFFFF",QPalette.ColorRole.PlaceholderText:MUTED,
+        QPalette.ColorRole.Link:ACCENT,QPalette.ColorRole.Dark:"#A6A19C",
+        QPalette.ColorRole.Light:"#FFFFFF",QPalette.ColorRole.Mid:"#D5D1CC",
     }
-    for role,color in roles.items():palette.setColor(role,QColor(themed_color(color)))
-    palette.setColor(QPalette.ColorRole.ToolTipText,QColor("#FFFFFF"))
+    for role,color in roles.items():palette.setColor(role,QColor(color))
     for role in (QPalette.ColorRole.Text,QPalette.ColorRole.WindowText,QPalette.ColorRole.ButtonText):
-        palette.setColor(QPalette.ColorGroup.Disabled,role,QColor(themed_color("#858585")))
-    app.setPalette(palette);app.setStyleSheet(themed_style(BASE_STYLE)+shell_style());app.setWindowIcon(brand_icon())
+        palette.setColor(QPalette.ColorGroup.Disabled,role,QColor("#858585"))
+    app.setPalette(palette);app.setStyleSheet(STYLE);app.setWindowIcon(brand_icon())
+
 
 def nav_icon(key):
     """Small consistent monochrome navigation glyphs, drawn at display DPI."""
@@ -197,7 +122,7 @@ def nav_icon(key):
     pm=QPixmap(40,40);pm.fill(Qt.GlobalColor.transparent)
     p=QPainter(pm);p.setRenderHint(QPainter.RenderHint.Antialiasing)
     p.scale(2,2)
-    pen=QPen(QColor("#B5D2DF"),1.45);pen.setCapStyle(Qt.PenCapStyle.RoundCap);pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+    pen=QPen(QColor("#A9ADB2"),1.45);pen.setCapStyle(Qt.PenCapStyle.RoundCap);pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
     p.setPen(pen);p.setBrush(Qt.BrushStyle.NoBrush)
     def line(x1,y1,x2,y2):p.drawLine(QPointF(x1,y1),QPointF(x2,y2))
     def rect(x,y,w,h,r=1.5):p.drawRoundedRect(QRectF(x,y,w,h),r,r)
@@ -222,20 +147,17 @@ def nav_icon(key):
 
 
 def brand_icon():
-    """Original engineering-grid monogram, shared by the app and Windows EXE."""
+    """Original eMS monogram; no external assets or runtime font package required."""
     from PySide6.QtCore import Qt, QRectF
-    from PySide6.QtGui import QPixmap, QPainter, QIcon
+    from PySide6.QtGui import QPixmap, QPainter, QFont, QIcon
     icon=QIcon()
-    for size in (16,24,32,48,64,128,256):
+    for size in (16,24,32,48,64,128):
         pm=QPixmap(size,size);pm.fill(Qt.GlobalColor.transparent)
         p=QPainter(pm);p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.scale(size/100,size/100);p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor("#122638"));p.drawRoundedRect(QRectF(0,0,100,100),19,19)
-        p.setBrush(QColor("#F1F7FB"))
-        for x,y,w,h in ((22,24,12,52),(22,24,33,12),(22,44,29,12),(22,64,33,12)):
-            p.drawRoundedRect(QRectF(x,y,w,h),2,2)
-        p.setBrush(QColor("#42C8BA"))
-        for x,y,w,h in ((64,24,14,14),(64,44,14,32)):
-            p.drawRoundedRect(QRectF(x,y,w,h),3,3)
+        p.setPen(Qt.PenStyle.NoPen);p.setBrush(QColor(BRAND))
+        p.drawRoundedRect(QRectF(0,0,size,size),size*.10,size*.10)
+        p.setPen(QColor("#26292D"));font=QFont("Segoe UI");font.setBold(True);font.setPixelSize(max(7,round(size*.38)))
+        p.setFont(font);p.drawText(QRectF(0,0,size,size),Qt.AlignmentFlag.AlignCenter,"eMS")
         p.end();icon.addPixmap(pm)
     return icon
+
