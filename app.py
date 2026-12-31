@@ -666,6 +666,27 @@ def smoke_test():
                     surface.guide_button.click()
                 assert launch.call_count==4
                 assert materialize_guide().read_bytes()==bundled_guide().read_bytes()
+            # Exercise actual native PDF rendering in the source and both Windows packages.
+            from plant_layout import PlantLayouts
+            from plant_layout_ui import PlantLayoutDialog
+            from PySide6.QtPdf import QPdfDocument
+            from PySide6.QtCore import QSize
+            plant=next(n for n in master.nodes() if n["level"]==2)
+            PlantLayouts(master).add(plant["id"],"Smoke layout","R01",bundled_guide(),root)
+            manager_tree.select_node(plant["id"])
+            assert not manager_tree.layout_button.isHidden()
+            layout=PlantLayoutDialog(manager_tree,master,plant,"TEST/FACTORY/PLANT",root)
+            layout.show()
+            QApplication.processEvents()
+            assert layout.document.status()==QPdfDocument.Status.Ready and layout.document.pageCount()>0
+            assert layout.stack.currentWidget() is layout.pdf
+            assert not layout.document.render(0,QSize(160,160)).isNull()
+            layout.pdf.zoom_by(1.25)
+            if layout.document.pageCount()>1:
+                layout.page.setValue(2)
+                assert layout.pdf.pageNavigator().currentPage()==1
+            layout.close()
+
             from factory_ui import FactoryWorkspace
             factory=next(n for n in master.nodes() if n["level"]==1)
             workspace=FactoryWorkspace(manager_tree,master,factory["id"])

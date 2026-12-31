@@ -14,6 +14,7 @@ from factory_core import import_factory
 from hierarchy_core import plan_reclassify,reclassify_factories
 from customer_master import MasterDB,LEVELS,CODE_FIELDS,NAME_FIELDS,ancestry,project_record,export_workbook,SHEETS
 from customer_core import import_records
+from plant_layout_ui import PlantLayoutDialog
 from project_core import scan_projects
 from openpyxl import load_workbook
 
@@ -137,6 +138,7 @@ class CustomerDialog(QDialog):
         self.add_child_button=button("Add child",self.add_child);self.add_child_button.setObjectName("primary");actions.addWidget(self.add_child_button)
         self.edit_button=button("Edit selected",self.edit);actions.addWidget(self.edit_button)
         self.factory_button=button("Factory Workspace",self.workspace);actions.addWidget(self.factory_button)
+        self.layout_button=button("Plant Layout",self.open_layout);self.layout_button.setVisible(False);actions.addWidget(self.layout_button)
         self.more_button=QPushButton(tr("More actions"));more=QMenu(self.more_button)
         self.reclassify_button=more.addAction(tr("Correct factory / plant level"),self.reclassify)
         self.delete_action=more.addAction(tr("Delete selected"),self.delete)
@@ -299,6 +301,7 @@ class CustomerDialog(QDialog):
         self.add_child_button.setText(tr(("Add "+LEVELS[next_level].lower()) if next_level<6 else "Add child"))
         self.reclassify_button.setEnabled(bool(n and n["level"]<=1))
         self.edit_button.setEnabled(bool(n));self.delete_action.setEnabled(bool(n))
+        self.layout_button.setVisible(bool(n and n["level"]==2))
         self.child_table.setRowCount(0)
         ref=self.records[n["id"]]["Location Reference"] if n else ""
         self.ref_label.setText(ref);self.detail_ref.setText(ref)
@@ -355,6 +358,15 @@ class CustomerDialog(QDialog):
                 id=self.database.add(parent,level,**dialog.values()); self.refresh()
                 self.select_node(id)
             except Exception as exc: self.warn(exc)
+    def open_layout(self):
+        item=self.tree.currentItem()
+        node=item.data(0,Qt.ItemDataRole.UserRole) if item else None
+        if not node or node["level"]!=2:return
+        try:
+            reference=self.records[node["id"]]["Location Reference"]
+            PlantLayoutDialog(self,self.database,node,reference,self.root).exec()
+        except Exception as exc:self.warn(exc)
+
     def workspace(self):
         item=self.tree.currentItem(); n=item.data(0,Qt.ItemDataRole.UserRole) if item else None
         try:
@@ -402,11 +414,18 @@ class CustomerDialog(QDialog):
                 if warnings: QMessageBox.warning(self,"eMS","\n".join(warnings))
                 self.result(self.database.import_legacy([d for _,d in projects]))
             except Exception as exc: self.warn(exc)
-    def save(self,nodes,projects):
+    def save(self,nodes,projects,layouts=()):
         path,_=QFileDialog.getSaveFileName(self,tr("Export Excel"),"Customer_Master.xlsx","Excel (*.xlsx)")
         if path:
-            try: export_workbook(path,nodes,projects)
+            try: export_workbook(path,nodes,projects,layouts)
             except Exception as exc: self.warn(exc)
-    def export(self): self.save(self.nodes,self.projects)
+    def export(self):
+        try:
+            with self.database.connection() as c:
+                nodes=[dict(r) for r in c.execute("SELECT * FROM master_nodes ORDER BY level,code_key,id")]
+                layouts=[dict(r) for r in c.execute("SELECT * FROM plant_layouts ORDER BY plant_id,is_current DESC,id DESC")]
+            projects=[d for _,d in scan_projects(self.root)[0]] if self.root and Path(self.root).is_dir() else []
+            self.save(nodes,projects,layouts)
+        except Exception as exc:self.warn(exc)
     def template(self): self.save([],[])
 

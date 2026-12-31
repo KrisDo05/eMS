@@ -1,6 +1,14 @@
 # eMS — Engineering Master System
 
-**3.2.2** — Windows desktop application.
+**3.3.0** — Windows desktop application.
+
+## v3.3.0 — Plant Layout Viewer (pilot)
+- Open Customer Workspace, select a Plant, then click **Plant Layout**. Add a layout name, revision, and original PDF file.
+- The PDF opens inside eMS, in read-only mode. Fit page, fit width, zoom, drag to pan, and select a page. Use Open original to open the source file in Windows.
+- Multiple layouts/revisions can be linked to each Plant; the first is current by default and users can explicitly mark another as current. DWG and DXF are linked and open in the installed CAD application; export to PDF for internal preview.
+- eMS stores references in the customer master database only, not drawing contents. Paths inside the configured storage root are relative to that root; external paths are absolute. If the source moves or is unavailable, use Edit / relink. Removing a link never deletes a drawing.
+- Customer Master Excel export/import includes an optional 09_Plant_Layouts sheet with metadata and paths, not the original files. Access to the original file is still required. Preserve backups of the master database and drawings separately.
+- Existing projects, UI, icon and folder templates are unchanged.
 
 ## v3.2.2 — Windows icon refresh
 

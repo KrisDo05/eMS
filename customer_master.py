@@ -6,6 +6,7 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 from openpyxl.utils import get_column_letter
 from customer_core import database_path as legacy_path, import_records, clean
+from plant_layout import ensure_layout_schema, insert_reference, LAYOUT_SHEET, LAYOUT_HEADERS
 
 LEVELS=("Customer","Factory","Plant","Line","Cell","Station")
 SHEETS=("01_Customers","02_Factories","03_Plants","04_Lines","05_Cells","06_Stations")
@@ -53,6 +54,7 @@ class MasterDB:
               CHECK((level=0 AND parent IS NULL) OR (level>0 AND parent IS NOT NULL)))""")
             c.execute("CREATE UNIQUE INDEX IF NOT EXISTS master_sibling ON master_nodes(COALESCE(parent,0),code_key)")
             c.execute("CREATE TABLE IF NOT EXISTS master_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)")
+            ensure_layout_schema(c)
             c.commit()
             c.execute("BEGIN IMMEDIATE")
             if not c.execute("SELECT 1 FROM master_settings WHERE key='legacy_migrated'").fetchone():
@@ -104,6 +106,8 @@ class MasterDB:
             if old is None or dict(old)!=expected: raise ValueError("Master record changed. Refresh first.")
             if c.execute("SELECT 1 FROM master_nodes WHERE parent=?",(id,)).fetchone():
                 raise ValueError("Remove child records first. Existing projects are never deleted.")
+            if c.execute("SELECT 1 FROM plant_layouts WHERE plant_id=?",(id,)).fetchone():
+                raise ValueError("Remove Plant layout links first. Original files will not be deleted.")
             c.execute("DELETE FROM master_nodes WHERE id=?",(id,))
 
     @staticmethod
@@ -147,7 +151,7 @@ class MasterDB:
         with self.connection() as c: return self._merge_legacy(c,records)
 
     def import_workbook(self,path):
-        sheets,contacts=read_workbook(path)
+        sheets,contacts,layouts=read_workbook(path,include_layouts=True)
         added=skipped=0
         with self.connection() as c:
             for level, rows in enumerate(sheets):
@@ -165,6 +169,15 @@ class MasterDB:
                         raise ValueError("Code already exists under this parent with different data.")
                     _,new=self._insert(c,parent,level,(*vals[:3],*info)); added+=int(new)
             if contacts: raise ValueError("Contact refers to a master record not included in the workbook.")
+            for ref,name,revision,kind,link,current in layouts:
+                codes=ref.split("/")
+                if len(codes)!=3 or not all(codes):
+                    raise ValueError("Layout reference must be a Customer/Factory/Plant code.")
+                if current.casefold() not in ("yes","no","true","false","1","0",""):
+                    raise ValueError("Invalid current layout flag.")
+                found=self._find_path(c,codes)
+                _,new=insert_reference(c,found,name,revision,kind,link,current.casefold() in ("yes","true","1"),merge=True)
+                added+=int(new);skipped+=int(not new)
         return added,skipped
 
     @staticmethod
@@ -207,7 +220,7 @@ def sheet_rows(ws,headers):
         if any(vals): result.append(vals)
     return result
 
-def read_workbook(path):
+def read_workbook(path,include_layouts=False):
     wb=load_workbook(path,read_only=True,data_only=True)
     try:
         if not all(s in wb.sheetnames for s in SHEETS): raise ValueError("Invalid master workbook headers. Use the exported template.")
@@ -218,10 +231,22 @@ def read_workbook(path):
                 key=tuple(row[0].upper().split("/"))
                 if key in contacts: raise ValueError("Only one main contact per master record is supported.")
                 contacts[key]=row[1:]
+        if include_layouts:
+            layouts=[]
+            if LAYOUT_SHEET in wb.sheetnames:
+                rows=iter(wb[LAYOUT_SHEET].iter_rows(values_only=True))
+                first=next(rows,None)
+                if first is None or tuple(text(v) for v in first[:len(LAYOUT_HEADERS)])!=LAYOUT_HEADERS:
+                    raise ValueError("Invalid Plant Layout workbook headers.")
+                for raw in rows:
+                    vals=tuple(str(v if v is not None else "").strip() for v in raw[:6])
+                    vals+=("",)*(6-len(vals))
+                    if any(vals):layouts.append(vals)
+            return sheets,contacts,layouts
         return sheets,contacts
     finally: wb.close()
 
-def export_workbook(path,nodes=(),projects=()):
+def export_workbook(path,nodes=(),projects=(),layouts=None):
     wb=Workbook(); wb.remove(wb.active)
     def sheet(name,headers,data):
         ws=wb.create_sheet(name); ws.append(headers)
@@ -239,6 +264,8 @@ def export_workbook(path,nodes=(),projects=()):
     sheet(CONTACTS,("Location Reference","Contact Name","Email","Phone"),[("/".join(a["code"] for a in ancestry(nodes,n["id"])),n["contact"],n["email"],n["phone"]) for n in nodes if any(n[k] for k in ("contact","email","phone"))])
     headers=("Project Code","Project Name","Customer Code","Customer Name","Factory","Plant","Line","Location Reference")
     sheet(PROJECTS,headers,[[d.get(k,"") for k in headers] for d in projects])
+    if layouts is not None:
+        sheet(LAYOUT_SHEET,LAYOUT_HEADERS,[("/".join(a["code"] for a in ancestry(nodes,l["plant_id"])),l["name"],l["revision"],l["path_type"],l["path"],"Yes" if l["is_current"] else "No") for l in layouts])
     try:
         with Path(path).open("xb") as f: wb.save(f)
     finally: wb.close()

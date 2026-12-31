@@ -38,6 +38,9 @@ def reclassify_factories(db, expected_nodes, target_id, source_ids):
             if nodes!=expected_nodes:
                 raise ValueError("Master record changed. Refresh first.")
             changes=plan_reclassify(nodes,target_id,source_ids)
+            for nid,parent,level in changes:
+                if level!=2 and c.execute("SELECT 1 FROM plant_layouts WHERE plant_id=?",(nid,)).fetchone():
+                    raise ValueError("Remove Plant layout links before converting a Plant to another level.")
             # Snapshot the committed DB using SQLite's online backup API before any modifications.
             backup=db.path.with_name(db.path.stem+".before-reclassify-"+uuid4().hex+".sqlite3")
             with closing(sqlite3.connect(db.path)) as original, closing(sqlite3.connect(backup)) as copy:
