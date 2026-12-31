@@ -1,4 +1,6 @@
 """Bilingual graphite/teal Site Management workspace."""
+from theme import themed_style, themed_color
+
 from datetime import date
 from pathlib import Path
 
@@ -230,7 +232,7 @@ class SiteCollaborationDialog(QDialog):
                 v = QVBoxLayout(frame)
                 v.addWidget(label(tr(caption),"metricLabel"))
                 value = label("0","metricValue")
-                value.setStyleSheet("color:"+color+";")
+                value.setStyleSheet(themed_style("color:"+color+";"))
                 v.addWidget(value)
                 self.metric_values[kind,key] = value
                 metrics.addWidget(frame,1)
@@ -328,9 +330,9 @@ class SiteCollaborationDialog(QDialog):
                 item = QTableWidgetItem(value)
                 item.setToolTip(value)
                 if j == 7:
-                    item.setForeground(QBrush(QColor(SUCCESS if r["status"]=="Closed" else WARNING if r["status"]!="Open" else ACCENT)))
+                    item.setForeground(QBrush(QColor(themed_color(SUCCESS if r["status"]=="Closed" else WARNING if r["status"]!="Open" else ACCENT))))
                 if j == 5 and r["deadline"] and r["deadline"]<date.today().isoformat() and r["status"]!="Closed":
-                    item.setForeground(QBrush(QColor(DANGER)))
+                    item.setForeground(QBrush(QColor(themed_color(DANGER))))
                 table.setItem(i,j,item)
             if selected and selected["id"] == r["id"]:
                 selected_index = i

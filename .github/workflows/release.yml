@@ -26,27 +26,27 @@ jobs:
       - run: python -m compileall -q app.py project_core.py site_reports.py site_feedback.py site_collaboration.py site_collaboration_ui.py site_ui.py updater.py folder_standard.py master_templates.py update_core.py i18n.py simulation_core.py simulation_ui.py customer_core.py customer_ui.py customer_master.py guide_core.py guide_ui.py factory_core.py factory_ui.py hierarchy_core.py standards_ui.py folder_guidance.py cad_core.py cad_ui.py software_core.py software_catalog.py software_ui.py theme.py dashboard_ui.py tracking_core.py
       - run: python -m unittest discover -s tests -v
       - run: python app.py --smoke-test
-      - run: pyinstaller --noconfirm --onefile --windowed --name eMS --add-data "docs/eMS_Global_Customer_Master_Huong_dan_R04.pdf:docs" app.py
+      - run: pyinstaller --noconfirm --onefile --windowed --name eMS --icon assets/eMS.ico --add-data "docs/eMS_Global_Customer_Master_Huong_dan_R04.pdf:docs" app.py
       - name: Packaged app smoke test
         shell: pwsh
         run: |
           $process = Start-Process -FilePath dist/eMS.exe -ArgumentList "--smoke-test" -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Packaged smoke test failed: $($process.ExitCode)" }
-      - name: Download stable v3.0.0 baseline
-        if: github.ref == 'refs/heads/release/v3.1.0' || inputs.publish_release == true
+      - name: Download stable v3.1.0 baseline
+        if: github.ref == 'refs/heads/release/v3.2.0' || inputs.publish_release == true
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download v3.0.0 --repo KrisDo05/eMS --pattern eMS.exe --pattern eMS.exe.sha256 --dir previous
+        run: gh release download v3.1.0 --repo KrisDo05/eMS --pattern eMS.exe --pattern eMS.exe.sha256 --dir previous
       - name: Test previous stable update, new installer and rollback
-        if: github.ref == 'refs/heads/release/v3.1.0' || inputs.publish_release == true
+        if: github.ref == 'refs/heads/release/v3.2.0' || inputs.publish_release == true
         shell: pwsh
         run: |
           $expected = (Get-Content previous/eMS.exe.sha256).Trim().ToLower()
           if ((Get-FileHash previous/eMS.exe -Algorithm SHA256).Hash.ToLower() -ne $expected) { throw "Baseline checksum mismatch" }
           ./tests/test_installer_windows.ps1 -NewExe dist/eMS.exe -OldExe previous/eMS.exe
       - name: Build portable edition
-        run: pyinstaller --noconfirm --onedir --windowed --name eMS --distpath portable-dist --workpath portable-build --add-data "docs/eMS_Global_Customer_Master_Huong_dan_R04.pdf:docs" app.py
+        run: pyinstaller --noconfirm --onedir --windowed --name eMS --icon assets/eMS.ico --distpath portable-dist --workpath portable-build --add-data "docs/eMS_Global_Customer_Master_Huong_dan_R04.pdf:docs" app.py
       - name: Portable packaged smoke test
         shell: pwsh
         run: |
@@ -72,7 +72,7 @@ jobs:
 
   publish:
     needs: build
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/release/v3.1.0') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/release/v3.2.0') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
     runs-on: windows-latest
     permissions:
       contents: write
@@ -99,7 +99,7 @@ jobs:
           if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists; refusing to overwrite." }
           $portableExpected = (Get-Content dist/eMS-portable.zip.sha256).Trim().ToLower()
           if ((Get-FileHash dist/eMS-portable.zip -Algorithm SHA256).Hash.ToLower() -ne $portableExpected) { throw "Portable checksum mismatch" }
-          gh release create $tag dist/eMS.exe dist/eMS.exe.sha256 dist/eMS-portable.zip dist/eMS-portable.zip.sha256 --repo KrisDo05/eMS --target "${{ github.sha }}" --title "eMS $tag" --notes "Customer Workspace: integrated master-detail explorer, compact summary cards, full names and paths, child navigation, linked projects, collapsible hierarchy, full table view and grouped import/export actions. Existing customer database, project snapshots, hierarchy and Excel workflows are preserved. Verified update from v3.0.0; portable ZIP updates remain manual." --draft
+          gh release create $tag dist/eMS.exe dist/eMS.exe.sha256 dist/eMS-portable.zip dist/eMS-portable.zip.sha256 --repo KrisDo05/eMS --target "${{ github.sha }}" --title "eMS $tag" --notes "Industrial workspace refresh: new responsive sidebar, Navy and Teal design, persistent light/dark appearance, matching Windows application icon, dashboard project shortcuts and synchronized styling across modules. Existing project folders, master data, templates and tracking formats preserved. Automatic upgrade verified from v3.1.0; portable ZIP updates remain manual." --draft
           if ($LASTEXITCODE -ne 0) { throw "Release creation failed; no stable release published." }
           gh release edit $tag --repo KrisDo05/eMS --draft=false --latest
           if ($LASTEXITCODE -ne 0) { throw "Release remains draft; no stable release published." }

@@ -11,7 +11,7 @@ from site_collaboration_ui import SiteCollaborationDialog
 from project_core import project_profile
 from project_core import site_subfolders, SITE_FEEDBACK, FEEDBACK_SUBFOLDERS
 from i18n import tr, language, set_language
-from project_core import load_language, save_language
+from project_core import load_language, save_language, load_appearance, save_appearance
 from simulation_core import Environment
 from simulation_ui import SimulationDialog
 from cad_core import CADEnvironment, CURRENT_ROOTS as CAD_ROOTS
@@ -25,7 +25,7 @@ from customer_master import MasterDB
 from guide_ui import open_guide
 from standards_ui import FolderStandardsPage
 
-from theme import STYLE,apply_theme,nav_icon,brand_icon,ACCENT,SUCCESS,WARNING,DANGER,MUTED
+from theme import apply_theme,nav_icon,brand_icon,ACCENT,SUCCESS,WARNING,DANGER,MUTED,themed_color,appearance
 from dashboard_ui import Dashboard,TrackingDialog
 from tracking_core import Tracking,read_tracking,STATUSES
 from datetime import date
@@ -166,7 +166,7 @@ class Wizard(QDialog):
         outer.addLayout(step_row)
         self.stack=QStackedWidget(); outer.addWidget(self.stack,1)
         for title, fields in self.groups[:2]:
-            page=QWidget(); layout=QVBoxLayout(page); layout.addWidget(label(title,"title"))
+            page=QWidget(); layout=QVBoxLayout(page); layout.addWidget(label(title,"projectName"))
             layout.addWidget(label("Complete all fields before continuing.","muted"))
             if title=="Customer information":
                 layout.addWidget(button("Select from Customer Database",self.choose_customer))
@@ -306,6 +306,7 @@ class App(QMainWindow):
     def __init__(self,check_updates=True):
         super().__init__(); self.resize(1440,850); self.setMinimumSize(1020,680)
         set_language(load_language())
+        apply_theme(QApplication.instance(),load_appearance())
         self.root=None
         try: self.root=Path(json.loads(CONFIG.read_text(encoding="utf-8"))["root"])
         except (OSError,ValueError,KeyError): pass
@@ -317,49 +318,55 @@ class App(QMainWindow):
         base=QWidget();self.setCentralWidget(base)
         shell=QVBoxLayout(base);shell.setContentsMargins(0,0,0,0);shell.setSpacing(0)
         header=QFrame();header.setObjectName("appHeader")
-        header_row=QHBoxLayout(header);header_row.setContentsMargins(18,8,18,8);header_row.setSpacing(10)
+        header_row=QHBoxLayout(header);header_row.setContentsMargins(18,9,18,9);header_row.setSpacing(10)
         emblem=QLabel();emblem.setPixmap(brand_icon().pixmap(42,42));emblem.setFixedSize(42,42)
         emblem.setAccessibleName("eMS");header_row.addWidget(emblem)
         brand_text=QVBoxLayout();brand_text.setSpacing(1)
-        brand_text.addWidget(label("Engineering","brandName"))
-        brand_text.addWidget(label("MASTER SYSTEM","headerCaption"))
-        header_row.addLayout(brand_text);header_row.addSpacing(20)
-        header_row.addWidget(label("eMS  v"+VERSION,"headerCaption"))
-        header_row.addStretch();header_row.addWidget(label("Language","headerCaption"))
+        brand_text.addWidget(label("eMS","brandName"))
+        brand_caption=label("Engineering Master System","headerCaption");brand_caption.setWordWrap(False);brand_text.addWidget(brand_caption)
+        header_row.addLayout(brand_text);header_row.addSpacing(12)
+        header_row.addWidget(label("v"+VERSION,"headerCaption"))
+        header_row.addStretch();header_row.addWidget(label("Appearance","headerCaption"))
+        self.theme_choice=QComboBox();self.theme_choice.setAccessibleName(tr("Appearance"))
+        self.theme_choice.addItem(tr("Light"),"light");self.theme_choice.addItem(tr("Dark"),"dark")
+        self.theme_choice.setCurrentIndex(self.theme_choice.findData(appearance()))
+        self.theme_choice.currentIndexChanged.connect(self.change_theme);header_row.addWidget(self.theme_choice)
+        header_row.addSpacing(10);header_row.addWidget(label("Language","headerCaption"))
         self.language_choice=QComboBox();self.language_choice.addItem("English (EN)","en");self.language_choice.addItem("Tiếng Việt (VI)","vi")
         self.language_choice.setCurrentIndex(self.language_choice.findData(language()))
         self.language_choice.currentIndexChanged.connect(self.change_language);header_row.addWidget(self.language_choice)
         shell.addWidget(header)
 
-        # Top module rail mirrors eMD's data-led workspace while retaining eMS's
-        # own orange identity. Horizontal scroll keeps all translated labels reachable.
-        module_scroll=QScrollArea();module_scroll.setWidgetResizable(True);module_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        module_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        rail=QFrame();rail.setObjectName("moduleBar");rail.setMinimumHeight(43)
-        nav=QHBoxLayout(rail);nav.setContentsMargins(12,0,12,0);nav.setSpacing(0)
+        content=QHBoxLayout();content.setContentsMargins(0,0,0,0);content.setSpacing(0)
+        shell.addLayout(content,1)
+        rail=QFrame();rail.setObjectName("moduleBar");self.rail=rail
+        nav=QVBoxLayout(rail);nav.setContentsMargins(10,16,10,12);nav.setSpacing(5)
         self.pages=QStackedWidget();group=QButtonGroup(rail);group.setExclusive(True)
+        self.rail_buttons=[]
         def nav_button(title,icon,fn,page=None):
-            b=button(title,fn);b.setText(tr(title).replace("&","&&"));b.setIcon(nav_icon(icon));b.setIconSize(QSize(17,17))
-            b.setMinimumHeight(43);b.setSizePolicy(QSizePolicy.Policy.Minimum,QSizePolicy.Policy.Fixed)
-            b.setToolTip(tr(title))
+            b=button(title,fn);b.setText(tr(title).replace("&","&&"));b.setIcon(nav_icon(icon));b.setIconSize(QSize(20,20))
+            b.setMinimumHeight(42);b.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Fixed)
+            b.setToolTip(tr(title));b.setAccessibleName(tr(title))
             if page is not None:b.setCheckable(True);group.addButton(b,page)
-            nav.addWidget(b);return b
+            nav.addWidget(b);self.rail_buttons.append((b,b.text()));return b
         self.overview_nav=nav_button("Overview","overview",lambda:self.pages.setCurrentIndex(3),3)
         self.projects_nav=nav_button("Projects","projects",lambda:self.pages.setCurrentIndex(0),0)
         self.customers_nav=nav_button("Customers","customers",self.open_customers,5)
         self.standards_nav=nav_button("Folder Standards","standards",lambda:self.pages.setCurrentIndex(1),1)
         self.software_nav=nav_button("Software Library","library",lambda:self.pages.setCurrentIndex(2),2)
+        nav.addStretch()
         self.settings_nav=nav_button("Storage & updates","settings",lambda:self.pages.setCurrentIndex(4),4)
         self.guide_button=nav_button("User Guide","guide",lambda:open_guide(self))
-        nav.addStretch();module_scroll.setWidget(rail)
-        module_scroll.setFixedHeight(55)
-        shell.addWidget(module_scroll)
-        topbar=QFrame();topbar.setObjectName("workspaceBar");bar=QHBoxLayout(topbar);bar.setContentsMargins(20,6,20,6);bar.setSpacing(10)
+        content.addWidget(rail)
+        workspace=QVBoxLayout();workspace.setContentsMargins(0,0,0,0);workspace.setSpacing(0);content.addLayout(workspace,1)
+        topbar=QFrame();topbar.setObjectName("workspaceBar");bar=QHBoxLayout(topbar);bar.setContentsMargins(22,8,22,8);bar.setSpacing(10)
         bar.addWidget(label("Project storage","section"))
         self.global_storage=label("","muted");self.global_storage.setWordWrap(False)
         self.global_storage.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Preferred)
+        self.global_storage.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         bar.addWidget(self.global_storage,1);bar.addWidget(button("Change storage location",self.storage))
-        shell.addWidget(topbar);shell.addWidget(self.pages,1)
+        workspace.addWidget(topbar);workspace.addWidget(self.pages,1)
+        self.update_rail()
         self.pages.currentChanged.connect(lambda index:group.button(index).setChecked(True) if group.button(index) else None)
         page=QWidget();main=QVBoxLayout(page);main.setContentsMargins(24,22,24,18);main.setSpacing(14)
         top=QHBoxLayout();heading=QVBoxLayout();heading.setSpacing(3);heading.addWidget(label("Projects","title"))
@@ -378,7 +385,7 @@ class App(QMainWindow):
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(0,QHeaderView.ResizeMode.Interactive);self.table.setColumnWidth(0,125)
         self.table.horizontalHeader().setSectionResizeMode(1,QHeaderView.ResizeMode.Stretch)
-        for col,width in ((2,155),(3,133),(4,145),(5,120)):
+        for col,width in ((2,138),(3,112),(4,122),(5,100)):
             self.table.horizontalHeader().setSectionResizeMode(col,QHeaderView.ResizeMode.Interactive);self.table.setColumnWidth(col,width)
         self.table.cellDoubleClicked.connect(lambda *_:self.open_project())
         project_split=QSplitter(Qt.Orientation.Horizontal);project_split.setHandleWidth(6);project_split.setChildrenCollapsible(False)
@@ -423,6 +430,43 @@ class App(QMainWindow):
         self.pages.currentChanged.connect(lambda index:self.software_page.reload() if index==2 else self.refresh() if index==3 else self.refresh_customers() if index==5 else None)
         self.project_rows=[];self.project_warnings=[];self.refresh();self.pages.setCurrentIndex(3)
 
+    def update_rail(self):
+        if not hasattr(self,"rail_buttons"):return
+        compact=self.width()<1270
+        self.rail.setFixedWidth(66 if compact else 216)
+        for b,title in self.rail_buttons:
+            b.setText("" if compact else title)
+
+    def resizeEvent(self,event):
+        super().resizeEvent(event)
+        self.update_rail()
+
+    def rebuild_preserving_view(self):
+        page=self.pages.currentIndex()
+        search=self.search.text()
+        status_filter=self.status_filter.currentData()
+        project=self.table.item(self.table.currentRow(),0) if self.table.currentRow()>=0 else None
+        selected_path=project.data(Qt.ItemDataRole.UserRole) if project else None
+        profile=self.standard_picker.currentData()
+        customer_search=self.customer_page.search.text()
+        customer_mode=self.customer_page.table_mode
+        customer_item=self.customer_page.tree.currentItem()
+        customer=customer_item.data(0,Qt.ItemDataRole.UserRole) if customer_item else None
+        customer_id=customer.get("id") if customer else None
+        self.build_ui()
+        self.pages.setCurrentIndex(page)
+        self.search.setText(search)
+        self.status_filter.setCurrentIndex(self.status_filter.findData(status_filter))
+        self.standard_picker.setCurrentIndex(self.standard_picker.findData(profile))
+        for i in range(self.table.rowCount()):
+            if self.table.item(i,0).data(Qt.ItemDataRole.UserRole)==selected_path:
+                self.table.selectRow(i)
+                break
+        if page==5:
+            self.customer_page.search.setText(customer_search)
+            self.customer_page.view_button.setChecked(customer_mode)
+            if customer_id:self.customer_page.select_node(customer_id)
+
     def change_language(self):
         selected=self.language_choice.currentData()
         if selected==language(): return
@@ -434,23 +478,22 @@ class App(QMainWindow):
             self.language_choice.blockSignals(False)
             QMessageBox.warning(self,tr("Language"),tr(str(exc)))
             return
-        # Rebuild only the UI; keep the live window, storage and selected project.
-        page=self.pages.currentIndex()
-        search=self.search.text()
-        status_filter=self.status_filter.currentData()
-        project=self.table.item(self.table.currentRow(),0) if self.table.currentRow()>=0 else None
-        selected_path=project.data(Qt.ItemDataRole.UserRole) if project else None
-        profile=self.standard_picker.currentData()
         set_language(selected)
-        self.build_ui()
-        self.pages.setCurrentIndex(page)
-        self.search.setText(search)
-        self.status_filter.setCurrentIndex(self.status_filter.findData(status_filter))
-        self.standard_picker.setCurrentIndex(self.standard_picker.findData(profile))
-        for i in range(self.table.rowCount()):
-            if self.table.item(i,0).data(Qt.ItemDataRole.UserRole)==selected_path:
-                self.table.selectRow(i)
-                break
+        self.rebuild_preserving_view()
+
+    def change_theme(self):
+        selected=self.theme_choice.currentData()
+        if selected==appearance():return
+        try:
+            save_appearance(selected)
+        except (OSError,ValueError) as exc:
+            self.theme_choice.blockSignals(True)
+            self.theme_choice.setCurrentIndex(self.theme_choice.findData(appearance()))
+            self.theme_choice.blockSignals(False)
+            QMessageBox.warning(self,tr("Appearance"),tr(str(exc)))
+            return
+        apply_theme(QApplication.instance(),selected)
+        self.rebuild_preserving_view()
 
     def storage(self):
         p=QFileDialog.getExistingDirectory(self,tr("Select local or OneDrive storage"),str(self.root or Path.home()))
@@ -500,12 +543,12 @@ class App(QMainWindow):
             for j,v in enumerate(vals):
                 item=QTableWidgetItem(v);item.setData(Qt.ItemDataRole.UserRole,str(path));item.setToolTip(v)
                 if j==0:
-                    f=item.font();f.setBold(True);item.setFont(f);item.setForeground(QBrush(QColor(ACCENT)))
+                    f=item.font();f.setBold(True);item.setFont(f);item.setForeground(QBrush(QColor(themed_color(ACCENT))))
                 elif j==4:
                     color={"In progress":SUCCESS,"On hold":WARNING,"Waiting handover":ACCENT,"Completed":SUCCESS}.get(tracking.status,MUTED)
-                    item.setForeground(QBrush(QColor(color)))
+                    item.setForeground(QBrush(QColor(themed_color(color))))
                 elif j==5 and tracking.deadline and tracking.status and tracking.status!="Completed":
-                    if tracking.deadline<date.today():item.setForeground(QBrush(QColor(DANGER)))
+                    if tracking.deadline<date.today():item.setForeground(QBrush(QColor(themed_color(DANGER))))
                 self.table.setItem(i,j,item)
             if str(path)==selected:selected_row=i
         if selected_row>=0:self.table.selectRow(selected_row)

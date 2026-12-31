@@ -1,3 +1,12 @@
+# eMS v3.2.0 — Industrial workspace refresh
+
+- New navy/teal workspace with responsive left navigation, custom Windows and in-app icon.
+- Switch Light/Dark and English/Vietnamese in the application header. Appearance is saved in the existing settings file without changing the storage path or language.
+- Overview includes a short list of actual projects (ordered by project code); double-click a project to open its inspector.
+- Existing customer, project, software, folder, site, report, tracking and update logic is retained. Original customer guide R04 remains bundled.
+- On compact windows the sidebar automatically shows icons; hover for the module name.
+- Windows EXE and portable edition are built with the same original icon.
+
 # eMS — Engineering Master System
 
 **3.1.0** — Windows desktop application.

@@ -1,4 +1,6 @@
 """Read-only folder standard browser, driven by the project creation schema."""
+from theme import themed_style, themed_color
+
 
 import unicodedata
 
@@ -396,7 +398,7 @@ class FolderStandardsPage(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("standardsPage")
-        self.setStyleSheet(PAGE_STYLE)
+        self.setStyleSheet(themed_style(PAGE_STYLE))
         self.folder = folder_icon()
         self.open_folder = folder_icon(opened=True)
         self._nodes = {}
@@ -722,7 +724,7 @@ class FolderStandardsPage(QWidget):
 
     def table_cell(self, text, with_icon, row):
         cell = QWidget()
-        cell.setStyleSheet(f"background: {'#F8F7F5' if row % 2 else '#FFFFFF'};")
+        cell.setStyleSheet(themed_style(f"background: {'#F8F7F5' if row % 2 else '#FFFFFF'};"))
         cell.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         layout = QHBoxLayout(cell)
         layout.setContentsMargins(8, 7, 8, 7)
