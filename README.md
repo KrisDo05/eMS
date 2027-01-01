@@ -1,6 +1,10 @@
 # eMS — Engineering Master System
 
-**3.5.0** — Windows desktop application.
+**3.5.1** — Windows desktop application.
+
+## v3.5.1 — Modern Help Center
+- Redesigned the guide window only: native article view, chapter cards, eMS/eMD selectors, accent-insensitive search, chapter navigation, integrated PDF mode and Save PDF copy.
+- Article content is bundled from the same structured source as the PDFs. No browser engine or extra runtime dependencies. Existing application UI, icon, project data and the R05/R01 PDF files are unchanged.
 
 ## v3.5.0 — Integrated User Guide
 - User Guide now opens a native, offline reader inside eMS at every existing entry point. Select eMS R05 or eMD R01, navigate chapter bookmarks, search PDF text, select a page, fit/zoom/pan, or save a PDF copy.

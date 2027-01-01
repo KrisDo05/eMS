@@ -26,3 +26,25 @@ def materialize_guide(directory=None,manual="ems"):
     if dest.read_bytes()!=data:
         raise ValueError("The saved guide is different from the bundled version. Keep it and choose another guide location.")
     return dest
+
+def read_manuals():
+    """Load the same structured source used to generate the bundled PDFs."""
+    import json
+    data = json.loads((Path(__file__).resolve().parent/"docs"/"user_guides.json").read_text(encoding="utf-8"))
+    manuals = {item["name"].lower(): item for item in data}
+    if set(manuals) != set(GUIDES) or any(not item["chapters"] for item in manuals.values()):
+        raise ValueError("Could not load the bundled guide.")
+    return manuals
+
+def normalized(value):
+    import unicodedata
+    return "".join(ch for ch in unicodedata.normalize("NFD",str(value).casefold().replace("đ","d")) if not unicodedata.combining(ch))
+
+def matching_chapters(manual,query):
+    words=normalized(query).split()
+    matches=[]
+    for i,ch in enumerate(manual["chapters"]):
+        source=" ".join([ch["title"],ch["intro"],ch.get("note","")]+[s for section in ch["sections"] for s in [section["title"],*section["steps"]]])
+        source=normalized(source)
+        if all(word in source for word in words):matches.append(i)
+    return matches

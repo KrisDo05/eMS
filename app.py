@@ -691,6 +691,16 @@ def smoke_test():
             assert reader.document.status()==QPdfDocument.Status.Ready and reader.document.pageCount()==10
             assert reader.bookmarks.rowCount()==10
             from PySide6.QtTest import QTest
+            assert reader.stack.currentIndex()==0 and reader.toc.count()==10
+            reader.jump(1);assert reader.current_page()==1 and reader.scroll.widget().findChild(QLabel,"articleTitle").text().startswith("Customer Master")
+            reader.search.setText("khach hang")
+            assert 1 in reader.matches and reader.matches
+            reader.find_result(1);assert reader.current_page()==reader.matches[0]
+            reader.search.setText("not-a-real-chapter-xyz");assert not reader.matches and not reader.next_result.isEnabled()
+            reader.search.clear()
+            reader.select_bookmark(reader.bookmarks.index(2,0));assert reader.current_page()==2
+            reader.set_pdf_mode(True);QApplication.processEvents()
+            assert reader.stack.currentIndex()==1 and reader.current_page()==2
             reader.search.setText("BOM")
             for _ in range(50):
                 if reader.search_model.count():break
@@ -698,9 +708,10 @@ def smoke_test():
             assert reader.search_model.count()>0
             reader.find_result(1);assert reader.result_index==0
             reader.search.clear()
-            reader.select_bookmark(reader.bookmarks.index(2,0));assert reader.current_page()==2
-            reader.manual_choice.setCurrentIndex(1);QApplication.processEvents()
+            reader.set_manual("emd");QApplication.processEvents()
             assert reader.document.pageCount()==8 and reader.bookmarks.rowCount()==8
+            reader.set_pdf_mode(False);reader.jump(4);assert reader.current_page()==4 and reader.stack.currentIndex()==0
+            assert "Project BOM" in reader.scroll.widget().findChild(QLabel,"articleTitle").text()
             assert not reader.document.render(0,QSize(100,140)).isNull()
             reader.close()
             # Exercise actual native PDF rendering in the source and both Windows packages.

@@ -740,3 +740,19 @@ VI.update({
     "{count} matches":"{count} kết quả",
     "Could not load the bundled guide.":"Không thể đọc tài liệu hướng dẫn tích hợp.",
 })
+
+VI.update({
+    "Help Center":"Trung tâm hướng dẫn",
+    "Engineering knowledge base":"Tài liệu kỹ thuật eMS & eMD",
+    "Article":"Đọc hướng dẫn",
+    "PDF view":"Xem PDF",
+    "Chapter":"Chương",
+    "Previous chapter":"‹  Chương trước",
+    "Next chapter":"Chương sau  ›",
+    "Important note":"Lưu ý",
+    "{count} chapters":"{count} chương",
+    "{count} chapters found":"{count} chương phù hợp",
+    "No matching chapters":"Không tìm thấy chương",
+    "Zoom out":"Thu nhỏ",
+    "Zoom in":"Phóng to",
+})

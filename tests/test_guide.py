@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from guide_core import bundled_guide,materialize_guide
+from guide_core import bundled_guide,materialize_guide,read_manuals,matching_chapters
 
 class UserGuideTests(unittest.TestCase):
     def test_bundled_pdf_and_offline_copy(self):
@@ -22,3 +22,13 @@ class UserGuideTests(unittest.TestCase):
             p=Path(d)/"broken.pdf"; p.write_bytes(b"not a pdf")
             with patch("guide_core.bundled_guide",return_value=p):
                 with self.assertRaises(ValueError): materialize_guide(d)
+
+
+    def test_article_search_and_manual_source(self):
+        manuals=read_manuals()
+        self.assertEqual(len(manuals["ems"]["chapters"]),10)
+        self.assertEqual(len(manuals["emd"]["chapters"]),8)
+        self.assertIn(1, matching_chapters(manuals["ems"],"khach hang"))
+        self.assertIn(4, matching_chapters(manuals["emd"],"project bom"))
+        self.assertEqual(matching_chapters(manuals["emd"],"nothing-xyz-not-found"),[])
+        self.assertEqual(matching_chapters(manuals["emd"],""),list(range(8)))
