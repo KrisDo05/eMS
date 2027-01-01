@@ -1,6 +1,14 @@
 # eMS — Engineering Master System
 
-**3.6.0** — Windows desktop application.
+**3.7.0** — Windows desktop application.
+
+## v3.7.0 — Project Intelligence (pilot)
+- Overview provides Portfolio Dashboard (existing project counts, status distribution, phase, deadlines and customer filter) and Project Intelligence. From the Projects inspector, choose Project Dashboard to drill into a project.
+- Master Schedule creates a separate eMS_Master_Schedule.json in the existing Master Timeline / Planning directory. Add named tasks, phases, Cells/Stations, owners, planned start/finish and positive relative weights. Existing project files and the original Excel timeline are not overwritten or imported automatically.
+- Record progress explicitly for every task and date. Saved observations are cumulative task-completion percentages (0–100), not timesheet data. The first observation locks task baseline dates and weights. Append observations in order, or confirm a correction to the latest same-date record. Earlier observations cannot be changed. There is no re-baseline workflow in this pilot.
+- Weighted planned progress assumes linear calendar-day completion per task; actual progress uses the latest recorded observation, not estimated task status. S-Curve shows the baseline and dated observations only. Deadline watch uses the latest observation date. Gantt shows planned dates, not actual duration or critical path.
+- Commissioning matrix aggregates recorded site tasks by Cell/Station and phase: missing data is unknown, not zero or approval. It is not a safety or SAT verification. Punch charts read the existing Site Collaboration register; unavailable registers display unknown, not zero.
+- Native Qt charts, no browser runtime. Files use guarded atomic writes and optimistic fingerprints on one filesystem; offline concurrent sync still requires manual coordination. User guide PDFs are retained; this README and release notes describe the pilot workflow.
 
 ## v3.6.0 — Modern workspace and update center
 - A refreshed graphite header, light module navigation, cooler canvas, consistent rounded controls, and a redesigned Folder Standards workspace preserve the original eMS orange identity and folder profiles.

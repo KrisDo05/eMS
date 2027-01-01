@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt pyinstaller
-      - run: python -m compileall -q app.py notification_core.py notification_ui.py project_core.py site_reports.py site_feedback.py site_collaboration.py site_collaboration_ui.py site_ui.py updater.py folder_standard.py master_templates.py update_core.py i18n.py simulation_core.py simulation_ui.py customer_core.py customer_ui.py customer_master.py guide_core.py guide_ui.py factory_core.py factory_ui.py hierarchy_core.py standards_ui.py folder_guidance.py cad_core.py cad_ui.py software_core.py software_catalog.py software_ui.py theme.py dashboard_ui.py tracking_core.py plant_layout.py plant_layout_ui.py emd_core.py emd_ui.py
+      - run: python -m compileall -q app.py analytics_core.py analytics_ui.py notification_core.py notification_ui.py project_core.py site_reports.py site_feedback.py site_collaboration.py site_collaboration_ui.py site_ui.py updater.py folder_standard.py master_templates.py update_core.py i18n.py simulation_core.py simulation_ui.py customer_core.py customer_ui.py customer_master.py guide_core.py guide_ui.py factory_core.py factory_ui.py hierarchy_core.py standards_ui.py folder_guidance.py cad_core.py cad_ui.py software_core.py software_catalog.py software_ui.py theme.py dashboard_ui.py tracking_core.py plant_layout.py plant_layout_ui.py emd_core.py emd_ui.py
       - run: python -m unittest discover -s tests -v
       - run: python app.py --smoke-test
       - run: pyinstaller --noconfirm --onefile --windowed --name eMS --icon assets/eMS.ico --add-data "docs/eMS_User_Manual_R05.pdf:docs" --add-data "docs/eMD_User_Manual_R01.pdf:docs" --add-data "docs/user_guides.json:docs" app.py
@@ -35,14 +35,14 @@ jobs:
         run: |
           $process = Start-Process -FilePath dist/eMS.exe -ArgumentList "--smoke-test" -PassThru -Wait
           if ($process.ExitCode -ne 0) { throw "Packaged smoke test failed: $($process.ExitCode)" }
-      - name: Download stable v3.5.1 baseline
-        if: github.ref == 'refs/heads/release/v3.6.0' || inputs.publish_release == true
+      - name: Download stable v3.6.0 baseline
+        if: github.ref == 'refs/heads/release/v3.7.0' || inputs.publish_release == true
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download v3.5.1 --repo KrisDo05/eMS --pattern eMS.exe --pattern eMS.exe.sha256 --dir previous
+        run: gh release download v3.6.0 --repo KrisDo05/eMS --pattern eMS.exe --pattern eMS.exe.sha256 --dir previous
       - name: Test previous stable update, new installer and rollback
-        if: github.ref == 'refs/heads/release/v3.6.0' || inputs.publish_release == true
+        if: github.ref == 'refs/heads/release/v3.7.0' || inputs.publish_release == true
         shell: pwsh
         run: |
           $expected = (Get-Content previous/eMS.exe.sha256).Trim().ToLower()
@@ -80,7 +80,7 @@ jobs:
 
   publish:
     needs: build
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/release/v3.6.0') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/release/v3.7.0') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
     runs-on: windows-latest
     permissions:
       contents: write

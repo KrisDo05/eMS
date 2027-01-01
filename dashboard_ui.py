@@ -3,10 +3,11 @@ from datetime import date
 from PySide6.QtCore import Qt, QDate
 from PySide6.QtWidgets import (QWidget,QFrame,QVBoxLayout,QHBoxLayout,QGridLayout,QPushButton,
     QLabel,QProgressBar,QDialog,QFormLayout,QComboBox,QDateEdit,QCheckBox,QMessageBox,
-    QScrollArea,QSizePolicy)
+    QScrollArea,QSizePolicy,QTabWidget)
 from i18n import tr
 from tracking_core import STAGES,STATUSES,DUE_WINDOW,Tracking,read_tracking,save_tracking,dashboard_summary
 from theme import ACCENT,SUCCESS,WARNING,DANGER,MUTED
+from analytics_ui import ProjectAnalytics,Plot
 
 
 def text(value="",name="",wrap=False):
@@ -28,7 +29,7 @@ def card():
     return shell,layout
 
 
-class Dashboard(QWidget):
+class PortfolioDashboard(QWidget):
     def __init__(self,create,refresh,projects,open_project):
         super().__init__();self.open_project=open_project
         layout=QVBoxLayout(self);layout.setContentsMargins(24,22,24,18);layout.setSpacing(16)
@@ -37,13 +38,18 @@ class Dashboard(QWidget):
         heading.addWidget(text("Engineering project portfolio","muted"))
         header.addLayout(heading,1);header.addWidget(action("Refresh",refresh))
         header.addWidget(action("+ Create project",create,True));layout.addLayout(header)
+        filters=QHBoxLayout();filters.addWidget(text("Customer"))
+        self.customer_filter=QComboBox();self.customer_filter.addItem(tr("All customers"),None);filters.addWidget(self.customer_filter,1)
+        filters.addStretch(1);layout.addLayout(filters)
+        self._rows=[];self._storage=None;self._warnings=()
+        self.customer_filter.currentIndexChanged.connect(self.render_filtered)
         scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         layout.addWidget(scroll,1);body=QWidget();scroll.setWidget(body)
         body_layout=QVBoxLayout(body);body_layout.setContentsMargins(0,0,4,0);body_layout.setSpacing(16)
         self.metric_grid=QGridLayout();self.metric_grid.setSpacing(12);body_layout.addLayout(self.metric_grid)
         self.metrics={};self.metric_cards=[]
         for key,title,note,color in (
-            ("total","Total projects","In selected storage",ACCENT),
+            ("total","Total projects","Filtered portfolio",ACCENT),
             ("active","In progress","Status confirmed",SUCCESS),
             ("due","Due soon","Next 14 days",WARNING),
             ("handover","Waiting handover","Status confirmed",ACCENT),
@@ -75,7 +81,10 @@ class Dashboard(QWidget):
         title.addWidget(action("View projects",projects));o.addLayout(title)
         self.coverage=text("","muted",True);o.addWidget(self.coverage)
         self.storage_note=text("","muted",True);o.addWidget(self.storage_note)
-        body_layout.addWidget(overview);body_layout.addStretch()
+        body_layout.addWidget(overview)
+        distribution,dl=card();dl.addWidget(text("Portfolio by status","section"))
+        self.status_plot=Plot("portfolio",175);dl.addWidget(self.status_plot)
+        body_layout.addWidget(distribution);body_layout.addStretch()
 
     def arrange_metrics(self,columns):
         if columns==self.columns:return
@@ -97,7 +106,20 @@ class Dashboard(QWidget):
                 self.middle.setColumnStretch(1,0 if stack else 4)
 
     def refresh(self,rows,storage,warnings=()):
+        self._rows=list(rows);self._storage=storage;self._warnings=warnings
+        selected=self.customer_filter.currentData();self.customer_filter.blockSignals(True);self.customer_filter.clear()
+        self.customer_filter.addItem(tr("All customers"),None)
+        customers=sorted({str(data.get("Customer Name","")).strip() for _,data,_ in rows if str(data.get("Customer Name","")).strip()},key=str.casefold)
+        for customer in customers:self.customer_filter.addItem(customer,customer)
+        index=self.customer_filter.findData(selected)
+        self.customer_filter.setCurrentIndex(max(0,index));self.customer_filter.blockSignals(False)
+        self.render_filtered()
+    def render_filtered(self,*_):
+        customer=self.customer_filter.currentData()
+        rows=[r for r in self._rows if customer is None or str(r[1].get("Customer Name","")).strip()==customer]
+        storage=self._storage;warnings=self._warnings
         counts,stages,deadlines=dashboard_summary(rows)
+        self.status_plot.assign([(status,sum(r[2].status==status for r in rows),0) for status in STATUSES]+[("Not configured",sum(not r[2].status for r in rows),0)] if rows else [])
         for key,value in self.metrics.items():value.setText(str(counts[key]))
         maximum=max(1,sum(stages.values()))
         for stage,count in stages.items():
@@ -123,6 +145,19 @@ class Dashboard(QWidget):
         self.deadline_rows.addStretch()
         self.coverage.setText(tr("{tracked}/{total} projects have a confirmed status. {missing} open projects have no due date.",tracked=counts["total"]-counts["untracked"],total=counts["total"],missing=counts["without_due"]))
         self.storage_note.setText(tr("Storage: {path}",path=str(storage or tr("Not configured")))+("  |  "+"; ".join(warnings) if warnings else ""))
+
+
+class Dashboard(QWidget):
+    """Portfolio and project drill-down; retain old metrics API and navigation."""
+    def __init__(self,create,refresh,projects,open_project):
+        super().__init__();layout=QVBoxLayout(self);layout.setContentsMargins(12,10,12,10);layout.setSpacing(8)
+        self.views=QTabWidget();self.portfolio=PortfolioDashboard(create,refresh,projects,open_project)
+        self.analytics=ProjectAnalytics(refresh,open_project);self.metrics=self.portfolio.metrics
+        self.views.addTab(self.portfolio,tr("Portfolio Dashboard"));self.views.addTab(self.analytics,tr("Project Intelligence"));layout.addWidget(self.views,1)
+    def refresh(self,rows,storage,warnings=()):
+        self.portfolio.refresh(rows,storage,warnings);self.analytics.set_projects(rows)
+    def open_project_dashboard(self,path):
+        self.analytics.select(path);self.views.setCurrentIndex(1)
 
 
 class TrackingDialog(QDialog):

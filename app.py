@@ -414,7 +414,7 @@ class App(QMainWindow):
         self.project_location.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Preferred);d.addWidget(self.project_location)
         separator=QFrame();separator.setFrameShape(QFrame.Shape.HLine);d.addWidget(separator)
         self.project_actions=[]
-        for title,fn,primary in (("Open folder",self.open_project,True),("Browse project",self.browse_project,False),("Site Management",self.open_site,False),("Project Software",self.open_software,False),("eMD BOM",self.open_emd_page,False)):
+        for title,fn,primary in (("Open folder",self.open_project,True),("Browse project",self.browse_project,False),("Site Management",self.open_site,False),("Project Dashboard",self.open_project_dashboard,False),("Project Software",self.open_software,False),("eMD BOM",self.open_emd_page,False)):
             b=button(title,fn,primary);d.addWidget(b);self.project_actions.append(b)
         self.tracking_button=button("Edit tracking",self.edit_tracking);d.addWidget(self.tracking_button)
         legacy=QPushButton(tr("Legacy tools"));menu=QMenu(legacy);menu.addAction(tr("Simulation"),self.open_simulation);menu.addAction(tr("CAD"),self.open_cad);legacy.setMenu(menu);d.addWidget(legacy);self.project_actions.append(legacy)
@@ -489,6 +489,7 @@ class App(QMainWindow):
         project=self.table.item(self.table.currentRow(),0) if self.table.currentRow()>=0 else None
         selected_path=project.data(Qt.ItemDataRole.UserRole) if project else None
         profile=self.standard_picker.currentData()
+        dashboard_state=(self.dashboard.views.currentIndex(),self.dashboard.analytics.choice.currentData(),self.dashboard.analytics.tabs.currentIndex(),self.dashboard.portfolio.customer_filter.currentData())
         emd=self.emd_page
         emd_state=(emd.project_choice.currentData(),emd.url.text(),emd.preview,emd.source.toolTip(),emd.revision.text(),emd.tabs.currentIndex(),not emd.connection_panel.isHidden())
         set_language(selected)
@@ -497,6 +498,10 @@ class App(QMainWindow):
         self.search.setText(search)
         self.status_filter.setCurrentIndex(self.status_filter.findData(status_filter))
         self.standard_picker.setCurrentIndex(self.standard_picker.findData(profile))
+        self.dashboard.analytics.set_projects(self.project_rows,dashboard_state[1])
+        self.dashboard.views.setCurrentIndex(dashboard_state[0]);self.dashboard.analytics.tabs.setCurrentIndex(dashboard_state[2])
+        idx=self.dashboard.portfolio.customer_filter.findData(dashboard_state[3])
+        self.dashboard.portfolio.customer_filter.setCurrentIndex(max(0,idx))
         self.emd_page.set_projects(self.project_rows,emd_state[0])
         self.emd_page.url.setText(emd_state[1]);self.emd_page.revision.setText(emd_state[4])
         if emd_state[2] is not None:
@@ -598,6 +603,12 @@ class App(QMainWindow):
         for i in range(self.table.rowCount()):
             if self.table.item(i,0).data(Qt.ItemDataRole.UserRole)==str(path):
                 self.table.selectRow(i);self.table.scrollToItem(self.table.item(i,0));break
+
+    def open_project_dashboard(self):
+        selected=self.current_project()
+        if selected:
+            self.pages.setCurrentIndex(3)
+            self.dashboard.open_project_dashboard(selected)
 
     def edit_tracking(self):
         selected=self.current_project()
@@ -913,6 +924,28 @@ def smoke_test():
             assert "Site Manager" in daily.entries
             daily.close()
             assert before=={str(p.relative_to(project)):p.read_bytes() for p in project.rglob("*") if p.is_file()}
+            # Native Project Intelligence: real baseline, observation, chart and language drill-down.
+            from analytics_core import Task,Schedule,save_schedule,record_progress,read_schedule
+            from datetime import date,timedelta
+            d=date.today();start=(d-timedelta(days=4)).isoformat();finish=(d+timedelta(days=4)).isoformat()
+            plan=Schedule((Task("design","Design","Electrical","Cell 1","Engineer",start,finish,40),
+                           Task("io","I/O","I/O Check","Cell 1","Engineer",start,finish,60)))
+            rev=save_schedule(project,plan,None)
+            observed=record_progress(plan,d.isoformat(),{"design":50,"io":100})
+            save_schedule(project,observed,rev)
+            window.refresh();window.pages.setCurrentIndex(0);window.table.selectRow(0);window.open_project_dashboard()
+            analytics=window.dashboard.analytics
+            assert window.pages.currentIndex()==3 and window.dashboard.views.currentIndex()==1
+            assert analytics.choice.currentData()==str(project) and analytics.metrics["actual"].text()=="80.0%"
+            assert analytics.tasks.rowCount()==2 and analytics.matrix.rowCount()==1
+            analytics.tabs.setCurrentIndex(1);QApplication.processEvents();assert not window.grab().isNull()
+            analytics.tabs.setCurrentIndex(2);QApplication.processEvents();assert not window.grab().isNull()
+            window.language_choice.setCurrentIndex(window.language_choice.findData("en"));QApplication.processEvents()
+            assert window.dashboard.views.currentIndex()==1 and window.dashboard.analytics.choice.currentData()==str(project)
+            assert window.dashboard.analytics.tabs.currentIndex()==2
+            assert window.dashboard.analytics.metrics["actual"].text()=="80.0%"
+            window.language_choice.setCurrentIndex(window.language_choice.findData("vi"));QApplication.processEvents()
+            assert read_schedule(project)[0]==observed
             # Verify the native eMD bridge without contacting any website.
             from openpyxl import Workbook
             from emd_core import HEADERS,history,verify_archived
