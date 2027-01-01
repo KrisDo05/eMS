@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -11,7 +12,11 @@ from urllib.request import Request, urlopen
 API = "https://api.github.com/repos/KrisDo05/eMS/releases/latest"
 
 def read(url):
-    with urlopen(Request(url, headers={"User-Agent":"eMS-Updater","Accept":"application/vnd.github+json" if url==API else "*/*"}),timeout=60) as response:
+    with urlopen(Request(url, headers={"User-Agent":"eMS-Updater","Accept":"application/vnd.github+json" if url==API else "*/*"}),timeout=12 if url==API else 60) as response:
+        if url==API:
+            data=response.read(2*1024*1024+1)
+            if len(data)>2*1024*1024:raise ValueError("Release response is too large")
+            return data
         return response.read()
 
 def version(s):
@@ -38,7 +43,12 @@ def latest_release():
     version(result.get("tag_name"))
     return result
 
-def download_release(release,current_version):
+@dataclass(frozen=True)
+class VerifiedDownload:
+    path: Path
+    sha256: str
+
+def download_verified_release(release,current_version):
     if release.get("draft") or release.get("prerelease") or version(release["tag_name"])<=version(current_version):
         raise ValueError("No newer stable release")
     tag=release["tag_name"]
@@ -54,7 +64,10 @@ def download_release(release,current_version):
         raise ValueError("Checksum mismatch")
     target=Path(tempfile.mkdtemp(prefix="ems-update-"))/"eMS.exe"
     target.write_bytes(payload)
-    return target
+    return VerifiedDownload(target,expected)
+
+def download_release(release,current_version):
+    return download_verified_release(release,current_version).path
 
 def installer_environment():
     """A restarted frozen executable must have a fresh bootloader environment."""

@@ -4,7 +4,8 @@ from PySide6.QtWidgets import *
 from PySide6.QtCore import Qt, QTimer, QUrl, QSize
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QFileSystemModel
-from updater import check
+from updater import check, UpdateController
+from notification_ui import NotificationPage
 from project_core import VERSION, CONFIG, TREE, FIELDS, safe, create_project, profile_tree, project_code, validate_destination, scan_projects, save_settings, GUIDE_PROFILE, LEGACY_PROFILE, GUIDE_INFO, LEGACY_INFO, GUIDE_SITE, LEGACY_SITE
 from site_ui import SiteManagementDialog, DailyReportDialog
 from site_collaboration_ui import SiteCollaborationDialog
@@ -310,23 +311,34 @@ class App(QMainWindow):
         self.root=None
         try: self.root=Path(json.loads(CONFIG.read_text(encoding="utf-8"))["root"])
         except (OSError,ValueError,KeyError): pass
+        self._auto_updates=check_updates
+        self.updates=UpdateController(self)
         self.build_ui()
-        if check_updates: QTimer.singleShot(1500,lambda:check(self,True))
+        self.updates.changed.connect(self.render_update_ui)
+        if check_updates:
+            QTimer.singleShot(1500,self.updates.request_check)
+            self.release_timer=QTimer(self);self.release_timer.setInterval(60*60*1000)
+            self.release_timer.timeout.connect(self.updates.request_check);self.release_timer.start()
 
     def build_ui(self):
         self.setWindowTitle(tr("eMS | Engineering Master System {version}",version=VERSION))
         base=QWidget();self.setCentralWidget(base)
         shell=QVBoxLayout(base);shell.setContentsMargins(0,0,0,0);shell.setSpacing(0)
         header=QFrame();header.setObjectName("appHeader")
-        header_row=QHBoxLayout(header);header_row.setContentsMargins(18,8,18,8);header_row.setSpacing(10)
+        header_row=QHBoxLayout(header);header_row.setContentsMargins(22,10,22,10);header_row.setSpacing(12)
         emblem=QLabel();emblem.setPixmap(brand_icon().pixmap(42,42));emblem.setFixedSize(42,42)
         emblem.setAccessibleName("eMS");header_row.addWidget(emblem)
         brand_text=QVBoxLayout();brand_text.setSpacing(1)
         brand_text.addWidget(label("Engineering","brandName"))
         brand_text.addWidget(label("MASTER SYSTEM","headerCaption"))
         header_row.addLayout(brand_text);header_row.addSpacing(20)
-        header_row.addWidget(label("eMS  v"+VERSION,"headerCaption"))
-        header_row.addStretch();header_row.addWidget(label("Language","headerCaption"))
+        header_row.addWidget(label("v"+VERSION,"headerVersion"))
+        header_row.addStretch()
+        self.notification_button=button("Notifications",lambda:self.open_notifications())
+        self.notification_button.setObjectName("notificationButton")
+        self.notification_button.setIcon(nav_icon("notification",True));self.notification_button.setIconSize(QSize(18,18))
+        self.notification_button.setCheckable(True);header_row.addWidget(self.notification_button)
+        header_row.addSpacing(10);header_row.addWidget(label("Language","headerCaption"))
         self.language_choice=QComboBox();self.language_choice.addItem("English (EN)","en");self.language_choice.addItem("Tiếng Việt (VI)","vi")
         self.language_choice.setCurrentIndex(self.language_choice.findData(language()))
         self.language_choice.currentIndexChanged.connect(self.change_language);header_row.addWidget(self.language_choice)
@@ -336,12 +348,12 @@ class App(QMainWindow):
         # own orange identity. Horizontal scroll keeps all translated labels reachable.
         module_scroll=QScrollArea();module_scroll.setWidgetResizable(True);module_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         module_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        rail=QFrame();rail.setObjectName("moduleBar");rail.setMinimumHeight(43)
-        nav=QHBoxLayout(rail);nav.setContentsMargins(12,0,12,0);nav.setSpacing(0)
-        self.pages=QStackedWidget();group=QButtonGroup(rail);group.setExclusive(True)
+        rail=QFrame();rail.setObjectName("moduleBar");rail.setMinimumHeight(41)
+        nav=QHBoxLayout(rail);nav.setContentsMargins(16,4,16,4);nav.setSpacing(4)
+        self.pages=QStackedWidget();group=QButtonGroup(rail);group.setExclusive(True);group.addButton(self.notification_button,7)
         def nav_button(title,icon,fn,page=None):
             b=button(title,fn);b.setText(tr(title).replace("&","&&"));b.setIcon(nav_icon(icon));b.setIconSize(QSize(17,17))
-            b.setMinimumHeight(43);b.setSizePolicy(QSizePolicy.Policy.Minimum,QSizePolicy.Policy.Fixed)
+            b.setMinimumHeight(39);b.setSizePolicy(QSizePolicy.Policy.Minimum,QSizePolicy.Policy.Fixed)
             b.setToolTip(tr(title))
             if page is not None:b.setCheckable(True);group.addButton(b,page)
             nav.addWidget(b);return b
@@ -361,7 +373,14 @@ class App(QMainWindow):
         self.global_storage=label("","muted");self.global_storage.setWordWrap(False)
         self.global_storage.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Preferred)
         bar.addWidget(self.global_storage,1);bar.addWidget(button("Change storage location",self.storage))
-        shell.addWidget(topbar);shell.addWidget(self.pages,1)
+        shell.addWidget(topbar)
+        self.update_banner=QFrame();self.update_banner.setObjectName("updateBanner")
+        banner_layout=QHBoxLayout(self.update_banner);banner_layout.setContentsMargins(20,8,20,8);banner_layout.setSpacing(10)
+        self.banner_text=label("","updateBannerText");banner_layout.addWidget(self.banner_text,1)
+        banner_layout.addWidget(button("View what's new",self.open_notifications,True))
+        banner_layout.addWidget(button("Remind me tomorrow",self.updates.remind_later))
+        shell.addWidget(self.update_banner);self.update_banner.hide()
+        shell.addWidget(self.pages,1)
         self.pages.currentChanged.connect(lambda index:group.button(index).setChecked(True) if group.button(index) else None)
         page=QWidget();main=QVBoxLayout(page);main.setContentsMargins(24,22,24,18);main.setSpacing(14)
         top=QHBoxLayout();heading=QVBoxLayout();heading.setSpacing(3);heading.addWidget(label("Projects","title"))
@@ -412,7 +431,7 @@ class App(QMainWindow):
         settings_layout.addWidget(label("Manage project storage and application updates.","muted"))
         for title,description,btn,fn in (
             ("Project storage","Choose a local folder or OneDrive folder containing eMS projects.","Change storage location",self.storage),
-            ("System Update","Check for a verified stable release and install it.","Check for updates",lambda:check(self)),
+            ("System Update","Review release notes and choose whether to install a stable release.","Check for updates",lambda:self.open_notifications(refresh=True)),
         ):
             shell=QFrame();shell.setObjectName("card");box=QVBoxLayout(shell);box.setContentsMargins(20,18,20,18)
             box.addWidget(label(title,"section"));box.addWidget(label(description,"muted"))
@@ -423,8 +442,34 @@ class App(QMainWindow):
         settings_layout.addStretch();self.pages.addWidget(settings)
         self.customer_page=CustomerDialog(self,self.root,embedded=True,autoload=False);self.pages.addWidget(self.customer_page)
         self.emd_page=EmdPage(self);self.pages.addWidget(self.emd_page)
+        self.notification_page=NotificationPage(self.updates,self);self.pages.addWidget(self.notification_page)
+        self.pages.currentChanged.connect(lambda index:self.updates.mark_read() if index==7 else None)
         self.pages.currentChanged.connect(lambda index:self.software_page.reload() if index==2 else self.refresh() if index==3 else self.refresh_customers() if index==5 else self.emd_page.set_projects(self.project_rows) if index==6 else None)
-        self.project_rows=[];self.project_warnings=[];self.refresh();self.pages.setCurrentIndex(3)
+        self.project_rows=[];self.project_warnings=[];self.refresh();self.pages.setCurrentIndex(3);self.render_update_ui()
+
+    def open_notifications(self,refresh=False):
+        self.pages.setCurrentIndex(7)
+        self.updates.mark_read()
+        if refresh or (self._auto_updates and self.updates.phase=="idle"):self.updates.request_check()
+
+    def render_update_ui(self):
+        if not hasattr(self,"notification_page"):return
+        if self.pages.currentIndex()==7 and self.updates.unread:self.updates.mark_read(emit=False)
+        unread=self.updates.unread
+        self.notification_button.setText(tr("Notifications")+("  •  1" if unread else ""))
+        self.notification_button.setProperty("unread",unread)
+        self.notification_button.style().unpolish(self.notification_button);self.notification_button.style().polish(self.notification_button)
+        self.update_banner.setVisible(unread)
+        if unread:self.banner_text.setText(tr("eMS {tag} is available. Review the changes before updating.",tag=self.updates.notice.tag))
+        self.notification_page.render()
+
+    def closeEvent(self,event):
+        if hasattr(self,"updates"):
+            if self.updates.busy:
+                QMessageBox.information(self,tr("System update"),tr("An update check or download is running. Please wait for it to finish before closing eMS."))
+                event.ignore();return
+            self.updates.discard_download(emit=False)
+        super().closeEvent(event)
 
     def change_language(self):
         selected=self.language_choice.currentData()
@@ -714,6 +759,50 @@ def smoke_test():
             assert "Project BOM" in reader.scroll.widget().findChild(QLabel,"articleTitle").text()
             assert not reader.document.render(0,QSize(100,140)).isNull()
             reader.close()
+            # Notification center must not download or install during a release check.
+            import hashlib
+            from update_core import VerifiedDownload
+            tag="v99.0.0"
+            def mock_release(tag):
+                return {"tag_name":tag,"draft":False,"prerelease":False,"published_at":"2027-01-01T00:00:00Z",
+                        "body":"<!-- ems:vi -->\n## Tính năng mới\n- Thông báo\n<!-- ems:en -->\n## New features\n- Notifications",
+                        "assets":[{"name":n,"browser_download_url":f"https://github.com/KrisDo05/eMS/releases/download/{tag}/{n}","size":100}
+                                  for n in ("eMS.exe","eMS.exe.sha256","eMS-portable.zip","eMS-portable.zip.sha256")]}
+            def wait_worker():
+                for _ in range(100):
+                    QTest.qWait(25)
+                    if window.updates.worker is None:break
+                assert window.updates.worker is None
+            old_mode=window.updates.mode;window.updates.mode="exe"
+            with patch("updater.latest_release",return_value=mock_release(tag)),patch("updater.download_verified_release") as download:
+                window.updates.request_check();wait_worker()
+                assert window.updates.newer and window.updates.unread
+                assert window.update_banner.isVisible() and "1" in window.notification_button.text()
+                assert not download.called and window.updates.receipt is None
+            window.notification_button.click();QApplication.processEvents()
+            assert window.pages.currentIndex()==7 and window.notification_button.isChecked()
+            assert not window.update_banner.isVisible() and not window.updates.unread
+            assert window.notification_page.action_button.isEnabled()
+            window.notification_page.later_button.click()
+            assert window.updates.policy.mode(tag)=="snoozed"
+            window.notification_page.skip_button.click()
+            assert window.updates.policy.mode(tag)=="skipped"
+            assert json.loads(CONFIG.read_text(encoding="utf-8"))["update_notice"]["skipped"]==tag
+            window.standards_nav.click()
+            window.updates.accept_release(mock_release("v99.0.1"))
+            assert window.update_banner.isVisible() and window.updates.unread
+            window.notification_button.click()
+            staged=root/"ems-update-smoke";staged.mkdir();path=staged/"eMS.exe";path.write_bytes(b"simulated staged package")
+            receipt=VerifiedDownload(path,hashlib.sha256(path.read_bytes()).hexdigest())
+            with patch("updater.download_verified_release",return_value=receipt) as download,patch("updater.install") as do_install:
+                window.notification_page.action_button.click();wait_worker()
+                assert download.call_count==1 and window.updates.receipt==receipt and not do_install.called
+                with patch("updater.QMessageBox.question",return_value=QMessageBox.StandardButton.No):
+                    window.notification_page.action_button.click()
+                assert not do_install.called and window.isVisible()
+            window.updates.discard_download();assert not staged.exists() and window.updates.receipt is None
+            window.updates.mode=old_mode
+            window.pages.setCurrentIndex(1)
             # Exercise actual native PDF rendering in the source and both Windows packages.
             from plant_layout import PlantLayouts
             from plant_layout_ui import PlantLayoutDialog

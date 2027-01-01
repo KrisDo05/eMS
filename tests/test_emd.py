@@ -111,7 +111,8 @@ class EmdUiTests(unittest.TestCase):
                 source=root/"export.xlsx";source.write_bytes(fixture());original=source.read_bytes()
                 w=app.App(False);w.show();self.qt.processEvents()
                 try:
-                    self.assertEqual(w.pages.count(),7)
+                    self.assertEqual(w.pages.count(),8)
+                    self.assertIs(w.pages.widget(7),w.notification_page)
                     w.reveal_project(p);w.emd_nav.click();self.qt.processEvents()
                     page=w.emd_page;self.assertIs(w.pages.currentWidget(),page)
                     self.assertEqual(page.selected()[0],p);self.assertFalse(page.open_emd_btn.isEnabled())

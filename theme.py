@@ -1,45 +1,51 @@
 """eMS Original industrial orange / graphite design system (KUKA-inspired palette)."""
 from PySide6.QtGui import QColor, QPalette
 
-BG="#F2F0ED"
+BG="#F1F3F5"
 SURFACE="#FFFFFF"
-SURFACE_ALT="#F8F7F5"
-BORDER="#D5D1CC"
+SURFACE_ALT="#F6F8F9"
+BORDER="#DDE2E6"
 TEXT="#292D31"
 MUTED="#666B70"
 BRAND="#E67E22"
 ACCENT="#A64B0A"  # Accessible orange text against light surfaces.
 BLUE="#E67E22"    # Compatibility with older theme consumers.
-NAV="#292C30"
+NAV="#252A30"
 SUCCESS="#287348"
 WARNING="#85520B"
 DANGER="#A52B37"
 
 STYLE = """
-QWidget {font-family:'Segoe UI';font-size:13px;color:#292D31;background:#F2F0ED;}
+QWidget {font-family:'Segoe UI';font-size:13px;color:#292D31;background:#F1F3F5;}
 QLabel {background:transparent;}
 QLabel#title {font-size:27px;font-weight:700;color:#25292D;}
 QLabel#muted {color:#666B70;}
 QLabel#section {font-size:15px;font-weight:700;color:#292D31;}
 QLabel#eyebrow {font-size:12px;font-weight:600;color:#666B70;}
-QFrame#appHeader {background:#292C30;border:0;}
+QFrame#appHeader {background:#252A30;border:0;}
 QFrame#appHeader QLabel {color:#EDEFF0;background:transparent;}
 QLabel#brandName {font-size:20px;font-weight:750;}
 QFrame#appHeader QLabel#headerCaption {font-size:12px;color:#C5C8CC;}
 QFrame#appHeader QComboBox {background:#3D4146;color:#FFFFFF;border:1px solid #585D63;}
 QFrame#appHeader QComboBox QAbstractItemView {background:#FFFFFF;color:#292D31;}
-QFrame#moduleBar {background:#383C41;border:0;border-bottom:1px solid #23262B;}
-QFrame#moduleBar QPushButton {background:transparent;color:#E1E3E5;border:0;border-top:3px solid transparent;border-radius:0;padding:7px 12px;font-weight:550;text-align:left;}
-QFrame#moduleBar QPushButton:hover {background:#4D5156;color:#FFFFFF;}
-QFrame#moduleBar QPushButton:checked {background:#F2F0ED;color:#292D31;font-weight:700;border-top:3px solid #E67E22;}
-QFrame#card {background:#FFFFFF;border:1px solid #D5D1CC;border-radius:5px;}
+QLabel#headerVersion {background:#3B444C;color:#D6DDE2;border:1px solid #4A555F;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:650;}
+QPushButton#notificationButton {background:#363F47;color:#ECF0F2;border:1px solid #4F5A64;border-radius:7px;padding:8px 13px;font-weight:650;}
+QPushButton#notificationButton:hover,QPushButton#notificationButton:checked {background:#46525B;border-color:#677783;}
+QPushButton#notificationButton[unread="true"] {background:#E67E22;border-color:#E67E22;color:#232A30;}
+QFrame#moduleBar {background:#FFFFFF;border:0;border-bottom:1px solid #DDE2E6;}
+QFrame#moduleBar QPushButton {background:transparent;color:#52616C;border:1px solid transparent;border-radius:7px;padding:7px 10px;font-weight:600;text-align:left;}
+QFrame#moduleBar QPushButton:hover {background:#F3F5F7;color:#26343D;}
+QFrame#moduleBar QPushButton:checked {background:#FEF0E3;color:#94430B;font-weight:700;border:1px solid #F2D0AA;}
+QFrame#updateBanner {background:#FFF1E3;border:0;border-bottom:1px solid #F1CDA8;}
+QLabel#updateBannerText {color:#86430D;font-weight:650;background:transparent;}
+QFrame#card {background:#FFFFFF;border:1px solid #DDE2E6;border-radius:10px;}
 QFrame#card QLabel {background:transparent;}
 QFrame#card QWidget#cardBody {background:transparent;}
 QLabel#metricValue {font-size:30px;font-weight:750;color:#292D31;}
 QLabel#metricLabel {font-size:13px;color:#61676C;}
 QLabel#metricNote {font-size:11px;color:#666B70;}
 QLabel#statusPill {background:#F9E6D6;border:1px solid #E8BE9C;border-radius:4px;color:#87430F;padding:5px 8px;font-size:12px;font-weight:600;}
-QPushButton {background:#FFFFFF;color:#32373B;border:1px solid #C9C5C0;border-radius:4px;padding:8px 12px;font-weight:600;}
+QPushButton {background:#FFFFFF;color:#32373B;border:1px solid #D1D8DD;border-radius:7px;padding:8px 12px;font-weight:600;}
 QPushButton:hover {background:#FAE6D6;border-color:#D6A479;}
 QPushButton:pressed {background:#F4D8C2;}
 QPushButton:disabled {background:#EDEBE8;color:#858585;border-color:#DAD7D3;}
@@ -49,7 +55,7 @@ QPushButton#primary:disabled {background:#ECD6C5;color:#83736A;border-color:#DCC
 QPushButton#quiet {background:transparent;color:#A64B0A;border:0;text-align:left;padding:6px 2px;}
 QPushButton#quiet:hover {color:#743400;}
 QLineEdit,QComboBox,QDateEdit,QSpinBox,QDoubleSpinBox,QTextEdit,QPlainTextEdit {
-    background:#FFFFFF;color:#292D31;border:1px solid #C9C5C0;border-radius:4px;padding:7px;
+    background:#FFFFFF;color:#292D31;border:1px solid #D1D8DD;border-radius:7px;padding:7px;
     selection-background-color:#F4D8C2;selection-color:#292D31;
 }
 QLineEdit:focus,QComboBox:focus,QDateEdit:focus,QTextEdit:focus,QPlainTextEdit:focus {border:1px solid #BD681F;}
@@ -77,11 +83,11 @@ QProgressBar::chunk {background:#E67E22;border-radius:3px;}
 QScrollArea {border:0;background:transparent;}
 QScrollBar:vertical {background:transparent;width:10px;margin:0;}
 QScrollBar:horizontal {background:transparent;height:10px;margin:0;}
-QScrollBar::handle:vertical,QScrollBar::handle:horizontal {background:#BBB5AF;border-radius:4px;min-width:20px;min-height:20px;}
+QScrollBar::handle:vertical,QScrollBar::handle:horizontal {background:#B5BFC6;border-radius:5px;min-width:20px;min-height:20px;}
 QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical,QScrollBar::add-line:horizontal,QScrollBar::sub-line:horizontal {width:0;height:0;}
 QSplitter::handle {background:#D5D1CC;}
 QSplitter::handle:hover {background:#E67E22;}
-QFrame#workspaceBar {background:#FFFFFF;border-bottom:1px solid #D5D1CC;}
+QFrame#workspaceBar {background:#F7F8F9;border-bottom:1px solid #DDE2E6;}
 QFrame#workspaceBar QLabel {background:transparent;}
 QFrame#projectInspector {background:#FFFFFF;border:1px solid #D5D1CC;border-radius:5px;}
 QFrame#projectInspector QLabel {background:transparent;}
@@ -115,14 +121,14 @@ def apply_theme(app):
     app.setPalette(palette);app.setStyleSheet(STYLE);app.setWindowIcon(brand_icon())
 
 
-def nav_icon(key):
+def nav_icon(key,light=False):
     """Small consistent monochrome navigation glyphs, drawn at display DPI."""
     from PySide6.QtCore import Qt, QRectF, QPointF
     from PySide6.QtGui import QPixmap, QPainter, QPen, QIcon
     pm=QPixmap(40,40);pm.fill(Qt.GlobalColor.transparent)
     p=QPainter(pm);p.setRenderHint(QPainter.RenderHint.Antialiasing)
     p.scale(2,2)
-    pen=QPen(QColor("#A9ADB2"),1.45);pen.setCapStyle(Qt.PenCapStyle.RoundCap);pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+    pen=QPen(QColor("#D1D9DE" if light else "#647681"),1.45);pen.setCapStyle(Qt.PenCapStyle.RoundCap);pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
     p.setPen(pen);p.setBrush(Qt.BrushStyle.NoBrush)
     def line(x1,y1,x2,y2):p.drawLine(QPointF(x1,y1),QPointF(x2,y2))
     def rect(x,y,w,h,r=1.5):p.drawRoundedRect(QRectF(x,y,w,h),r,r)
@@ -142,6 +148,8 @@ def nav_icon(key):
         p.drawEllipse(QRectF(3,2.5,14,5));line(3,5,3,15);line(17,5,17,15)
         p.drawArc(QRectF(3,7,14,5),180*16,180*16)
         p.drawArc(QRectF(3,12.5,14,5),180*16,180*16)
+    elif key=="notification":
+        p.drawArc(QRectF(5,3,10,12),0,180*16);line(5,9,5,12);line(15,9,15,12);line(5,12,3,15);line(15,12,17,15);line(3,15,17,15);p.drawArc(QRectF(8,15,4,3),180*16,180*16)
     elif key=="settings":
         rect(2.5,3,15,14);line(2.5,12,17.5,12);line(12,14.5,15,14.5)
     else:

@@ -1,6 +1,13 @@
 # eMS — Engineering Master System
 
-**3.5.1** — Windows desktop application.
+**3.6.0** — Windows desktop application.
+
+## v3.6.0 — Modern workspace and update center
+- A refreshed graphite header, light module navigation, cooler canvas, consistent rounded controls, and a redesigned Folder Standards workspace preserve the original eMS orange identity and folder profiles.
+- Notifications checks GitHub's latest stable release at startup and hourly while eMS is open. Read the release notes, installed/latest version, release date and package size. A banner and unread badge appear for an unseen newer version. Failed checks do not imply that eMS is up to date.
+- Download is opt-in; the EXE is checked against its published SHA-256. Install and restart requires a separate explicit confirmation and keeps a backup of the previous binary. Remind me tomorrow pauses the alert for 24 hours; Skip this version suppresses alerts only for that version. Choices are saved locally in existing settings. The portable edition opens GitHub for manual replacement. No background download or automatic installation.
+- Release notes support Vietnamese and English with `<!-- ems:vi -->` / `<!-- ems:en -->` delimiters; older notes retain their original text. The center displays the latest stable release, with history available via GitHub.
+- The icon, project files, existing folder names, customer database, layout viewer, eMD bridge and bundled user guides are unchanged. No migration or additional browser runtime.
 
 ## v3.5.1 — Modern Help Center
 - Redesigned the guide window only: native article view, chapter cards, eMS/eMD selectors, accent-insensitive search, chapter navigation, integrated PDF mode and Save PDF copy.
